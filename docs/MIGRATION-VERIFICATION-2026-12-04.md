@@ -15,7 +15,7 @@ Sources: Engineering `ceetfduiikmnbahpmxbp`; Stock Pro `kguywkmfiddztkpotmbo`
 ## Stock Pro schema and data
 
 - 64 source public tables recreated in the target, with their constraints and indexes.
-- Company-scoped RLS enabled. The target contains 298 RLS policies across 76 RLS-enabled public tables after the Engineering/Stock link additions.
+- Company-scoped RLS enabled. All 217 Stock Pro source policies were recreated with their module/role/scope rules; policies originally assigned to PUBLIC were narrowed to authenticated. Engineering received separate role-scoped policies. Current target: 260 policies across 76 RLS-enabled public tables, zero policies for anon.
 - Core imported row counts:
   - Company: 1
   - Organization: 8 managements, 11 sites, 14 services, 17 units, 4 departments
@@ -53,10 +53,10 @@ Sources: Engineering `ceetfduiikmnbahpmxbp`; Stock Pro `kguywkmfiddztkpotmbo`
 
 - Stock ledger checksums and all six derived balance rows match the source.
 - Engineering row counts and UUID/ID hashes match the source for all imported Engineering operational tables.
-- Foreign-key constraints: 0 unvalidated.
-- Security Advisor: two informational `rls_enabled_no_policy` findings remain on `platform_deployments` and `platform_security_events`; both tables are intentionally closed with no policies.
+- Foreign-key constraints: 0 unvalidated. Integrity triggers: 25, including stock-negative protection, hierarchy/scope validation, and audit logging. Notification/web-push triggers remain deferred until their secrets and recipient identities are configured.
+- Security Advisor: one informational `rls_enabled_no_policy` finding remains on `engineering_equipment_sync_nonces`, intentionally closed until the Engineering SSO nonce flow is activated. Nine SECURITY DEFINER RPCs remain callable by authenticated users because the Stock Pro workflows require them; their bodies check membership, module permissions, and/or warehouse scope. Direct execution of the audit trigger function is revoked.
 - Target Auth users: 0. Source Auth users and memberships were not cloned because password hashes cannot be migrated and identity mapping/invitations must be handled through Supabase Auth.
-- User-dependent Stock Pro rows (memberships, role/scope assignments, notifications, invitations, and push subscriptions) remain pending verified Auth identity mapping.
-- Source Storage has 1 object; target Storage currently has 0. Binary Storage transfer and object-manifest verification remain pending.
+- User-dependent Stock Pro rows remain pending verified Auth identity mapping: 17 company memberships, 252 module-permission rows, 67 scope assignments, 12 warehouse-user access rows, 48 notifications, 32 audit-log rows, invitations, and push subscriptions. These rows contain source Auth UUIDs and were not copied into an empty Auth project.
+- Source Storage bucket `company-branding` is public and contains one 24,732-byte PNG logo object. Target Storage currently has 0 objects. Binary transfer remains pending because no Storage binary-transfer action is available in the connected project tools.
 - The application has a shared Engineering workspace and Stock Pro is configured to use the target Supabase URL and publishable key. GitHub typecheck and production build passed for code commit `683994bebc5d641ea233071ce589a7bae423f5a1`; Cloudflare build `ec228a12-7d73-4339-b519-7be37783098b` completed successfully; Worker deployment `15a6c199-e8a6-488e-81ed-719428f7ebd4` is the latest deployment with 100% traffic.
 - Do not call the platform production-ready until user invitations, Storage transfer, live RLS tests, cross-module request/issue tests, and end-to-end acceptance tests pass.
