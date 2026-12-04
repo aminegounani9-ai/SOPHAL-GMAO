@@ -487,3 +487,25 @@ html[data-theme="light"] .sophal-loading .loading-progress{background:#c8d9ce}
 .app-shell.gmao-v2.theme-dark .pgantt-project-filter{background:#142a32!important;border-color:#345057!important}
 .app-shell.gmao-v2.theme-dark .pgantt-project-filter span,.app-shell.gmao-v2.theme-dark .pgantt-project-filter select{color:#dce9e2!important}
 .app-shell.gmao-v2.theme-dark .pgantt-bar{border-color:#54717a!important;background:#25424b!important}
+
+
+/* Sign-in and recovery screens aligned with the SOPHAL visual identity */
+.auth-screen{background:#f0f4ef!important}
+.auth-screen .auth-visual{background:radial-gradient(circle at 88% 16%,#24645a 0,#17443f 30%,#102c36 72%,#0b202a 100%)!important}
+.auth-screen .auth-brand .brand-mark,.auth-screen .auth-brand .app-brand-mark{background:linear-gradient(145deg,#d3e99f,#70bd98)!important;color:#15363a!important;box-shadow:0 12px 28px rgba(117,190,145,.2)!important}
+.auth-screen .visual-copy .eyebrow{color:#c3df9d!important}
+.auth-screen .visual-copy h1{color:#f2f7f2!important}
+.auth-screen .visual-copy p{color:#c0d3ca!important}
+.auth-screen .visual-stats b{color:#d1e89e!important}
+.auth-screen .visual-stats span,.auth-screen .visual-footer{color:#9db7aa!important}
+.auth-screen .auth-panel{background:linear-gradient(145deg,#f7f9f4,#edf3ed)!important}
+.auth-screen .auth-form h2{color:#17383b!important;letter-spacing:-.8px}
+.auth-screen .auth-form>p{color:#738783!important;line-height:1.65}
+.auth-screen .auth-form label{color:#47645e!important;font-weight:700}
+.auth-screen .auth-form input{background:#fffefa!important;border:1px solid #d8e4dc!important;border-radius:11px!important;color:#18343a!important;min-height:46px}
+.auth-screen .auth-form input:focus{border-color:#6eae92!important;box-shadow:0 0 0 3px rgba(45,139,105,.12)!important}
+.auth-screen .auth-toggle button,.auth-screen .text-btn{color:#087e78!important}
+.auth-screen .secure-note{color:#81928b!important}
+.auth-screen .lang-switch{color:#607872!important}
+.auth-screen .lang-switch select{color:#345b53!important}
+@media(max-width:760px){.auth-screen .auth-panel{background:radial-gradient(ellipse at 50% 0%,#e5f0e4,#f6f8f3 62%)!important}}
