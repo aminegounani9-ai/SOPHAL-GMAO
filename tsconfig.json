@@ -20,8 +20,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "types": [
-      "vite/client",
-      "@cloudflare/workers-types"
+      "vite/client"
     ]
   },
   "include": [
