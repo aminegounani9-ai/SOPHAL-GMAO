@@ -1174,7 +1174,7 @@ export default function App() {
         {!["settings","users","organization","dashboard","projects"].includes(page)&&!page.startsWith("eng")&&<ProfessionalModuleReport companyId={company.id} company={company} page={page} title={title} lang={lang}/>}
         <Suspense fallback={<ModuleLoading/>}>
         <ModuleErrorBoundary resetKey={page} lang={lang}>
-        {page.startsWith("eng")&&<EngineeringApp companyId={company.id} embedded initialTab={({engDashboard:"dashboard",engEquipment:"equipment",engPeople:"people",engBreakdowns:"breakdowns",engBreakdownList:"breakdownList",engStats:"stats",engPm:"pm",engOperating:"operating",engParts:"parts",engRequests:"requests",engSop:"sop"} as Record<string,any>)[page]} theme="light"/>}
+        {page.startsWith("eng")&&<EngineeringApp companyId={company.id} sharedUser={session.user} embedded initialTab={({engDashboard:"dashboard",engEquipment:"equipment",engPeople:"people",engBreakdowns:"breakdowns",engBreakdownList:"breakdownList",engStats:"stats",engPm:"pm",engOperating:"operating",engParts:"parts",engRequests:"requests",engSop:"sop"} as Record<string,any>)[page]} theme="light"/>}
         {page==="ownerCenter"&&session.user.id==="710901a9-7967-45ab-8e5a-038da8081ce2"&&<OwnerControlCenter userId={session.user.id} lang={lang}/>}
         {page==="dashboard"&&<SophalDashboard companyId={company.id} currency={company.currency_code||"DZD"} lang={lang} onNavigate={setPage}/> }
         {page==="warehouseMap"&&<WarehouseMap companyId={company.id} warehouses={warehouses} lang={lang} access={accessFor("locations")}/>}
