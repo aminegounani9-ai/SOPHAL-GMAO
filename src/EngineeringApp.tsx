@@ -148,8 +148,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         db.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").limit(500),
         db.from("ref_listes").select("*").eq("company_id", COMPANY_ID).order("type_liste").order("ordre").limit(2000)
       ]);
-      const badIndex = results.findIndex((q: any) => q.error);
-      if (badIndex >= 0) throw new Error("Chargement Engineering — requête " + (badIndex + 1) + " : " + results[badIndex].error.message);
+      const failedQuery = results.find((q: any) => q.error);
+      if (failedQuery?.error) throw new Error("Chargement Engineering — " + failedQuery.error.message);
       const [equipmentRows, staffRows, staffUnitRows, panneRows, pmRows, realizedRows, timeRows, productRows, partRows, machinePartRows, pannePartRows, requestRows, linkRows, sopRows, unitRows, siteRows, serviceRows, refRows] = results.map((q: any) => q.data || []);
       const unitNames = new Map(unitRows.map((x: any) => [x.id, normalizeUnitCode(x.code || x.name)]));
       const siteNames = new Map(siteRows.map((x: any) => [x.id, [x.code, x.name].filter(Boolean).join(" · ")]));
