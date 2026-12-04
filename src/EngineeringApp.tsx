@@ -588,7 +588,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     {!embedded&&<header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES</span><div><span>{user.email}</span><button onClick={signOut}>Déconnexion</button></div></header>}
     <div className="eng-layout">
       <aside className="eng-nav"><div className="eng-brand"><Wrench/><div><strong>Engineering</strong><small>Maintenance & Reliability</small></div></div>
-        {tabs.map(t=><button key={t.id} className={tab===t.id?"active":""} onClick={()=>setTab(t.id)}>{t.label}</button>)}
+        {tabs.filter(t=>!(embedded&&t.id==="equipment")).map(t=><button key={t.id} className={tab===t.id?"active":""} onClick={()=>setTab(t.id)}>{t.label}</button>)}
         <div className="eng-nav-bottom"><ShieldCheck size={15}/> Accès protégé par RLS</div>
       </aside>
       <main className="eng-main">
