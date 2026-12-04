@@ -96,7 +96,6 @@ const StockOperations = lazy(() => import("./StockOperations"));
 const MobileWarehouseAssistant = lazy(() => import("./MobileWarehouseAssistant"));
 const ProjectManagement = lazy(() => import("./ProjectManagement"));
 const SpareParts = lazy(() => import("./SpareParts"));
-const SparePartsDashboard = lazy(() => import("./SparePartsDashboard"));
 const EquipmentManagement = lazy(() => import("./EquipmentManagement"));
 const OrganizationManagement = lazy(() => import("./OrganizationManagement"));
 const ImportExportCenter = lazy(() => import("./ImportExportCenter"));
