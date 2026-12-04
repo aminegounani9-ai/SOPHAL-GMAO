@@ -13,6 +13,7 @@ Deliver one responsive SOPHAL GMAO workspace that preserves the existing Enginee
 - Engineering frontend source, styles, i18n, assets and its legacy backend reference have been imported. Engineering is not yet activated.
 - The legacy Engineering backend uses Express and SQL.js and must be redesigned for durable storage and security before any Production connection.
 - A 29-endpoint legacy Engineering API inventory and route-by-route migration checklist is documented in `docs/ENGINEERING-API-INVENTORY.md`; no route was activated by this audit.
+- A read-only live Supabase security readiness audit is documented in `docs/SECURITY-READINESS-AUDIT.md`. Engineering and Stock Pro Production connections and cross-system sync remain blocked pending remediation and negative authorization tests.
 - Stock Pro SQL migrations and Edge Functions are preserved as reference only; they have not been executed or deployed.
 - Current GitHub Actions run passed `npm install`, `npm run typecheck` and `npm run build`.
 - The root `xlsx` dependency is pinned to the official SheetJS 0.20.3 CDN tarball to replace the vulnerable npm 0.18.5 release. A new `main` push / pull-request workflow now runs dependency audit, TypeScript validation and production build; the first run after this change must pass before calling the remediation verified.
