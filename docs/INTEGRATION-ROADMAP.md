@@ -16,8 +16,9 @@ Deliver one responsive SOPHAL GMAO workspace that preserves the existing Enginee
 - A read-only live Supabase security readiness audit is documented in `docs/SECURITY-READINESS-AUDIT.md`. Engineering and Stock Pro Production connections and cross-system sync remain blocked pending remediation and negative authorization tests.
 - Stock Pro SQL migrations and Edge Functions are preserved as reference only; they have not been executed or deployed.
 - Current GitHub Actions run passed `npm install`, `npm run typecheck` and `npm run build`.
-- The root `xlsx` dependency is pinned to the official SheetJS 0.20.3 CDN tarball to replace the vulnerable npm 0.18.5 release. A new `main` push / pull-request workflow now runs dependency audit, TypeScript validation and production build; the first run after this change must pass before calling the remediation verified.
-- Cloudflare account connection and deployment have not been confirmed.
+- The root `xlsx` dependency is pinned to the official SheetJS 0.20.3 CDN tarball to replace the vulnerable npm 0.18.5 release. GitHub Actions run #9 passed dependency audit, TypeScript validation and production build. Cloudflare production build also resolved SheetJS 0.20.3, built all 1,899 modules and deployed 46 static assets successfully.
+- Cloudflare Workers Builds is connected to the `main` branch with automatic production builds enabled. The unified app was deployed successfully on 2026-12-04 at https://sophal-gmao.aminegounani9.workers.dev.
+- The deployed shell and Stock Pro source assets are available. Stock Pro still requires approved Supabase environment configuration; Engineering backend and cross-system writes remain disabled pending security remediation.
 
 ## Source systems (read-only reference)
 
