@@ -1,25 +1,53 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Activity, AlertTriangle, ArrowLeft, Boxes, CalendarDays, CheckCircle2, Clock3, Gauge, LogIn, Plus, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
+import {
+  Activity, AlertTriangle, ArrowLeft, Boxes, CalendarDays, CheckCircle2, Clock3, Gauge,
+  LogIn, Plus, RefreshCw, ShieldCheck, Wrench, Save, Pencil, Users, Package,
+  X, ScanBarcode
+} from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import "./engineering.css";
 
-type Tab = "dashboard" | "equipment" | "people" | "breakdowns" | "breakdownList" | "pm" | "operating" | "parts" | "requests" | "sop" | "stats";
+type Tab = "dashboard" | "equipment" | "people" | "breakdowns" | "breakdownList" | "pm" | "operating" | "parts" | "requests" | "sop" | "settings" | "stats";
 type Row = Record<string, any>;
 const tabs: { id: Tab; label: string }[] = [
-  { id: "dashboard", label: "Vue générale" }, { id: "people", label: "Effectif" },
-  { id: "breakdowns", label: "Saisie panne / WO" }, { id: "breakdownList", label: "Liste des pannes" }, { id: "pm", label: "Maintenance préventive" },
-  { id: "operating", label: "Operating Time" }, { id: "parts", label: "Catalogue pièces" },
-  { id: "requests", label: "Demandes magasin" }, { id: "sop", label: "SOP" }, { id: "stats", label: "Statistiques & fiabilité" }
+  { id: "dashboard", label: "Vue générale" }, { id: "equipment", label: "Parc machines" },
+  { id: "people", label: "Effectif" }, { id: "breakdowns", label: "Saisie panne / WO" },
+  { id: "breakdownList", label: "Liste des pannes" }, { id: "pm", label: "Maintenance préventive" },
+  { id: "operating", label: "Operating Time" }, { id: "parts", label: "Pièces de rechange" },
+  { id: "requests", label: "Demandes magasin" }, { id: "sop", label: "SOP" },
+  { id: "settings", label: "Paramètres / Référentiels" }, { id: "stats", label: "Statistiques & fiabilité" }
 ];
 const today = () => new Date().toISOString().slice(0, 10);
+const localDateTime = () => {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+};
 const stamp = () => new Date().toISOString().replace("T", " ").slice(0, 19);
-const uid = () => globalThis.crypto?.randomUUID?.() ?? `gmao-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const normalizeUnitCode = (v: any) => String(v || "").replace(/^U3\/1$/, "U3-1").replace(/^U3\/2$/, "U3-2");
+const uid = () => globalThis.crypto?.randomUUID?.() ?? "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === "x" ? r : (r & 3 | 8)).toString(16); });
+const datePart = (v: string) => v ? v.slice(0, 10) : "";
+const timePart = (v: string) => v && v.includes("T") ? v.slice(11, 16) : "";
+const dbDateTime = (v: string) => v ? v.replace("T", " ") : "";
+const localInputDateTime = (date: string, time: string) => date ? date + "T" + (time || "00:00").slice(0, 5) : "";
+const durationMinutes = (start: string, end: string) => {
+  if (!start || !end) return "";
+  const a = new Date(start).getTime(), b = new Date(end).getTime();
+  return Number.isFinite(a) && Number.isFinite(b) && b >= a ? String(Math.round((b - a) / 60000)) : "";
+};
+const blankMachine = () => ({ id: "", source_system: "", tag: "", designation: "", site_id: "", unit_id: "", service_id: "", department_id: "", groupe: "", zone: "", marque: "", modele: "", numero_serie: "", date_mise_service: "", commentaire: "", actif: true });
+const blankPerson = () => ({ id: "", matricule: "", nom: "", prenom: "", service: "", fonction: "", role: "technicien", username: "", email: "", telephone: "", site: "", type_contrat: "", date_recrutement: "", date_depart: "", date_debut_contrat: "", date_fin_contrat: "", commentaire_depart: "", initiale: "", actif: true, toutes_unites: false, units: [] as string[] });
+const blankWO = () => ({ wo: "", date_panne: localDateTime(), unite: "", machine: "", area: "", probleme: "", commentaire: "", service: "", technicien: "", date_debut: "", date_fin: "", downtime: "0", statut: "Open" });
+const blankPM = () => ({ machine_tag: "", unite: "", groupe: "", frequence: "Mensuelle", date_prevue: today(), tolerance_jours: "7", responsable: "", service_intervenant: "", statut: "Planifiée", commentaire: "", motif_report: "", id_sop: "" });
+const blankTime = () => ({ machine: "", date_jour: today(), heures_planifiees: "24", run_hours: "0", run_minutes: "0", stop_hours: "0", stop_minutes: "0", commentaire: "" });
+const blankSOP = () => ({ id: "", code: "", titre: "", version: "", machine: "", unite: "", date_application: today(), date_revision: "", validateur: "", chemin_fichier: "", commentaire: "", actif: true });
 
 export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard", sharedUser, brandPrimary, brandAccent }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab; sharedUser?: any; brandPrimary?: string; brandAccent?: string }) {
   const COMPANY_ID = companyId;
   const db = supabase;
   const [user, setUser] = useState<any>(null);
+  const [membershipRole, setMembershipRole] = useState("");
   const [authReady, setAuthReady] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,6 +56,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [authError, setAuthError] = useState("");
   const [tab, setTab] = useState<Tab>(initialTab);
   useEffect(() => { setTab(initialTab); }, [initialTab]);
+
   const [machines, setMachines] = useState<Row[]>([]);
   const [personnel, setPersonnel] = useState<Row[]>([]);
   const [breakdowns, setBreakdowns] = useState<Row[]>([]);
@@ -35,19 +64,53 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [completed, setCompleted] = useState<Row[]>([]);
   const [operating, setOperating] = useState<Row[]>([]);
   const [parts, setParts] = useState<Row[]>([]);
+  const [partRefs, setPartRefs] = useState<Row[]>([]);
+  const [machineParts, setMachineParts] = useState<Row[]>([]);
+  const [compatForm, setCompatForm] = useState({ equipment_id: "", piece_id: "" });
+  const [machineScanValue, setMachineScanValue] = useState("");
+  const [panneParts, setPanneParts] = useState<Row[]>([]);
   const [requests, setRequests] = useState<Row[]>([]);
   const [links, setLinks] = useState<Row[]>([]);
   const [sops, setSops] = useState<Row[]>([]);
+  const [referenceLists, setReferenceLists] = useState<Row[]>([]);
+  const [sites, setSites] = useState<Row[]>([]);
+  const [units, setUnits] = useState<Row[]>([]);
+  const [services, setServices] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
-  const [woForm, setWoForm] = useState({ machine: "", date: today(), problem: "", unit: "" });
-  const [pmForm, setPmForm] = useState({ machine_tag: "", frequence: "Mensuelle", date_prevue: today(), tolerance_jours: "7" });
-  const [timeForm, setTimeForm] = useState({ machine: "", date_jour: today(), heures_planifiees: "24", heures_marche: "0", heures_arret: "0" });
-  const [completeForm, setCompleteForm] = useState({ pmId: "", technicien: "", date_debut: today(), date_fin: today(), downtime: "0" });
+
+  const [machineFormOpen, setMachineFormOpen] = useState(false);
+  const [machineForm, setMachineForm] = useState(blankMachine());
+  const [personFormOpen, setPersonFormOpen] = useState(false);
+  const [personForm, setPersonForm] = useState(blankPerson());
+  const [woForm, setWoForm] = useState(blankWO());
+  const [editingBreakdownId, setEditingBreakdownId] = useState<number | null>(null);
+  const [woPieces, setWoPieces] = useState<Row[]>([]);
+  const [pieceDraft, setPieceDraft] = useState({ piece_id: "", quantity: "1" });
+  const [pmForm, setPmForm] = useState(blankPM());
+  const [editingPmId, setEditingPmId] = useState<number | null>(null);
+  const [completeForm, setCompleteForm] = useState({ pmId: "", technicien: "", date_debut: localDateTime(), date_fin: localDateTime(), downtime: "0", commentaire: "" });
+  const [timeForm, setTimeForm] = useState(blankTime());
+  const [partFormOpen, setPartFormOpen] = useState(false);
+  const [partForm, setPartForm] = useState({ reference: "", nom: "", description: "", product_id: "", actif: true });
+  const [sopFormOpen, setSopFormOpen] = useState(false);
+  const [refFormOpen, setRefFormOpen] = useState(false);
+  const [refForm, setRefForm] = useState({ id: "", type_liste: "", valeur: "", parent: "", ordre: "0", actif: true });
+  const [sopForm, setSopForm] = useState(blankSOP());
   const [linkForm, setLinkForm] = useState({ panne_id: "", request_id: "" });
   const [requestForm, setRequestForm] = useState({ panne_id: "", product_id: "", quantity: "1", priority: "normal", required_date: today(), justification: "" });
+  const [unitFilter, setUnitFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [monthFilter, setMonthFilter] = useState("");
+  const [timeUnitFilter, setTimeUnitFilter] = useState("");
+
+  const canManage = ["owner", "admin", "director", "manager", "supervisor"].includes(membershipRole);
+  const canPlanPM = canManage || membershipRole === "shift_leader";
+  const canCreateStaff = ["owner", "admin"].includes(membershipRole);
+  const canEditStaff = canManage;
+  const canManageMachineParts = canManage || ["shift_leader", "technician"].includes(membershipRole);
 
   useEffect(() => {
     if (!db) { setAuthReady(true); return; }
@@ -63,79 +126,84 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     try {
       const { data: membership, error: membershipError } = await db.from("company_members").select("role,is_active").eq("company_id", COMPANY_ID).eq("user_id", user.id).maybeSingle();
       if (membershipError) throw membershipError;
-      if (!membership?.is_active) {
-        setError("Compte authentifié, mais aucun accès à SOPHAL SPA n'est encore attribué. Le compte doit être réinvité et associé à l'entreprise.");
-        setBusy(false);
-        return;
-      }
-      const queries = await Promise.all([
-        db.from("org_equipment").select("id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_unit,source_site,engineering_department,unit_id,site_id,service_id,department_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag"),
-        db.from("effectif").select("id,matricule,nom,prenom,service,fonction,role,actif,username,email,telephone,site,type_contrat,date_recrutement,date_depart").eq("company_id", COMPANY_ID).order("nom").limit(1000),
-        db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(500),
-        db.from("pm_programmees").select("*").eq("company_id", COMPANY_ID).order("date_prevue").limit(1000),
-        db.from("pm_realisees").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(1000),
-        db.from("operating_time").select("*").eq("company_id", COMPANY_ID).order("date_jour", { ascending: false }).limit(1000),
-        db.from("products").select("id,sku,name,unit,purchase_price,min_stock").eq("company_id", COMPANY_ID).order("sku"),
-        db.from("spare_part_requests").select("id,request_number,status,created_at,equipment_id,unit_id").eq("company_id", COMPANY_ID).order("created_at", { ascending: false }).limit(200),
-        db.from("engineering_stock_work_order_links").select("id,panne_id,spare_part_request_id,created_at").eq("company_id", COMPANY_ID),
-        db.from("sop").select("*").eq("company_id", COMPANY_ID).order("code"),
-        db.from("org_units").select("id,code,name,site_id").eq("company_id", COMPANY_ID).eq("is_active", true).limit(1000),
-        db.from("org_sites").select("id,code,name").eq("company_id", COMPANY_ID).eq("is_active", true).limit(300)
+      if (!membership?.is_active) throw new Error("Compte authentifié, mais aucun accès actif à SOPHAL SPA n'est attribué.");
+      setMembershipRole(String(membership.role || ""));
+      const results = await Promise.all([
+        db.from("org_equipment").select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag").limit(1500),
+        db.from("effectif").select("*").eq("company_id", COMPANY_ID).order("nom").limit(1500),
+        db.from("effectif_unites").select("company_id,effectif_id,unite").eq("company_id", COMPANY_ID).limit(3000),
+        db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(2000),
+        db.from("pm_programmees").select("*").eq("company_id", COMPANY_ID).order("date_prevue").limit(2000),
+        db.from("pm_realisees").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(2000),
+        db.from("operating_time").select("*").eq("company_id", COMPANY_ID).order("date_jour", { ascending: false }).limit(3000),
+        db.from("products").select("id,sku,name,unit,purchase_price,min_stock,category_id,is_active").eq("company_id", COMPANY_ID).order("sku").limit(2000),
+        db.from("engineering_part_refs").select("*").eq("company_id", COMPANY_ID).order("nom").limit(1000),
+        db.from("machine_pieces").select("*").eq("company_id", COMPANY_ID).order("id").limit(2000),
+        db.from("panne_pieces").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(3000),
+        db.from("spare_part_requests").select("id,request_number,status,created_at,equipment_id,unit_id,work_order_reference").eq("company_id", COMPANY_ID).order("created_at", { ascending: false }).limit(500),
+        db.from("engineering_stock_work_order_links").select("id,panne_id,spare_part_request_id,created_at").eq("company_id", COMPANY_ID).limit(2000),
+        db.from("sop").select("*").eq("company_id", COMPANY_ID).order("code").limit(1000),
+        db.from("org_units").select("id,code,name,site_id,service_id,department_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").limit(1000),
+        db.from("org_sites").select("id,code,name").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").limit(300),
+        db.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").limit(500),
+        db.from("ref_listes").select("*").eq("company_id", COMPANY_ID).order("type_liste").order("ordre").limit(2000)
       ]);
-      const bad = queries.find(q => q.error);
-      if (bad?.error) throw bad.error;
-      const unitNames = new Map((queries[10].data ?? []).map((unit: any) => [unit.id, [unit.code, unit.name].filter(Boolean).join(" · ")]));
-      const siteNames = new Map((queries[11].data ?? []).map((site: any) => [site.id, [site.code, site.name].filter(Boolean).join(" · ")]));
-      setMachines((queries[0].data ?? []).map((equipment: any) => ({
-        id: equipment.engineering_legacy_id ?? equipment.id,
-        org_equipment_id: equipment.id,
-        tag: equipment.equipment_tag,
-        designation: equipment.name,
-        unite: equipment.source_unit || unitNames.get(equipment.unit_id) || "",
-        site: equipment.source_site || siteNames.get(equipment.site_id) || "",
-        marque: equipment.manufacturer,
-        modele: equipment.model,
-        numero_serie: equipment.serial_number,
-        unit_id: equipment.unit_id,
-        site_id: equipment.site_id,
-        service_id: equipment.service_id,
-        department_id: equipment.department_id,
-        status: equipment.status,
-        actif: equipment.is_active
-      }))); setPersonnel(queries[1].data ?? []); setBreakdowns(queries[2].data ?? []);
-      setPlanned(queries[3].data ?? []); setCompleted(queries[4].data ?? []);
-      setOperating(queries[5].data ?? []); setParts(queries[6].data ?? []);
-      setRequests(queries[7].data ?? []); setLinks(queries[8].data ?? []); setSops(queries[9].data ?? []);
-    } catch (e: any) { setError(e?.message ?? "Erreur de chargement des données."); }
+      const failedQuery = results.find((q: any) => q.error);
+      if (failedQuery?.error) throw new Error("Chargement Engineering — " + failedQuery.error.message);
+      const [equipmentRows, staffRows, staffUnitRows, panneRows, pmRows, realizedRows, timeRows, productRows, partRows, machinePartRows, pannePartRows, requestRows, linkRows, sopRows, unitRows, siteRows, serviceRows, refRows] = results.map((q: any) => q.data || []);
+      const unitNames = new Map(unitRows.map((x: any) => [x.id, normalizeUnitCode(x.code || x.name)]));
+      const siteNames = new Map(siteRows.map((x: any) => [x.id, [x.code, x.name].filter(Boolean).join(" · ")]));
+      const staffUnits = new Map<string, string[]>();
+      staffUnitRows.forEach((x: any) => staffUnits.set(x.effectif_id, [...(staffUnits.get(x.effectif_id) || []), x.unite]));
+      setMachines(equipmentRows.map((x: any) => ({
+        id: x.engineering_legacy_id ?? x.id, org_equipment_id: x.id, source_system: x.source_system, tag: x.equipment_tag, designation: x.name,
+        unite: x.source_unit || unitNames.get(x.unit_id) || "", site: x.source_site || siteNames.get(x.site_id) || "",
+        marque: x.manufacturer, modele: x.model, numero_serie: x.serial_number,
+        groupe: x.source_group || "", zone: x.source_zone || x.location || "",
+        date_mise_service: x.engineering_date_mise_service || x.commissioned_at || "",
+        commentaire: x.engineering_comment || x.notes || "", unit_id: x.unit_id, site_id: x.site_id,
+        service_id: x.service_id, department_id: x.department_id, status: x.status, actif: x.is_active,
+        raw: x
+      })));
+      setPersonnel(staffRows.map((x: any) => ({ ...x, units: staffUnits.get(x.id) || [] })));
+      setBreakdowns(panneRows); setPlanned(pmRows); setCompleted(realizedRows); setOperating(timeRows);
+      setParts(productRows); setPartRefs(partRows); setMachineParts(machinePartRows); setPanneParts(pannePartRows);
+      setRequests(requestRows); setLinks(linkRows); setSops(sopRows); setUnits(unitRows); setSites(siteRows); setServices(serviceRows); setReferenceLists(refRows);
+    } catch (e: any) { setError(e?.message ?? "Erreur de chargement des données Engineering."); }
     finally { setBusy(false); }
-  }, [db, user]);
+  }, [db, user, COMPANY_ID]);
 
   useEffect(() => { void load(); }, [load]);
 
   const machineByTag = useMemo(() => new Map(machines.map(m => [m.tag, m])), [machines]);
-  const openBreakdowns = breakdowns.filter(x => !["Closed", "Clôturée", "Terminé", "Resolved"].includes(String(x.statut)));
+  const openBreakdowns = breakdowns.filter(x => !["closed", "clôturée", "cloturée", "terminé", "termine", "resolved", "done"].includes(String(x.statut || "").toLowerCase()));
   const runHours = operating.reduce((s, x) => s + Number(x.heures_marche || 0), 0);
   const stopHours = operating.reduce((s, x) => s + Number(x.heures_arret || 0), 0);
+  const plannedHours = operating.reduce((s, x) => s + Number(x.heures_planifiees || 0), 0);
   const totalDowntime = breakdowns.reduce((s, x) => s + Number(x.downtime || 0), 0);
   const mttr = breakdowns.length ? totalDowntime / breakdowns.length : 0;
   const mtbf = breakdowns.length ? runHours / breakdowns.length : 0;
   const availability = runHours + stopHours > 0 ? runHours / (runHours + stopHours) * 100 : 0;
-  const filteredBreakdowns = breakdowns.filter(x => [x.wo,x.machine,x.probleme,x.unite,x.statut].some(v => String(v ?? "").toLowerCase().includes(search.toLowerCase())));
-  const filteredPM = planned.filter(x => [x.machine_tag,x.machine_designation,x.unite,x.frequence,x.statut].some(v => String(v ?? "").toLowerCase().includes(search.toLowerCase())));
+  const pmCompletionRate = planned.length + completed.length ? completed.length / (planned.length + completed.length) * 100 : 0;
+  const filteredBreakdowns = breakdowns.filter(x => {
+    const text = [x.wo, x.machine, x.probleme, x.unite, x.service, x.area, x.technicien, x.statut].join(" ").toLowerCase();
+    return text.includes(search.toLowerCase()) && (!unitFilter || x.unite === unitFilter) &&
+      (!statusFilter || String(x.statut || "").toLowerCase() === statusFilter.toLowerCase()) &&
+      (!monthFilter || String(x.date_panne || "").slice(0, 7) === monthFilter);
+  });
+  const filteredPM = planned.filter(x => [x.machine_tag, x.machine_designation, x.unite, x.frequence, x.statut, x.responsable].some(v => String(v ?? "").toLowerCase().includes(search.toLowerCase())));
   const unitBreakdownSummary = useMemo(() => {
     const grouped = new Map<string, { total: number; open: number; downtime: number }>();
     breakdowns.forEach(row => {
       const key = String(row.unite || "Non affectée");
       const value = grouped.get(key) || { total: 0, open: 0, downtime: 0 };
       value.total += 1;
-      if (!["closed", "clôturée", "cloturee", "terminé", "termine", "resolved", "done"].includes(String(row.statut || "").toLowerCase())) value.open += 1;
+      if (!["closed", "clôturée", "cloturée", "terminé", "termine", "resolved", "done"].includes(String(row.statut || "").toLowerCase())) value.open += 1;
       value.downtime += Number(row.downtime || 0);
       grouped.set(key, value);
     });
-    return [...grouped.entries()].sort((a,b) => b[1].total-a[1].total);
+    return [...grouped.entries()].sort((a, b) => b[1].total - a[1].total);
   }, [breakdowns]);
-  const completedPMCount = completed.length;
-  const pmCompletionRate = planned.length ? completedPMCount / (planned.length + completedPMCount) * 100 : 0;
 
   async function sendPasswordRecovery() {
     if (!db || !email.trim()) { setAuthError("Saisissez votre adresse e-mail avant de demander la réinitialisation."); return; }
@@ -145,7 +213,6 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     else setAuthError("Si cette adresse correspond à un compte, un e-mail de réinitialisation va être envoyé.");
     setBusy(false);
   }
-
   async function saveRecoveredPassword(e: FormEvent) {
     e.preventDefault(); if (!db) return;
     if (newPassword.length < 8) { setAuthError("Le nouveau mot de passe doit contenir au moins 8 caractères."); return; }
@@ -155,7 +222,6 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     else { setRecoveryMode(false); setNewPassword(""); setPassword(""); setAuthError("Mot de passe mis à jour avec succès."); }
     setBusy(false);
   }
-
   async function signIn(e: FormEvent) {
     e.preventDefault(); if (!db) return;
     setBusy(true); setAuthError("");
@@ -165,59 +231,225 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   }
   async function signOut() { if (db) await db.auth.signOut(); setUser(null); }
 
-  async function createBreakdown(e: FormEvent) {
+  function openMachine(row?: Row) {
+    if (!row) { setMachineForm(blankMachine()); setMachineFormOpen(true); return; }
+    setMachineForm({
+      id: row.org_equipment_id, source_system: row.raw?.source_system || row.source_system || "", tag: row.tag || "", designation: row.designation || "",
+      site_id: row.site_id || "", unit_id: row.unit_id || "", service_id: row.service_id || "",
+      department_id: row.department_id || "", groupe: row.groupe || "", zone: row.zone || "",
+      marque: row.marque || "", modele: row.modele || "", numero_serie: row.numero_serie || "",
+      date_mise_service: row.date_mise_service || "", commentaire: row.commentaire || "", actif: row.actif !== false
+    });
+    setMachineFormOpen(true);
+  }
+  async function saveMachine(e: FormEvent) {
+    e.preventDefault(); if (!db) return;
+    const site = sites.find(x => x.id === machineForm.site_id);
+    const unit = units.find(x => x.id === machineForm.unit_id);
+    const service = services.find(x => x.id === machineForm.service_id);
+    if (machineForm.id && machineForm.source_system === "engineering") { setError("Cet équipement est synchronisé depuis la source Engineering et protégé contre les modifications directes. Modifiez-le dans la source, puis relancez la synchronisation."); return; }
+    if (!site || !machineForm.tag.trim() || !machineForm.designation.trim()) { setError("Renseignez le tag, la désignation et le site de l'équipement."); return; }
+    const payload = {
+      company_id: COMPANY_ID, site_id: machineForm.site_id, unit_id: machineForm.unit_id || null,
+      service_id: machineForm.service_id || null, department_id: machineForm.department_id || null,
+      equipment_tag: machineForm.tag.trim(), name: machineForm.designation.trim(),
+      manufacturer: machineForm.marque || null, model: machineForm.modele || null,
+      serial_number: machineForm.numero_serie || null, location: machineForm.zone || null,
+      status: machineForm.actif ? "active" : "inactive", is_active: !!machineForm.actif,
+      notes: machineForm.commentaire || null, source_system: machineForm.id ? (machineForm.source_system || "sophal-gmao") : "sophal-gmao",
+      source_unit: unit ? normalizeUnitCode(unit.code || unit.name) : "",
+      source_site: site ? [site.code, site.name].filter(Boolean).join(" · ") : "",
+      source_group: machineForm.groupe || null, source_zone: machineForm.zone || null,
+      commissioned_at: machineForm.date_mise_service || null,
+      engineering_department: service?.name || null, engineering_comment: machineForm.commentaire || null,
+      engineering_date_mise_service: machineForm.date_mise_service || null,
+      engineering_source: "SOPHAL-GMAO", source_updated_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    };
+    setBusy(true); setError(""); setNotice("");
+    const result = machineForm.id
+      ? await db.from("org_equipment").update(payload).eq("id", machineForm.id).eq("company_id", COMPANY_ID)
+      : await db.from("org_equipment").insert(payload);
+    if (result.error) setError(result.error.message);
+    else { setNotice(machineForm.id ? "Fiche équipement mise à jour." : "Équipement ajouté au référentiel commun."); setMachineFormOpen(false); await load(); }
+    setBusy(false);
+  }
+
+  function openPerson(row?: Row) {
+    setPersonForm(row ? {
+      id: row.id, matricule: row.matricule || "", nom: row.nom || "", prenom: row.prenom || "",
+      service: row.service || "", fonction: row.fonction || "", role: row.role || "technicien",
+      username: row.username || "", email: row.email || "", telephone: row.telephone || "",
+      site: row.site || "", type_contrat: row.type_contrat || "", date_recrutement: row.date_recrutement || "",
+      date_depart: row.date_depart || "", date_debut_contrat: row.date_debut_contrat || "",
+      date_fin_contrat: row.date_fin_contrat || "", commentaire_depart: row.commentaire_depart || "",
+      initiale: row.initiale || "", actif: row.actif !== false, toutes_unites: !!row.toutes_unites,
+      units: row.units || []
+    } : blankPerson());
+    setPersonFormOpen(true);
+  }
+  async function savePerson(e: FormEvent) {
+    e.preventDefault(); if (!db) return;
+    if (!personForm.matricule.trim() || !personForm.nom.trim() || !personForm.service.trim() || !personForm.fonction.trim()) {
+      setError("Matricule, nom, département/service et fonction sont obligatoires."); return;
+    }
+    const payload: Row = {
+      company_id: COMPANY_ID, matricule: personForm.matricule.trim(), nom: personForm.nom.trim(),
+      prenom: personForm.prenom.trim(), service: personForm.service.trim(), fonction: personForm.fonction.trim(),
+      role: personForm.role, username: personForm.username || null, email: personForm.email || null,
+      telephone: personForm.telephone || null, site: personForm.site || null, type_contrat: personForm.type_contrat || null,
+      date_recrutement: personForm.date_recrutement || null, date_depart: personForm.date_depart || null,
+      date_debut_contrat: personForm.date_debut_contrat || null, date_fin_contrat: personForm.date_fin_contrat || null,
+      commentaire_depart: personForm.commentaire_depart || null, initiale: personForm.initiale || null,
+      actif: !!personForm.actif, toutes_unites: !!personForm.toutes_unites, updated_at: new Date().toISOString()
+    };
+    setBusy(true); setError(""); setNotice("");
+    let savedId = personForm.id;
+    if (savedId) {
+      const { error } = await db.from("effectif").update(payload).eq("id", savedId).eq("company_id", COMPANY_ID);
+      if (error) { setError(error.message); setBusy(false); return; }
+    } else {
+      const { data, error } = await db.from("effectif").insert({ ...payload, id: uid() }).select("id").single();
+      if (error) { setError(error.message); setBusy(false); return; }
+      savedId = data.id;
+    }
+    if (personForm.units.length) {
+      const { error } = await db.from("effectif_unites").upsert(personForm.units.map(unite => ({ company_id: COMPANY_ID, effectif_id: savedId, unite })), { onConflict: "effectif_id,unite" });
+      if (error) { setError("Fiche personnel enregistrée, mais les affectations d'unités n'ont pas été enregistrées : " + error.message); setBusy(false); return; }
+    }
+    setNotice(personForm.id ? "Fiche personnel mise à jour." : "Nouveau membre ajouté à l'effectif.");
+    setPersonFormOpen(false); await load(); setBusy(false);
+  }
+
+  function openBreakdown(row?: Row) {
+    if (!row) {
+      setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceDraft({ piece_id: "", quantity: "1" }); setTab("breakdowns"); return;
+    }
+    setEditingBreakdownId(row.id);
+    setWoForm({
+      wo: row.wo || "", date_panne: localInputDateTime(row.date_panne || "", row.heure_panne || ""),
+      unite: row.unite || "", machine: row.machine || "", area: row.area || "",
+      probleme: row.probleme || "", commentaire: row.commentaire || "", service: row.service || "",
+      technicien: row.technicien || "", date_debut: row.date_debut ? String(row.date_debut).replace(" ", "T").slice(0, 16) : "",
+      date_fin: row.date_fin ? String(row.date_fin).replace(" ", "T").slice(0, 16) : "",
+      downtime: String(row.downtime || 0), statut: row.statut || "Open"
+    });
+    setWoPieces(panneParts.filter(x => x.panne_id === row.id).map(x => ({ piece_id: String(x.piece_id || ""), quantity: String(x.quantite || 1), nom: x.nom, reference: x.reference, existing: true })));
+    setTab("breakdowns");
+  }
+  async function saveBreakdown(e: FormEvent) {
     e.preventDefault(); if (!db) return;
     const machine = machineByTag.get(woForm.machine);
-    if (!machine || !woForm.problem.trim()) return;
+    if (!machine || !woForm.probleme.trim() || !woForm.unite.trim()) { setError("Sélectionnez une unité, une machine et décrivez le problème."); return; }
+    const wo = woForm.wo.trim() || ("WO-" + today().replaceAll("-", "") + "-" + Date.now().toString().slice(-6));
+    const computed = durationMinutes(woForm.date_debut, woForm.date_fin);
+    const downtime = computed !== "" ? Number(computed) : Math.max(0, Number(woForm.downtime || 0));
+    const payload: Row = {
+      company_id: COMPANY_ID, wo, date_panne: datePart(woForm.date_panne), heure_panne: timePart(woForm.date_panne),
+      unite: woForm.unite, machine: machine.tag, equipment_id: machine.org_equipment_id,
+      probleme: woForm.probleme.trim(), area: woForm.area || null, service: woForm.service || null,
+      technicien: woForm.technicien || null, date_debut: dbDateTime(woForm.date_debut) || null,
+      date_fin: dbDateTime(woForm.date_fin) || null, downtime, statut: woForm.statut,
+      commentaire: woForm.commentaire || null, mois: datePart(woForm.date_panne).slice(0, 7),
+      pieces_consommees: woPieces.length ? JSON.stringify(woPieces.map(x=>({piece_id:x.piece_id,quantity:x.quantity,nom:x.nom,reference:x.reference}))) : null,
+      date_modification: stamp(), source: "sophal-gmao"
+    };
     setBusy(true); setError(""); setNotice("");
-    const wo = `WO-${today().replaceAll("-", "")}-${Date.now().toString().slice(-6)}`;
-    const { error } = await db.from("pannes").insert({
-      company_id: COMPANY_ID, uuid: uid(), wo, equipment_id: machine.org_equipment_id, date_panne: woForm.date, heure_panne: new Date().toTimeString().slice(0,5),
-      unite: woForm.unit || machine.unite || "", machine: machine.tag, probleme: woForm.problem.trim(),
-      statut: "Open", downtime: 0, date_creation: stamp(), source: "sophal-gmao"
+    let panneId = editingBreakdownId;
+    if (editingBreakdownId) {
+      const { error } = await db.from("pannes").update(payload).eq("id", editingBreakdownId).eq("company_id", COMPANY_ID);
+      if (error) { setError(error.message); setBusy(false); return; }
+    } else {
+      const { data, error } = await db.from("pannes").insert({ ...payload, uuid: uid(), date_creation: stamp() }).select("id").single();
+      if (error) { setError(error.message); setBusy(false); return; }
+      panneId = data.id;
+    }
+    const partRows = woPieces.filter(x => x.piece_id && !x.existing).map(x => {
+      const ref = partRefs.find(p => String(p.id) === String(x.piece_id));
+      return {
+        company_id: COMPANY_ID, panne_id: panneId, piece_id: ref?.id || null, machine: machine.tag, wo,
+        reference: ref?.reference || x.reference || null, nom: ref?.nom || x.nom || "Pièce",
+        quantite: Math.max(1, Number(x.quantity || 1)), date_utilisation: datePart(woForm.date_panne) || today(),
+        technicien: woForm.technicien || null, equipment_id: machine.org_equipment_id
+      };
     });
-    if (error) setError(error.message);
-    else { setNotice(`Ordre de travail ${wo} créé.`); setWoForm({ machine: "", date: today(), problem: "", unit: "" }); await load(); }
-    setBusy(false);
+    if (partRows.length) {
+      const { error } = await db.from("panne_pieces").insert(partRows);
+      if (error) { setError("WO enregistré, mais les pièces consommées n'ont pas été liées : " + error.message); setBusy(false); await load(); return; }
+    }
+    setNotice(editingBreakdownId ? "Ordre de travail mis à jour." : "Ordre de travail " + wo + " créé.");
+    setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); await load(); setBusy(false);
   }
 
-  async function createPM(e: FormEvent) {
+  function openPM(row?: Row) {
+    if (!row) { setEditingPmId(null); setPmForm({ ...blankPM(), responsable: user?.email || "" }); return; }
+    setEditingPmId(row.id);
+    setPmForm({
+      machine_tag: row.machine_tag || "", unite: row.unite || "", groupe: row.groupe || "",
+      frequence: row.frequence || "Mensuelle", date_prevue: row.date_prevue || today(),
+      tolerance_jours: String(row.tolerance_jours ?? 7), responsable: row.responsable || "",
+      service_intervenant: row.service_intervenant || "", statut: row.statut || "Planifiée", commentaire: row.commentaire || "",
+      motif_report: row.motif_report || "", id_sop: row.id_sop ? String(row.id_sop) : ""
+    });
+  }
+  async function savePM(e: FormEvent) {
     e.preventDefault(); if (!db) return;
-    const machine = machineByTag.get(pmForm.machine_tag); if (!machine) return;
+    const machine = machineByTag.get(pmForm.machine_tag);
+    if (!machine) { setError("Sélectionnez une machine valide."); return; }
+    const payload: Row = {
+      company_id: COMPANY_ID, equipment_id: machine.org_equipment_id, machine_tag: machine.tag,
+      machine_designation: machine.designation, unite: pmForm.unite || machine.unite || "",
+      groupe: pmForm.groupe || machine.groupe || null, frequence: pmForm.frequence,
+      tolerance_jours: Math.max(0, Number(pmForm.tolerance_jours || 7)), date_prevue: pmForm.date_prevue,
+      mois: pmForm.date_prevue.slice(0, 7), annee: Number(pmForm.date_prevue.slice(0, 4)),
+      id_sop: pmForm.id_sop ? Number(pmForm.id_sop) : null, statut: pmForm.statut,
+      commentaire: pmForm.commentaire || null, motif_report: pmForm.motif_report || null,
+      responsable: pmForm.responsable || user?.email || null,
+      service_intervenant: pmForm.service_intervenant || null,
+      date_modification: stamp(), source: "sophal-gmao"
+    };
     setBusy(true); setError(""); setNotice("");
-    const { error } = await db.from("pm_programmees").insert({
-      company_id: COMPANY_ID, uuid: uid(), equipment_id: machine.org_equipment_id, machine_tag: machine.tag, machine_designation: machine.designation,
-      unite: machine.unite || "", frequence: pmForm.frequence, tolerance_jours: Number(pmForm.tolerance_jours),
-      date_prevue: pmForm.date_prevue, statut: "Planifiée", date_creation: stamp(), source: "sophal-gmao"
-    });
-    if (error) setError(error.message);
-    else { setNotice("Maintenance préventive planifiée."); setPmForm({ machine_tag: "", frequence: "Mensuelle", date_prevue: today(), tolerance_jours: "7" }); await load(); }
+    const result = editingPmId
+      ? await db.from("pm_programmees").update(payload).eq("id", editingPmId).eq("company_id", COMPANY_ID)
+      : await db.from("pm_programmees").insert({ ...payload, uuid: uid(), date_creation: stamp() });
+    if (result.error) setError(result.error.message);
+    else { setNotice(editingPmId ? "Planning PM mis à jour." : "Maintenance préventive planifiée."); setEditingPmId(null); setPmForm(blankPM()); await load(); }
     setBusy(false);
   }
-
   async function completePM(e: FormEvent) {
     e.preventDefault(); if (!db || !completeForm.pmId) return;
+    const computed = durationMinutes(completeForm.date_debut, completeForm.date_fin);
+    const downtime = computed !== "" ? Number(computed) : Number(completeForm.downtime || 0);
     setBusy(true); setError(""); setNotice("");
     const { error } = await db.rpc("complete_engineering_pm", {
       p_pm_id: Number(completeForm.pmId), p_technicien: completeForm.technicien.trim() || user?.email || "Technicien",
-      p_date_debut: completeForm.date_debut, p_date_fin: completeForm.date_fin, p_downtime: Number(completeForm.downtime || 0), p_commentaire: null
+      p_date_debut: dbDateTime(completeForm.date_debut), p_date_fin: dbDateTime(completeForm.date_fin),
+      p_downtime: Math.max(0, downtime), p_commentaire: completeForm.commentaire || null
     });
     if (error) setError(error.message);
-    else { setNotice("Exécution PM enregistrée et planning actualisé."); setCompleteForm({ pmId: "", technicien: "", date_debut: today(), date_fin: today(), downtime: "0" }); await load(); }
+    else { setNotice("Exécution PM enregistrée et planning actualisé."); setCompleteForm({ pmId: "", technicien: "", date_debut: localDateTime(), date_fin: localDateTime(), downtime: "0", commentaire: "" }); await load(); }
     setBusy(false);
   }
 
-  async function createOperatingTime(e: FormEvent) {
+  async function saveOperatingTime(e: FormEvent) {
     e.preventDefault(); if (!db) return;
-    const machine = machineByTag.get(timeForm.machine); if (!machine) return;
+    const machine = machineByTag.get(timeForm.machine);
+    if (!machine) { setError("Sélectionnez une machine valide."); return; }
+    const run = Number(timeForm.run_hours || 0) + Number(timeForm.run_minutes || 0) / 60;
+    const stop = Number(timeForm.stop_hours || 0) + Number(timeForm.stop_minutes || 0) / 60;
+    const planned = Number(timeForm.heures_planifiees || 0);
+    if (run < 0 || stop < 0 || planned < 0 || run > 24 || stop > 24 || planned > 24 || run + stop > planned + 0.001) {
+      setError("Vérifiez les heures : marche + arrêt ne doit pas dépasser les heures planifiées.");
+      return;
+    }
     setBusy(true); setError(""); setNotice("");
     const { error } = await db.from("operating_time").upsert({
-      company_id: COMPANY_ID, uuid: uid(), equipment_id: machine.org_equipment_id, machine: machine.tag, date_jour: timeForm.date_jour,
-      heures_planifiees: Number(timeForm.heures_planifiees), heures_marche: Number(timeForm.heures_marche),
-      heures_arret: Number(timeForm.heures_arret), date_creation: stamp(), source: "sophal-gmao"
+      company_id: COMPANY_ID, uuid: uid(), equipment_id: machine.org_equipment_id,
+      machine: machine.tag, date_jour: timeForm.date_jour, heures_planifiees: planned,
+      heures_marche: run, heures_arret: stop, commentaire: timeForm.commentaire || null,
+      saisi_par: user?.email || "Utilisateur", source: "sophal-gmao", date_creation: stamp()
     }, { onConflict: "machine,date_jour" });
     if (error) setError(error.message);
-    else { setNotice("Temps de fonctionnement enregistré."); await load(); }
+    else { setNotice("Operating Time enregistré."); setTimeForm(blankTime()); await load(); }
     setBusy(false);
   }
 
@@ -232,42 +464,32 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (!panne || !product || !machine) throw new Error("Sélectionnez un WO et une pièce valides.");
       const { data: equipment, error: equipmentError } = await db.from("org_equipment")
         .select("id,site_id,unit_id,service_id,department_id,equipment_tag,engineering_department")
-        .eq("company_id", COMPANY_ID)
-        .eq("id", machine.org_equipment_id)
-        .maybeSingle();
+        .eq("company_id", COMPANY_ID).eq("id", machine.org_equipment_id).maybeSingle();
       if (equipmentError) throw equipmentError;
-      if (!equipment?.id || !equipment.unit_id) throw new Error("Cet équipement n'est pas encore rattaché à une unité dans le référentiel commun. Le rattachement doit être corrigé avant de créer une demande magasin.");
-      const requestNumber = "ENG-" + new Date().toISOString().slice(0,10).replaceAll("-","") + "-" + Math.random().toString(36).slice(2,7).toUpperCase();
+      if (!equipment?.id || !equipment.unit_id) throw new Error("Cet équipement n'est pas encore rattaché à une unité dans le référentiel commun.");
+      const requestNumber = "ENG-" + today().replaceAll("-", "") + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
       const { data: requestId, error: requestError } = await db.rpc("create_spare_part_issue_request", {
-        p_company_id: COMPANY_ID,
-        p_request_number: requestNumber,
+        p_company_id: COMPANY_ID, p_request_number: requestNumber,
         p_lines: [{ product_id: product.id, quantity: Number(requestForm.quantity), notes: requestForm.justification.trim() || null }],
         p_requested_for: user.user_metadata?.full_name || user.email || "Utilisateur",
         p_department: equipment.engineering_department || panne.unite || null,
-        p_work_order_reference: panne.wo,
-        p_equipment_tag: equipment.equipment_tag || panne.machine,
-        p_priority: requestForm.priority,
-        p_required_date: requestForm.required_date || null,
+        p_work_order_reference: panne.wo, p_equipment_tag: equipment.equipment_tag || panne.machine,
+        p_priority: requestForm.priority, p_required_date: requestForm.required_date || null,
         p_justification: requestForm.justification.trim() || ("Demande de pièce pour le WO " + panne.wo),
-        p_site_id: equipment.site_id,
-        p_unit_id: equipment.unit_id,
-        p_service_id: equipment.service_id,
-        p_department_id: equipment.department_id,
-        p_equipment_id: equipment.id,
-        p_requested_for_user_id: user.id
+        p_site_id: equipment.site_id, p_unit_id: equipment.unit_id, p_service_id: equipment.service_id,
+        p_department_id: equipment.department_id, p_equipment_id: equipment.id, p_requested_for_user_id: user.id
       });
       if (requestError) throw requestError;
       const { error: linkError } = await db.from("engineering_stock_work_order_links").insert({
         company_id: COMPANY_ID, panne_id: panne.id, spare_part_request_id: requestId, created_by: user.id
       });
-      if (linkError) throw new Error("Demande " + requestNumber + " créée dans le magasin, mais le lien WO n'a pas été enregistré : " + linkError.message);
-      setNotice("Demande " + requestNumber + " créée depuis le WO et transmise au module Magasin.");
+      if (linkError) throw new Error("Demande créée dans le magasin, mais le lien WO n'a pas été enregistré : " + linkError.message);
+      setNotice("Demande " + requestNumber + " créée depuis le WO et transmise au Magasin.");
       setRequestForm({ panne_id: "", product_id: "", quantity: "1", priority: "normal", required_date: today(), justification: "" });
       await load();
     } catch (e: any) { setError(e?.message || "Impossible de créer la demande magasin."); }
     finally { setBusy(false); }
   }
-
   async function linkRequest(e: FormEvent) {
     e.preventDefault(); if (!db || !linkForm.panne_id || !linkForm.request_id) return;
     setBusy(true); setError(""); setNotice("");
@@ -279,24 +501,90 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     setBusy(false);
   }
 
-  if (!db) return <div className={`engineering-app theme-${theme}`}><div className="eng-empty">Configuration Supabase manquante.</div></div>;
-  if (!authReady) return <div className={`engineering-app theme-${theme}`}><div className="eng-empty">Vérification de la session…</div></div>;
-  if (recoveryMode && user) return <div className={`engineering-app theme-${theme}`}>
+  async function saveMachineCompatibility(e: FormEvent) {
+    e.preventDefault(); if (!db) return;
+    const machine = machines.find(x => x.org_equipment_id === compatForm.equipment_id);
+    const part = partRefs.find(x => String(x.id) === compatForm.piece_id);
+    if (!machine || !part) { setError("Sélectionnez une machine et une référence valides."); return; }
+    setBusy(true); setError(""); setNotice("");
+    const { error } = await db.from("machine_pieces").insert({
+      company_id: COMPANY_ID, equipment_id: machine.org_equipment_id, machine: machine.tag,
+      piece_id: part.id, reference: part.reference || null, nom: part.nom
+    });
+    if (error) setError(error.message);
+    else { setNotice("Compatibilité machine / pièce enregistrée."); setCompatForm({ equipment_id: "", piece_id: "" }); await load(); }
+    setBusy(false);
+  }
+
+  async function savePartReference(e: FormEvent) {
+    e.preventDefault(); if (!db || !partForm.nom.trim()) return;
+    setBusy(true); setError(""); setNotice("");
+    const { error } = await db.from("engineering_part_refs").insert({
+      company_id: COMPANY_ID, reference: partForm.reference || null, nom: partForm.nom.trim(),
+      description: partForm.description || null, product_id: partForm.product_id || null, actif: !!partForm.actif
+    });
+    if (error) setError(error.message);
+    else { setNotice("Référence Engineering ajoutée au catalogue technique."); setPartForm({ reference: "", nom: "", description: "", product_id: "", actif: true }); setPartFormOpen(false); await load(); }
+    setBusy(false);
+  }
+  function openSOP(row?: Row) {
+    setSopForm(row ? { id: String(row.id), code: row.code || "", titre: row.titre || "", version: row.version || "", machine: row.machine || "", unite: row.unite || "", date_application: row.date_application || "", date_revision: row.date_revision || "", validateur: row.validateur || "", chemin_fichier: row.chemin_fichier || "", commentaire: row.commentaire || "", actif: !!row.actif } : blankSOP());
+    setSopFormOpen(true);
+  }
+  function openReferenceList(row?: Row) {
+    setRefForm(row ? { id: String(row.id), type_liste: row.type_liste || "", valeur: row.valeur || "", parent: row.parent || "", ordre: String(row.ordre ?? 0), actif: Number(row.actif) !== 0 } : { id: "", type_liste: "", valeur: "", parent: "", ordre: "0", actif: true });
+    setRefFormOpen(true);
+  }
+  async function saveReferenceList(e: FormEvent) {
+    e.preventDefault(); if (!db || !refForm.type_liste.trim() || !refForm.valeur.trim()) return;
+    setBusy(true); setError(""); setNotice("");
+    const payload = { company_id: COMPANY_ID, type_liste: refForm.type_liste.trim(), valeur: refForm.valeur.trim(), parent: refForm.parent || null, ordre: Number(refForm.ordre || 0), actif: refForm.actif ? 1 : 0, date_modification: stamp() };
+    const result = refForm.id
+      ? await db.from("ref_listes").update(payload).eq("id", Number(refForm.id)).eq("company_id", COMPANY_ID)
+      : await db.from("ref_listes").insert({ ...payload, date_creation: stamp() });
+    if (result.error) setError(result.error.message);
+    else { setNotice(refForm.id ? "Valeur de référence mise à jour." : "Valeur de référence ajoutée."); setRefFormOpen(false); await load(); }
+    setBusy(false);
+  }
+
+  async function saveSOP(e: FormEvent) {
+    e.preventDefault(); if (!db || !sopForm.code.trim() || !sopForm.titre.trim()) return;
+    setBusy(true); setError(""); setNotice("");
+    const payload = { company_id: COMPANY_ID, code: sopForm.code.trim(), titre: sopForm.titre.trim(), version: sopForm.version || null, machine: sopForm.machine || null, unite: sopForm.unite || null, date_application: sopForm.date_application || null, date_revision: sopForm.date_revision || null, validateur: sopForm.validateur || null, chemin_fichier: sopForm.chemin_fichier || null, commentaire: sopForm.commentaire || null, actif: sopForm.actif ? 1 : 0, date_modification: stamp(), source: "sophal-gmao" };
+    const result = sopForm.id
+      ? await db.from("sop").update(payload).eq("id", Number(sopForm.id)).eq("company_id", COMPANY_ID)
+      : await db.from("sop").insert({ ...payload, uuid: uid(), date_creation: stamp() });
+    if (result.error) setError(result.error.message);
+    else { setNotice(sopForm.id ? "Fiche SOP mise à jour." : "Fiche SOP créée."); setSopFormOpen(false); await load(); }
+    setBusy(false);
+  }
+
+  if (!db) return <div className={"engineering-app theme-" + theme}><div className="eng-empty">Configuration Supabase manquante.</div></div>;
+  if (!authReady) return <div className={"engineering-app theme-" + theme}><div className="eng-empty">Vérification de la session…</div></div>;
+  if (recoveryMode && user) return <div className={"engineering-app theme-" + theme}>
     <header className="eng-top"><span>SOPHAL GMAO · SÉCURITÉ DU COMPTE</span></header>
     <div className="eng-login"><div className="eng-login-icon"><ShieldCheck/></div><h1>Nouveau mot de passe</h1><p>Choisissez un mot de passe sécurisé de 8 caractères minimum.</p>
-      <form onSubmit={saveRecoveredPassword}><label>Nouveau mot de passe<input type="password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></label>{authError&&<p className="eng-error">{authError}</p>}<button className="eng-primary" disabled={busy}>Enregistrer le mot de passe</button></form>
+      <form onSubmit={saveRecoveredPassword}><Field label="Nouveau mot de passe"><input type="password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></Field>{authError&&<p className="eng-error">{authError}</p>}<button className="eng-primary" disabled={busy}>Enregistrer le mot de passe</button></form>
       <small>Réinitialisation sécurisée via Supabase Auth.</small>
     </div>
   </div>;
-  if (!user) return <div className={`engineering-app theme-${theme}`}>
+  if (!user) return <div className={"engineering-app theme-" + theme}>
     <header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING</span></header>
     <div className="eng-login"><div className="eng-login-icon"><Wrench/></div><h1>Maintenance Engineering</h1><p>Connexion sécurisée à l'espace SOPHAL GMAO partagé avec Gestion Stock Pro.</p>
-      <form onSubmit={signIn}><label>Adresse e-mail<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} /></label><label>Mot de passe<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} /></label><button type="button" className="eng-link" onClick={()=>void sendPasswordRecovery()} disabled={busy}>Mot de passe oublié ?</button>{authError&&<p className="eng-error">{authError}</p>}<button className="eng-primary" disabled={busy}><LogIn size={16}/> Se connecter</button></form>
-      <small>Les comptes utilisateurs doivent être réinvités sur la nouvelle base centrale. Aucun ancien mot de passe n'a été transféré.</small>
+      <form onSubmit={signIn}><Field label="Adresse e-mail"><input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></Field><Field label="Mot de passe"><input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></Field><button type="button" className="eng-link" onClick={()=>void sendPasswordRecovery()} disabled={busy}>Mot de passe oublié ?</button>{authError&&<p className="eng-error">{authError}</p>}<button className="eng-primary" disabled={busy}><LogIn size={16}/> Se connecter</button></form>
+      <small>Les comptes utilisateurs doivent être associés explicitement à SOPHAL GMAO.</small>
     </div>
   </div>;
 
-  return <div className={`engineering-app theme-${theme} ${embedded ? "eng-embedded" : ""}`} style={{ "--eng-accent": brandPrimary || "#315f8a", "--eng-green": brandAccent || "#16836f" } as any}>
+  const staffOptions = personnel.filter(x => x.actif !== false);
+  const engineeringUnits = [...new Set([
+    ...units.map(x => normalizeUnitCode(x.code || x.name)),
+    ...machines.map(x => x.unite),
+    ...breakdowns.map(x => x.unite),
+    ...personnel.flatMap(x => x.units || [])
+  ].filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), "fr"));
+
+  return <div className={"engineering-app theme-" + theme + (embedded ? " eng-embedded" : "")} style={{ "--eng-accent": brandPrimary || "#087e78", "--eng-green": brandAccent || "#6f9f68" } as any}>
     {!embedded&&<header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES</span><div><span>{user.email}</span><button onClick={signOut}>Déconnexion</button></div></header>}
     <div className="eng-layout">
       <aside className="eng-nav"><div className="eng-brand"><Wrench/><div><strong>Engineering</strong><small>Maintenance & Reliability</small></div></div>
@@ -304,51 +592,189 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         <div className="eng-nav-bottom"><ShieldCheck size={15}/> Accès protégé par RLS</div>
       </aside>
       <main className="eng-main">
-        <div className="eng-heading"><div><span className="eng-kicker">SOPHAL GMAO / ENGINEERING</span><h1>{tabs.find(t=>t.id===tab)?.label}</h1><p>Base centrale · Données migrées · Mise à jour en temps réel</p></div><div className="eng-actions"><input placeholder="Rechercher…" value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/> Actualiser</button></div></div>
+        <div className="eng-heading"><div><span className="eng-kicker">SOPHAL GMAO / ENGINEERING</span><h1>{tabs.find(t=>t.id===tab)?.label}</h1><p>Base centralisée · Référentiel Engineering · Synchronisation avec le magasin</p></div><div className="eng-actions"><input placeholder="Rechercher…" value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/> Actualiser</button></div></div>
         {error&&<div className="eng-alert error"><AlertTriangle size={16}/>{error}</div>}{notice&&<div className="eng-alert success"><CheckCircle2 size={16}/>{notice}</div>}
-        {tab==="people"&&<section className="eng-panel"><h2>Registre du personnel Engineering <span>{personnel.length} personnes · {personnel.filter(x=>x.actif).length} actives</span></h2><p className="eng-help">Les fiches du personnel Engineering importées sont conservées ici. Le rattachement de chaque fiche à un compte de connexion SOPHAL GMAO est une opération distincte : aucun accès n’est attribué automatiquement sur la seule base d’un nom ou d’une adresse e-mail.</p><DataTable headers={["Matricule","Nom","Prénom","Fonction","Service","Rôle source","Nom utilisateur","E-mail","Téléphone","Site","Statut"]} rows={personnel.filter(x=>[x.matricule,x.nom,x.prenom,x.fonction,x.service,x.role,x.username,x.email,x.site].some(v=>String(v??"").toLowerCase().includes(search.toLowerCase()))).map(x=>[x.matricule,x.nom,x.prenom,x.fonction,x.service,x.role,x.username,x.email,x.telephone,x.site,x.actif?"Actif":"Inactif"])}/></section>}
+
         {tab==="dashboard"&&<><div className="eng-kpis">
           <Kpi icon={<Wrench/>} label="Équipements" value={machines.length.toLocaleString("fr-FR")}/>
           <Kpi icon={<AlertTriangle/>} label="Pannes ouvertes" value={openBreakdowns.length.toLocaleString("fr-FR")}/>
           <Kpi icon={<CalendarDays/>} label="PM programmées" value={planned.length.toLocaleString("fr-FR")}/>
           <Kpi icon={<CheckCircle2/>} label="PM réalisées" value={completed.length.toLocaleString("fr-FR")}/>
-          <Kpi icon={<Gauge/>} label="MTBF calculé" value={`${mtbf.toFixed(1)} h`}/>
-          <Kpi icon={<Activity/>} label="MTTR (données source)" value={`${mttr.toFixed(1)} min`}/>
-          <Kpi icon={<Clock3/>} label="Disponibilité observée" value={`${availability.toFixed(1)} %`}/>
-          <Kpi icon={<Clock3/>} label="Heures de marche" value={`${runHours.toFixed(1)} h`}/>
-        </div><div className="eng-columns"><section className="eng-panel"><h2>Dernières pannes</h2><DataTable headers={["WO","Équipement","Unité","Statut"]} rows={breakdowns.slice(0,8).map(x=>[x.wo,x.machine,x.unite,x.statut])}/></section><section className="eng-panel"><h2>Prochaines PM</h2><DataTable headers={["Équipement","Fréquence","Échéance","Statut"]} rows={planned.slice(0,8).map(x=>[x.machine_tag,x.frequence,x.date_prevue,x.statut])}/></section></div></>}
-        {tab==="breakdowns"&&<><section className="eng-panel"><h2>Nouvel ordre de travail</h2><form className="eng-form" onSubmit={createBreakdown}><label>Équipement<select required value={woForm.machine} onChange={e=>{const m=machineByTag.get(e.target.value);setWoForm(v=>({...v,machine:e.target.value,unit:m?.unite||""}));}}><option value="">Choisir un équipement</option>{machines.map(m=><option key={m.id} value={m.tag}>{m.tag} — {m.designation}</option>)}</select></label><label>Date<input type="date" value={woForm.date} onChange={e=>setWoForm(v=>({...v,date:e.target.value}))}/></label><label>Unité<input value={woForm.unit} onChange={e=>setWoForm(v=>({...v,unit:e.target.value}))}/></label><label className="wide">Description de la panne<input required value={woForm.problem} onChange={e=>setWoForm(v=>({...v,problem:e.target.value}))}/></label><button className="eng-primary" disabled={busy}><Plus size={15}/> Créer le WO</button></form></section><section className="eng-panel"><h2>Historique des pannes <span>{filteredBreakdowns.length} lignes</span></h2><DataTable headers={["WO","Date","Tag","Unité","Problème","Downtime","Statut"]} rows={filteredBreakdowns.slice(0,300).map(x=>[x.wo,x.date_panne,x.machine,x.unite,x.probleme,x.downtime,x.statut])}/></section></>}
-        {tab==="breakdownList"&&<section className="eng-panel"><h2>Historique des pannes & ordres de travail <span>{filteredBreakdowns.length} lignes</span></h2><DataTable headers={["WO","Date","Tag","Unité","Problème","Technicien","Downtime (min)","Statut"]} rows={filteredBreakdowns.slice(0,500).map(x=>[x.wo,x.date_panne,x.machine,x.unite,x.probleme,x.technicien,x.downtime,x.statut])}/></section>}
-        {tab==="stats"&&<><div className="eng-kpis">
-          <Kpi icon={<Wrench/>} label="Équipements" value={machines.length.toLocaleString("fr-FR")}/>
-          <Kpi icon={<AlertTriangle/>} label="Pannes ouvertes" value={openBreakdowns.length.toLocaleString("fr-FR")}/>
           <Kpi icon={<Gauge/>} label="MTBF observé" value={mtbf.toFixed(1)+" h"}/>
           <Kpi icon={<Activity/>} label="MTTR observé" value={mttr.toFixed(1)+" min"}/>
-          <Kpi icon={<Clock3/>} label="Disponibilité observée" value={availability.toFixed(1)+" %"}/>
-          <Kpi icon={<CalendarDays/>} label="Taux PM réalisées" value={pmCompletionRate.toFixed(1)+" %"}/>
-        </div><section className="eng-panel"><h2>Répartition des pannes par unité</h2><DataTable headers={["Unité","Nombre de pannes","Pannes ouvertes","Downtime cumulé (min)"]} rows={unitBreakdownSummary.map(([unit,v])=>[unit,v.total,v.open,v.downtime.toLocaleString("fr-FR")])}/></section><section className="eng-panel"><h2>Suivi du préventif</h2><DataTable headers={["Indicateur","Valeur"]} rows={[["PM programmées",planned.length],["PM réalisées",completedPMCount],["Taux de réalisation",pmCompletionRate.toFixed(1)+" %"],["Heures de marche",runHours.toFixed(1)+" h"],["Heures d'arrêt",stopHours.toFixed(1)+" h"],["Downtime pannes",totalDowntime.toFixed(1)+" min"]]}/></section></>}
-        {tab==="pm"&&<><section className="eng-panel"><h2>Planifier une maintenance préventive</h2><form className="eng-form" onSubmit={createPM}><label>Équipement<select required value={pmForm.machine_tag} onChange={e=>setPmForm(v=>({...v,machine_tag:e.target.value}))}><option value="">Choisir un équipement</option>{machines.map(m=><option key={m.id} value={m.tag}>{m.tag} — {m.designation}</option>)}</select></label><label>Fréquence<select value={pmForm.frequence} onChange={e=>setPmForm(v=>({...v,frequence:e.target.value}))}>{["Quotidienne","Hebdomadaire","Mensuelle","Trimestrielle","Semestrielle","Annuelle"].map(x=><option key={x}>{x}</option>)}</select></label><label>Date prévue<input type="date" value={pmForm.date_prevue} onChange={e=>setPmForm(v=>({...v,date_prevue:e.target.value}))}/></label><label>Tolérance (jours)<input type="number" min="0" value={pmForm.tolerance_jours} onChange={e=>setPmForm(v=>({...v,tolerance_jours:e.target.value}))}/></label><button className="eng-primary" disabled={busy}><Plus size={15}/> Planifier PM</button></form></section><section className="eng-panel"><h2>Enregistrer une exécution PM</h2><form className="eng-form" onSubmit={completePM}><label>PM à exécuter<select required value={completeForm.pmId} onChange={e=>setCompleteForm(v=>({...v,pmId:e.target.value}))}><option value="">Sélectionner une PM planifiée</option>{planned.filter(x=>!["Réalisée","Annulée"].includes(x.statut)).map(x=><option key={x.id} value={x.id}>{x.machine_tag} · {x.frequence} · {x.date_prevue}</option>)}</select></label><label>Technicien<input value={completeForm.technicien} onChange={e=>setCompleteForm(v=>({...v,technicien:e.target.value}))} placeholder={user.email}/></label><label>Date début<input type="date" value={completeForm.date_debut} onChange={e=>setCompleteForm(v=>({...v,date_debut:e.target.value}))}/></label><label>Date fin<input type="date" value={completeForm.date_fin} onChange={e=>setCompleteForm(v=>({...v,date_fin:e.target.value}))}/></label><label>Downtime (min)<input type="number" min="0" value={completeForm.downtime} onChange={e=>setCompleteForm(v=>({...v,downtime:e.target.value}))}/></label><button className="eng-primary" disabled={busy}><CheckCircle2 size={15}/> Valider l'exécution</button></form></section><section className="eng-panel"><h2>Planning PM <span>{filteredPM.length} lignes</span></h2><DataTable headers={["Tag","Équipement","Unité","Fréquence","Date prévue","Tolérance","Statut"]} rows={filteredPM.slice(0,300).map(x=>[x.machine_tag,x.machine_designation,x.unite,x.frequence,x.date_prevue,x.tolerance_jours,x.statut])}/></section></>}
-        {tab==="operating"&&<><section className="eng-panel"><h2>Saisie Operating Time</h2><form className="eng-form" onSubmit={createOperatingTime}><label>Équipement<select required value={timeForm.machine} onChange={e=>setTimeForm(v=>({...v,machine:e.target.value}))}><option value="">Choisir un équipement</option>{machines.map(m=><option key={m.id} value={m.tag}>{m.tag} — {m.designation}</option>)}</select></label><label>Date<input type="date" value={timeForm.date_jour} onChange={e=>setTimeForm(v=>({...v,date_jour:e.target.value}))}/></label><label>Heures planifiées<input type="number" min="0" max="24" step="0.25" value={timeForm.heures_planifiees} onChange={e=>setTimeForm(v=>({...v,heures_planifiees:e.target.value}))}/></label><label>Heures de marche<input type="number" min="0" max="24" step="0.25" value={timeForm.heures_marche} onChange={e=>setTimeForm(v=>({...v,heures_marche:e.target.value}))}/></label><label>Heures d'arrêt<input type="number" min="0" max="24" step="0.25" value={timeForm.heures_arret} onChange={e=>setTimeForm(v=>({...v,heures_arret:e.target.value}))}/></label><button className="eng-primary" disabled={busy}><Plus size={15}/> Enregistrer</button></form></section><section className="eng-panel"><h2>Historique Operating Time <span>{operating.length} lignes</span></h2><DataTable headers={["Date","Machine","Planifiées","Marche","Arrêt","Saisi par"]} rows={operating.slice(0,300).map(x=>[x.date_jour,x.machine,x.heures_planifiees,x.heures_marche,x.heures_arret,x.saisi_par])}/></section></>}
-        {tab==="parts"&&<section className="eng-panel"><h2>Catalogue partagé des pièces <span>{parts.length} références</span></h2><p className="eng-help">Le catalogue de référence est celui de Gestion Stock Pro. Les anciennes références Engineering non rapprochées restent dans le registre historique, sans créer de doublon de stock.</p><DataTable headers={["SKU","Désignation","Unité","Prix d'achat","Stock minimum"]} rows={parts.map(x=>[x.sku,x.name,x.unit,x.purchase_price,x.min_stock])}/></section>}
-        {tab==="requests"&&<><section className="eng-panel"><h2>Créer une demande magasin depuis un WO <span>Demande intégrée au stock central</span></h2><form className="eng-form" onSubmit={createRequestFromWO}>
-          <label>Ordre de travail<select required value={requestForm.panne_id} onChange={e=>setRequestForm(v=>({...v,panne_id:e.target.value}))}><option value="">Sélectionner un WO</option>{breakdowns.filter(x=>!["clôturée","cloturee","closed","terminé","termine"].includes(String(x.statut||"").toLowerCase())).map(x=><option key={x.id} value={x.id}>{x.wo} · {x.machine} · {x.unite}</option>)}</select></label>
-          <label>Pièce de rechange<select required value={requestForm.product_id} onChange={e=>setRequestForm(v=>({...v,product_id:e.target.value}))}><option value="">Sélectionner une pièce du catalogue</option>{parts.map(x=><option key={x.id} value={x.id}>{x.sku} · {x.name}</option>)}</select></label>
-          <label>Quantité demandée<input type="number" min="0.001" step="0.001" required value={requestForm.quantity} onChange={e=>setRequestForm(v=>({...v,quantity:e.target.value}))}/></label>
-          <label>Priorité<select value={requestForm.priority} onChange={e=>setRequestForm(v=>({...v,priority:e.target.value}))}><option value="low">Basse</option><option value="normal">Normale</option><option value="high">Haute</option><option value="urgent">Urgente</option></select></label>
-          <label>Date souhaitée<input type="date" value={requestForm.required_date} onChange={e=>setRequestForm(v=>({...v,required_date:e.target.value}))}/></label>
-          <label className="wide">Justification / besoin technique<input value={requestForm.justification} onChange={e=>setRequestForm(v=>({...v,justification:e.target.value}))} placeholder="Motif de la demande pour ce WO"/></label>
-          <button className="eng-primary" disabled={busy||!requestForm.panne_id||!requestForm.product_id}><Boxes size={15}/> Créer et transmettre au Magasin</button>
-        </form><p className="eng-help">La demande est créée dans le workflow magasin central avec les contrôles d'accès, l'unité et l'équipement associés. La réservation et la sortie restent traitées par les responsables du magasin.</p></section><section className="eng-panel"><h2>Lier une demande magasin existante à un WO</h2><form className="eng-form" onSubmit={linkRequest}><label>Ordre de travail<select required value={linkForm.panne_id} onChange={e=>setLinkForm(v=>({...v,panne_id:e.target.value}))}><option value="">Sélectionner un WO</option>{breakdowns.map(x=><option key={x.id} value={x.id}>{x.wo} · {x.machine}</option>)}</select></label><label>Demande de pièce<select required value={linkForm.request_id} onChange={e=>setLinkForm(v=>({...v,request_id:e.target.value}))}><option value="">Sélectionner une demande</option>{requests.map(x=><option key={x.id} value={x.id}>{x.request_number || x.id} · {x.status}</option>)}</select></label><button className="eng-primary" disabled={busy}><Boxes size={15}/> Lier au WO</button></form></section><section className="eng-panel"><h2>Demandes et liens existants</h2><DataTable headers={["N° demande","Statut","Date","WO lié"]} rows={requests.map(x=>[x.request_number || x.id,x.status,x.created_at?.slice(0,10),links.filter(l=>l.spare_part_request_id===x.id).map(l=>breakdowns.find(b=>b.id===l.panne_id)?.wo).filter(Boolean).join(", ")||"—"])}/></section></>}
-        {tab==="sop"&&<section className="eng-panel"><h2>Procédures et documentation <span>{sops.length} documents</span></h2><DataTable headers={["Code","Titre","Version","Machine","Unité","Actif"]} rows={sops.map(x=>[x.code,x.titre,x.version,x.machine,x.unite,x.actif])}/><p className="eng-help">Aucun fichier SOP n'a été transféré dans Storage à ce stade. Les métadonnées seront affichées ici dès leur présence dans la base centrale.</p></section>}
+          <Kpi icon={<Clock3/>} label="Disponibilité" value={availability.toFixed(1)+" %"}/>
+          <Kpi icon={<Users/>} label="Effectif actif" value={personnel.filter(x=>x.actif).length.toLocaleString("fr-FR")}/>
+        </div><div className="eng-columns"><section className="eng-panel"><PanelTitle title="Dernières pannes" meta={breakdowns.length+" enregistrements"}/><DataTable headers={["WO","Équipement","Unité","Problème","Statut"]} rows={breakdowns.slice(0,8).map(x=>[x.wo,x.machine,x.unite,x.probleme,x.statut])}/></section><section className="eng-panel"><PanelTitle title="Prochaines PM" meta={planned.length+" programmées"}/><DataTable headers={["Équipement","Fréquence","Échéance","Responsable"]} rows={planned.slice(0,8).map(x=>[x.machine_tag,x.frequence,x.date_prevue,x.responsable])}/></section></div></>}
+
+        {tab==="equipment"&&<><section className="eng-panel"><PanelTitle title="Parc machines Engineering" meta={machines.length+" équipements"} action={canManage?<button className="eng-primary" onClick={()=>openMachine()}><Plus size={15}/> Ajouter une machine</button>:null}/><p className="eng-help">Référentiel commun utilisé par Engineering et Gestion Stock Pro. Les équipements ne sont jamais supprimés depuis cet écran.</p>
+          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Tag","Désignation","Unité","Groupe","Zone","Marque","Modèle","N° série","Mise en service","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{machines.filter(x=>[x.tag,x.designation,x.unite,x.groupe,x.zone,x.marque,x.modele].some(v=>String(v||"").toLowerCase().includes(search.toLowerCase()))).map(x=><tr key={x.org_equipment_id}><td><strong>{x.tag}</strong></td><td>{x.designation}</td><td>{x.unite}</td><td>{x.groupe||"—"}</td><td>{x.zone||"—"}</td><td>{x.marque||"—"}</td><td>{x.modele||"—"}</td><td>{x.numero_serie||"—"}</td><td>{x.date_mise_service||"—"}</td><td><StatusPill value={x.actif?"Actif":"Inactif"}/></td><td>{canManage&&x.raw?.source_system!=="engineering"&&<button className="eng-icon-btn" onClick={()=>openMachine(x)} title="Modifier"><Pencil size={14}/></button>}{x.raw?.source_system==="engineering"&&<span className="eng-status neutral">Source Engineering</span>}</td></tr>)}</tbody></table>{!machines.length&&<Empty text="Aucun équipement dans le référentiel."/>}</div>
+        </section>
+        {machineFormOpen&&<section className="eng-panel"><PanelTitle title={machineForm.id?"Modifier une fiche machine":"Nouvelle fiche machine"} meta="Tous les champs du référentiel Engineering"/>{machineForm.id&&machineForm.source_system==="engineering"&&<div className="eng-alert error">Cette fiche est synchronisée depuis la source Engineering. Elle reste consultable ici, mais sa modification directe est bloquée pour protéger la synchronisation.</div>}<form className="eng-form" onSubmit={saveMachine}>
+          <Field label="Tag *"><input required value={machineForm.tag} onChange={e=>setMachineForm({...machineForm,tag:e.target.value})}/></Field>
+          <Field label="Désignation *"><input required value={machineForm.designation} onChange={e=>setMachineForm({...machineForm,designation:e.target.value})}/></Field>
+          <Field label="Site *"><select required value={machineForm.site_id} onChange={e=>setMachineForm({...machineForm,site_id:e.target.value})}><option value="">Sélectionner...</option>{sites.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></Field>
+          <Field label="Unité"><select value={machineForm.unit_id} onChange={e=>setMachineForm({...machineForm,unit_id:e.target.value})}><option value="">Non affectée</option>{units.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></Field>
+          <Field label="Service"><select value={machineForm.service_id} onChange={e=>setMachineForm({...machineForm,service_id:e.target.value})}><option value="">Non affecté</option>{services.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></Field>
+          <Field label="Groupe"><input value={machineForm.groupe} onChange={e=>setMachineForm({...machineForm,groupe:e.target.value})}/></Field>
+          <Field label="Zone / Area"><input value={machineForm.zone} onChange={e=>setMachineForm({...machineForm,zone:e.target.value})}/></Field>
+          <Field label="Marque"><input value={machineForm.marque} onChange={e=>setMachineForm({...machineForm,marque:e.target.value})}/></Field>
+          <Field label="Modèle"><input value={machineForm.modele} onChange={e=>setMachineForm({...machineForm,modele:e.target.value})}/></Field>
+          <Field label="Numéro de série"><input value={machineForm.numero_serie} onChange={e=>setMachineForm({...machineForm,numero_serie:e.target.value})}/></Field>
+          <Field label="Date de mise en service"><input type="date" value={machineForm.date_mise_service} onChange={e=>setMachineForm({...machineForm,date_mise_service:e.target.value})}/></Field>
+          <Field label="Commentaire" wide><textarea rows={3} value={machineForm.commentaire} onChange={e=>setMachineForm({...machineForm,commentaire:e.target.value})}/></Field>
+          <Field label="Actif"><input type="checkbox" checked={machineForm.actif} onChange={e=>setMachineForm({...machineForm,actif:e.target.checked})}/></Field>
+          <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setMachineFormOpen(false)}>Annuler</button><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div>
+        </form></section>}</>}
+
+        {tab==="people"&&<><section className="eng-panel"><PanelTitle title="Registre du personnel Engineering" meta={personnel.length+" personnes · "+personnel.filter(x=>x.actif).length+" actives"} action={canCreateStaff?<button className="eng-primary" onClick={()=>openPerson()}><Plus size={15}/> Ajouter un membre</button>:null}/><p className="eng-help">Les unités attribuées sont conservées dans le registre d'affectation. Les comptes de connexion et les fiches RH restent deux objets distincts.</p>
+          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Matricule","Nom","Prénom","Fonction","Département","Rôle","Téléphone","E-mail","Site","Contrat","Unités","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{personnel.filter(x=>[x.matricule,x.nom,x.prenom,x.fonction,x.service,x.role,x.email,x.telephone,x.site].some(v=>String(v??"").toLowerCase().includes(search.toLowerCase()))).map(x=><tr key={x.id}><td><strong>{x.matricule}</strong></td><td>{x.nom}</td><td>{x.prenom}</td><td>{x.fonction}</td><td>{x.service}</td><td>{x.role}</td><td>{x.telephone||"—"}</td><td>{x.email||"—"}</td><td>{x.site||"—"}</td><td>{x.type_contrat||"—"}</td><td>{x.toutes_unites?"Toutes":(x.units||[]).join(", ")||"—"}</td><td><StatusPill value={x.actif?"Actif":"Inactif"}/></td><td>{canEditStaff&&<button className="eng-icon-btn" onClick={()=>openPerson(x)} title="Modifier"><Pencil size={14}/></button>}</td></tr>)}</tbody></table></div>
+        </section>
+        {personFormOpen&&<section className="eng-panel"><PanelTitle title={personForm.id?"Modifier la fiche personnel":"Nouvelle fiche personnel"} meta="Identité, contrat, coordonnées et affectations"/><form className="eng-form" onSubmit={savePerson}>
+          <Field label="Matricule *"><input required value={personForm.matricule} onChange={e=>setPersonForm({...personForm,matricule:e.target.value})}/></Field>
+          <Field label="Nom *"><input required value={personForm.nom} onChange={e=>setPersonForm({...personForm,nom:e.target.value})}/></Field>
+          <Field label="Prénom"><input value={personForm.prenom} onChange={e=>setPersonForm({...personForm,prenom:e.target.value})}/></Field>
+          <Field label="Département / Service *"><input required value={personForm.service} onChange={e=>setPersonForm({...personForm,service:e.target.value})}/></Field>
+          <Field label="Fonction *"><input required value={personForm.fonction} onChange={e=>setPersonForm({...personForm,fonction:e.target.value})}/></Field>
+          <Field label="Rôle"><select value={personForm.role} onChange={e=>setPersonForm({...personForm,role:e.target.value})}><option value="technicien">Technicien</option><option value="superviseur">Superviseur</option><option value="admin">Administrateur</option></select></Field>
+          <Field label="Nom utilisateur"><input value={personForm.username} onChange={e=>setPersonForm({...personForm,username:e.target.value})}/></Field>
+          <Field label="Téléphone"><input value={personForm.telephone} onChange={e=>setPersonForm({...personForm,telephone:e.target.value})}/></Field>
+          <Field label="E-mail"><input type="email" value={personForm.email} onChange={e=>setPersonForm({...personForm,email:e.target.value})}/></Field>
+          <Field label="Site"><select value={personForm.site} onChange={e=>setPersonForm({...personForm,site:e.target.value})}><option value="">Sélectionner...</option>{sites.map(x=><option key={x.id} value={x.name}>{x.name}</option>)}<option value="Site 01">Site 01</option><option value="Site 02">Site 02</option></select></Field>
+          <Field label="Type de contrat"><select value={personForm.type_contrat} onChange={e=>setPersonForm({...personForm,type_contrat:e.target.value})}><option value="">Sélectionner...</option><option>CDI</option><option>CDD</option><option>APPRENTISSAGE</option><option>AUTRE</option></select></Field>
+          <Field label="Date recrutement"><input type="date" value={personForm.date_recrutement} onChange={e=>setPersonForm({...personForm,date_recrutement:e.target.value})}/></Field>
+          <Field label="Début contrat"><input type="date" value={personForm.date_debut_contrat} onChange={e=>setPersonForm({...personForm,date_debut_contrat:e.target.value})}/></Field>
+          <Field label="Fin contrat"><input type="date" value={personForm.date_fin_contrat} onChange={e=>setPersonForm({...personForm,date_fin_contrat:e.target.value})}/></Field>
+          <Field label="Date départ"><input type="date" value={personForm.date_depart} onChange={e=>setPersonForm({...personForm,date_depart:e.target.value})}/></Field>
+          <Field label="Initiales"><input value={personForm.initiale} onChange={e=>setPersonForm({...personForm,initiale:e.target.value})}/></Field>
+          <Field label="Commentaire départ" wide><textarea rows={2} value={personForm.commentaire_depart} onChange={e=>setPersonForm({...personForm,commentaire_depart:e.target.value})}/></Field>
+          <Field label="Toutes les unités"><input type="checkbox" checked={personForm.toutes_unites} onChange={e=>setPersonForm({...personForm,toutes_unites:e.target.checked})}/></Field>
+          <Field label="Actif"><input type="checkbox" checked={personForm.actif} onChange={e=>setPersonForm({...personForm,actif:e.target.checked})}/></Field>
+          <div className="eng-field eng-field-wide"><span>Unités affectées</span><div className="eng-check-grid">{engineeringUnits.map(x=><label key={x}><input type="checkbox" checked={personForm.units.includes(x)} onChange={e=>setPersonForm(v=>({...v,units:e.target.checked?[...v.units,x]:v.units.filter((n:string)=>n!==x)}))}/>{x}</label>)}</div><small>Les affectations sélectionnées sont ajoutées sans effacer les affectations historiques.</small></div>
+          <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setPersonFormOpen(false)}>Annuler</button><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div>
+        </form></section>}</>}
+
+        {tab==="breakdowns"&&<section className="eng-panel"><PanelTitle title={editingBreakdownId?"Modifier l'ordre de travail":"Déclaration complète d'une panne"} meta="Identification · Description · Intervention · Pièces consommées" action={editingBreakdownId?<button className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([])}}>Nouvelle panne</button>:null}/>
+          <form className="eng-form" onSubmit={saveBreakdown}>
+            <Field label="N° WO / Référence"><input value={woForm.wo} onChange={e=>setWoForm({...woForm,wo:e.target.value})} placeholder="Généré automatiquement si vide"/></Field>
+            <Field label="Date et heure de la panne *"><input type="datetime-local" required value={woForm.date_panne} onChange={e=>setWoForm({...woForm,date_panne:e.target.value})}/></Field>
+            <Field label="Unité *"><select required value={woForm.unite} onChange={e=>setWoForm({...woForm,unite:e.target.value,machine:""})}><option value="">Sélectionner...</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field>
+            <Field label="Machine *"><select required value={woForm.machine} onChange={e=>{const m=machineByTag.get(e.target.value);setWoForm(v=>({...v,machine:e.target.value,area:m?.zone||v.area,unite:m?.unite||v.unite}));}}><option value="">Sélectionner...</option>{machines.filter(x=>!woForm.unite||x.unite===woForm.unite).map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field>
+            <Field label="Scanner / saisir le tag équipement"><div className="eng-inline-fields"><input value={machineScanValue} placeholder="Scanner USB ou saisir le tag" onChange={e=>setMachineScanValue(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();const m=machineByTag.get(machineScanValue.trim());if(m){setWoForm(v=>({...v,machine:m.tag,unite:m.unite||v.unite,area:m.zone||v.area}));setMachineScanValue("");setNotice("Équipement "+m.tag+" associé à la panne.");}else setError("Aucun équipement ne correspond à ce tag.");}}}/><button type="button" className="eng-secondary" onClick={()=>{const m=machineByTag.get(machineScanValue.trim());if(m){setWoForm(v=>({...v,machine:m.tag,unite:m.unite||v.unite,area:m.zone||v.area}));setMachineScanValue("");setNotice("Équipement "+m.tag+" associé à la panne.");}else setError("Aucun équipement ne correspond à ce tag.");}}><ScanBarcode size={15}/> Associer</button></div></Field>
+            <Field label="Zone / Area"><input list="eng-zones" value={woForm.area} onChange={e=>setWoForm({...woForm,area:e.target.value})}/><datalist id="eng-zones">{machines.map(x=>x.zone).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).map(x=><option key={x} value={x}/>)}</datalist></Field>
+            <Field label="Problème / Symptôme *" wide><textarea required rows={3} value={woForm.probleme} onChange={e=>setWoForm({...woForm,probleme:e.target.value})} placeholder="Décrire l'anomalie, le défaut ou le symptôme constaté..."/></Field>
+            <Field label="Commentaire" wide><textarea rows={2} value={woForm.commentaire} onChange={e=>setWoForm({...woForm,commentaire:e.target.value})} placeholder="Informations complémentaires..."/></Field>
+            <Field label="Service de maintenance"><select value={woForm.service} onChange={e=>setWoForm({...woForm,service:e.target.value})}><option value="">Sélectionner...</option>{services.map(x=><option key={x.id} value={x.name}>{x.code} · {x.name}</option>)}</select></Field>
+            <Field label="Technicien"><select value={woForm.technicien} onChange={e=>{const p=staffOptions.find(x=>(x.nom+" "+x.prenom).trim()===e.target.value);setWoForm({...woForm,technicien:e.target.value,service:p?.service||woForm.service});}}><option value="">Sélectionner...</option>{staffOptions.map(x=><option key={x.id} value={(x.nom+" "+x.prenom).trim()}>{x.nom} {x.prenom} · {x.fonction}</option>)}</select></Field>
+            <Field label="Début intervention"><input type="datetime-local" value={woForm.date_debut} onChange={e=>setWoForm({...woForm,date_debut:e.target.value})}/></Field>
+            <Field label="Fin intervention"><input type="datetime-local" value={woForm.date_fin} onChange={e=>setWoForm({...woForm,date_fin:e.target.value})}/></Field>
+            <Field label="Downtime calculé (min)"><input type="number" min="0" value={durationMinutes(woForm.date_debut,woForm.date_fin)||woForm.downtime} onChange={e=>setWoForm({...woForm,downtime:e.target.value})}/></Field>
+            <Field label="Statut"><select value={woForm.statut} onChange={e=>setWoForm({...woForm,statut:e.target.value})}><option value="Open">Open</option><option value="In progress">In progress</option><option value="Close">Close</option><option value="Resolved">Resolved</option></select></Field>
+            <div className="eng-field eng-field-wide"><span>Pièces consommées</span><div className="eng-inline-fields"><select value={pieceDraft.piece_id} onChange={e=>setPieceDraft({...pieceDraft,piece_id:e.target.value})}><option value="">Choisir une pièce technique...</option>{partRefs.filter(x=>x.actif!==false).map(x=><option key={x.id} value={x.id}>{x.reference||"Sans réf."} · {x.nom}</option>)}</select><input type="number" min="1" value={pieceDraft.quantity} onChange={e=>setPieceDraft({...pieceDraft,quantity:e.target.value})}/><button type="button" className="eng-secondary" onClick={()=>{if(!pieceDraft.piece_id)return;const p=partRefs.find(x=>String(x.id)===pieceDraft.piece_id);setWoPieces(v=>[...v,{piece_id:pieceDraft.piece_id,quantity:pieceDraft.quantity,nom:p?.nom,reference:p?.reference,existing:false}]);setPieceDraft({piece_id:"",quantity:"1"});}}><Plus size={14}/> Ajouter</button></div>
+              {woPieces.length>0&&<div className="eng-selected-parts">{woPieces.map((x,i)=><div key={i}><span>{x.reference||"—"} · {x.nom||"Pièce"} × {x.quantity}</span><button type="button" className="eng-icon-btn" onClick={()=>setWoPieces(v=>v.filter((_,j)=>j!==i))}><X size={14}/></button></div>)}</div>}
+            </div>
+            <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([])}}>Réinitialiser</button><button className="eng-primary" disabled={busy}><Save size={15}/> {editingBreakdownId?"Enregistrer les modifications":"Créer l'ordre de travail"}</button></div>
+          </form>
+        </section>}
+
+        {tab==="breakdowns"&&woForm.machine&&<section className="eng-panel"><PanelTitle title={"Historique de l'équipement · "+woForm.machine} meta={breakdowns.filter(x=>x.machine===woForm.machine).length+" pannes enregistrées"}/><DataTable headers={["WO","Date","Problème","Downtime","Statut"]} rows={breakdowns.filter(x=>x.machine===woForm.machine).slice(0,20).map(x=>[x.wo,x.date_panne,x.probleme,x.downtime+" min",x.statut])}/></section>}
+        {tab==="breakdownList"&&<section className="eng-panel"><PanelTitle title="Historique des pannes & ordres de travail" meta={filteredBreakdowns.length+" affichées / "+breakdowns.length+" total"}/>
+          <div className="eng-filter-row"><Field label="Unité"><select value={unitFilter} onChange={e=>setUnitFilter(e.target.value)}><option value="">Toutes les unités</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field><Field label="Statut"><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">Tous les statuts</option><option>Open</option><option>In progress</option><option>Close</option><option>Resolved</option></select></Field><Field label="Mois"><input type="month" value={monthFilter} onChange={e=>setMonthFilter(e.target.value)}/></Field><button className="eng-secondary" onClick={()=>{setUnitFilter("");setStatusFilter("");setMonthFilter("");setSearch("")}}>Réinitialiser</button></div>
+          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["WO","Date","Unité","Machine","Area","Problème","Service","Technicien","Pièces consommées","Downtime","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredBreakdowns.map(x=><tr key={x.id}><td><strong>{x.wo}</strong></td><td>{x.date_panne} {x.heure_panne}</td><td>{x.unite}</td><td>{x.machine}</td><td>{x.area||"—"}</td><td className="eng-cell-long">{x.probleme}</td><td>{x.service||"—"}</td><td>{x.technicien||"—"}</td><td className="eng-cell-long">{x.pieces_consommees||"—"}</td><td>{(x.downtime||0)+" min"}</td><td><StatusPill value={x.statut}/></td><td><button className="eng-icon-btn" onClick={()=>openBreakdown(x)} title="Modifier"><Pencil size={14}/></button></td></tr>)}</tbody></table>{!filteredBreakdowns.length&&<Empty text="Aucune panne ne correspond aux filtres."/ >}</div>
+        </section>}
+
+        {tab==="pm"&&<><section className="eng-panel"><PanelTitle title={editingPmId?"Modifier le planning PM":"Planifier une maintenance préventive"} meta="Machine · fréquence · tolérance · responsable · service · SOP"/>
+          <form className="eng-form" onSubmit={savePM}>
+            <Field label="Unité"><select value={pmForm.unite} onChange={e=>setPmForm({...pmForm,unite:e.target.value,machine_tag:""})}><option value="">Sélectionner...</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field>
+            <Field label="Machine *"><select required value={pmForm.machine_tag} onChange={e=>{const m=machineByTag.get(e.target.value);setPmForm(v=>({...v,machine_tag:e.target.value,unite:m?.unite||v.unite,groupe:m?.groupe||v.groupe}));}}><option value="">Sélectionner...</option>{machines.filter(x=>!pmForm.unite||x.unite===pmForm.unite).map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field>
+            <Field label="Groupe"><input value={pmForm.groupe} onChange={e=>setPmForm({...pmForm,groupe:e.target.value})}/></Field>
+            <Field label="Date prévue *"><input type="date" required value={pmForm.date_prevue} onChange={e=>setPmForm({...pmForm,date_prevue:e.target.value})}/></Field>
+            <Field label="Fréquence"><select value={pmForm.frequence} onChange={e=>setPmForm({...pmForm,frequence:e.target.value})}>{["Quotidienne","Hebdomadaire","Mensuelle","Trimestrielle","Semestrielle","Annuelle","Selon campagne"].map(x=><option key={x}>{x}</option>)}</select></Field>
+            <Field label="Tolérance (jours)"><input type="number" min="0" value={pmForm.tolerance_jours} onChange={e=>setPmForm({...pmForm,tolerance_jours:e.target.value})}/></Field>
+            <Field label="Responsable"><input value={pmForm.responsable} onChange={e=>setPmForm({...pmForm,responsable:e.target.value})} placeholder={user.email}/></Field>
+            <Field label="Service intervenant"><select value={pmForm.service_intervenant} onChange={e=>setPmForm({...pmForm,service_intervenant:e.target.value})}><option value="">Sélectionner...</option>{services.map(x=><option key={x.id} value={x.name}>{x.name}</option>)}</select></Field>
+            <Field label="Statut"><select value={pmForm.statut} onChange={e=>setPmForm({...pmForm,statut:e.target.value})}><option value="Planifiée">Planifiée</option><option value="Reportée">Reportée</option><option value="Annulée">Annulée</option></select></Field>
+            <Field label="SOP associée"><select value={pmForm.id_sop} onChange={e=>setPmForm({...pmForm,id_sop:e.target.value})}><option value="">Aucune</option>{sops.map(x=><option key={x.id} value={x.id}>{x.code} · {x.titre}</option>)}</select></Field>
+            <Field label="Commentaire" wide><textarea rows={2} value={pmForm.commentaire} onChange={e=>setPmForm({...pmForm,commentaire:e.target.value})}/></Field>
+            <Field label="Motif de report" wide><textarea rows={2} value={pmForm.motif_report} onChange={e=>setPmForm({...pmForm,motif_report:e.target.value})}/></Field>
+            <div className="eng-form-actions">{editingPmId&&<button type="button" className="eng-secondary" onClick={()=>openPM()}>Annuler modification</button>}<button className="eng-primary" disabled={busy||!canPlanPM}><Save size={15}/> {editingPmId?"Mettre à jour la PM":"Planifier PM"}</button></div>
+          </form>
+        </section><section className="eng-panel"><PanelTitle title="Enregistrer une exécution PM" meta="Technicien · dates · downtime · commentaire"/>
+          <form className="eng-form" onSubmit={completePM}>
+            <Field label="PM à exécuter *"><select required value={completeForm.pmId} onChange={e=>{const pm=planned.find(x=>String(x.id)===e.target.value);setCompleteForm(v=>({...v,pmId:e.target.value,technicien:v.technicien||pm?.responsable||""}));}}><option value="">Sélectionner une PM planifiée</option>{planned.filter(x=>!["Réalisée","Annulée"].includes(x.statut)).map(x=><option key={x.id} value={x.id}>{x.machine_tag} · {x.frequence} · {x.date_prevue}</option>)}</select></Field>
+            <Field label="Technicien"><select value={completeForm.technicien} onChange={e=>setCompleteForm({...completeForm,technicien:e.target.value})}><option value="">Sélectionner...</option>{staffOptions.map(x=><option key={x.id} value={(x.nom+" "+x.prenom).trim()}>{x.nom} {x.prenom}</option>)}</select></Field>
+            <Field label="Date début"><input type="datetime-local" value={completeForm.date_debut} onChange={e=>setCompleteForm({...completeForm,date_debut:e.target.value})}/></Field>
+            <Field label="Date fin"><input type="datetime-local" value={completeForm.date_fin} onChange={e=>setCompleteForm({...completeForm,date_fin:e.target.value})}/></Field>
+            <Field label="Downtime (min)"><input type="number" min="0" value={durationMinutes(completeForm.date_debut,completeForm.date_fin)||completeForm.downtime} onChange={e=>setCompleteForm({...completeForm,downtime:e.target.value})}/></Field>
+            <Field label="Commentaire" wide><textarea rows={2} value={completeForm.commentaire} onChange={e=>setCompleteForm({...completeForm,commentaire:e.target.value})}/></Field>
+            <div className="eng-form-actions"><button className="eng-primary" disabled={busy||!completeForm.pmId}><CheckCircle2 size={15}/> Valider l'exécution</button></div>
+          </form>
+        </section><section className="eng-panel"><PanelTitle title="Planning PM" meta={filteredPM.length+" programmées"}/>
+          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Tag","Désignation","Unité","Fréquence","Date prévue","Tolérance","Responsable","Service","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredPM.map(x=><tr key={x.id}><td><strong>{x.machine_tag}</strong></td><td>{x.machine_designation||"—"}</td><td>{x.unite}</td><td>{x.frequence}</td><td>{x.date_prevue}</td><td>± {x.tolerance_jours} j</td><td>{x.responsable||"—"}</td><td>{x.service_intervenant||"—"}</td><td><StatusPill value={x.statut}/></td><td>{canPlanPM&&<button className="eng-icon-btn" onClick={()=>openPM(x)} title="Modifier"><Pencil size={14}/></button>}</td></tr>)}</tbody></table></div>
+        </section><section className="eng-panel"><PanelTitle title="Historique des PM réalisées" meta={completed.length+" exécutions"}/><DataTable headers={["Machine","Unité","Date prévue","Début","Fin","Technicien","Downtime","Ponctualité","Commentaire"]} rows={completed.slice(0,500).map(x=>[x.machine_tag,x.unite,x.date_prevue,x.date_debut,x.date_fin,x.technicien,(x.downtime||0)+" min",x.ponctualite,x.commentaire])}/></section></>}
+
+        {tab==="operating"&&<><section className="eng-panel"><PanelTitle title="Saisie Operating Time" meta="Temps planifié · marche · arrêt · commentaire"/>
+          <form className="eng-form" onSubmit={saveOperatingTime}>
+            <Field label="Unité"><select value={timeUnitFilter} onChange={e=>{setTimeUnitFilter(e.target.value);setTimeForm({...timeForm,machine:""});}}><option value="">Toutes les unités</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field>
+            <Field label="Machine *"><select required value={timeForm.machine} onChange={e=>setTimeForm({...timeForm,machine:e.target.value})}><option value="">Sélectionner...</option>{machines.filter(x=>!timeUnitFilter||x.unite===timeUnitFilter).map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field>
+            <Field label="Date *"><input type="date" required value={timeForm.date_jour} onChange={e=>setTimeForm({...timeForm,date_jour:e.target.value})}/></Field>
+            <Field label="Heures planifiées"><input type="number" min="0" max="24" step="0.25" value={timeForm.heures_planifiees} onChange={e=>setTimeForm({...timeForm,heures_planifiees:e.target.value})}/></Field>
+            <Field label="Heures de marche"><input type="number" min="0" max="24" value={timeForm.run_hours} onChange={e=>setTimeForm({...timeForm,run_hours:e.target.value})}/></Field>
+            <Field label="Minutes de marche"><input type="number" min="0" max="59" value={timeForm.run_minutes} onChange={e=>setTimeForm({...timeForm,run_minutes:e.target.value})}/></Field>
+            <Field label="Heures d'arrêt"><input type="number" min="0" max="24" value={timeForm.stop_hours} onChange={e=>setTimeForm({...timeForm,stop_hours:e.target.value})}/></Field>
+            <Field label="Minutes d'arrêt"><input type="number" min="0" max="59" value={timeForm.stop_minutes} onChange={e=>setTimeForm({...timeForm,stop_minutes:e.target.value})}/></Field>
+            <Field label="Saisi par"><input value={user.email||""} disabled/></Field>
+            <Field label="Commentaire" wide><textarea rows={2} value={timeForm.commentaire} onChange={e=>setTimeForm({...timeForm,commentaire:e.target.value})}/></Field>
+            <div className="eng-form-actions"><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer Operating Time</button></div>
+          </form>
+        </section><section className="eng-panel"><PanelTitle title="Historique Operating Time" meta={operating.length+" saisies"}/><DataTable headers={["Date","Machine","Planifiées","Marche","Arrêt","Commentaire","Saisi par"]} rows={operating.slice(0,1000).map(x=>[x.date_jour,x.machine,x.heures_planifiees+" h",Number(x.heures_marche||0).toFixed(2)+" h",Number(x.heures_arret||0).toFixed(2)+" h",x.commentaire,x.saisi_par])}/></section></>}
+
+        {tab==="parts"&&<><section className="eng-panel"><PanelTitle title="Catalogue partagé des pièces" meta={parts.length+" articles Stock Pro"} action={canManage?<button className="eng-primary" onClick={()=>setPartFormOpen(v=>!v)}><Plus size={15}/> Ajouter une référence Engineering</button>:null}/><p className="eng-help">Les articles de stock restent gérés dans Gestion Stock Pro. Les références Engineering sont conservées comme référentiel technique et peuvent être rapprochées d'un article existant.</p><DataTable headers={["SKU","Désignation","Unité","Prix d'achat","Stock minimum","Statut"]} rows={parts.map(x=>[x.sku,x.name,x.unit,x.purchase_price,x.min_stock,x.is_active?"Actif":"Inactif"])}/></section>
+          {partFormOpen&&<section className="eng-panel"><PanelTitle title="Nouvelle référence technique"/><form className="eng-form" onSubmit={savePartReference}><Field label="Référence"><input value={partForm.reference} onChange={e=>setPartForm({...partForm,reference:e.target.value})}/></Field><Field label="Désignation *"><input required value={partForm.nom} onChange={e=>setPartForm({...partForm,nom:e.target.value})}/></Field><Field label="Article Stock Pro associé"><select value={partForm.product_id} onChange={e=>setPartForm({...partForm,product_id:e.target.value})}><option value="">Aucun rapprochement</option>{parts.map(x=><option key={x.id} value={x.id}>{x.sku} · {x.name}</option>)}</select></Field><Field label="Description" wide><textarea rows={2} value={partForm.description} onChange={e=>setPartForm({...partForm,description:e.target.value})}/></Field><Field label="Actif"><input type="checkbox" checked={partForm.actif} onChange={e=>setPartForm({...partForm,actif:e.target.checked})}/></Field><div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setPartFormOpen(false)}>Annuler</button><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div></form></section>}
+          <section className="eng-panel"><PanelTitle title="Références Engineering historiques" meta={partRefs.length+" références"}/><DataTable headers={["Référence","Désignation","Description","Article associé","Actif"]} rows={partRefs.map(x=>[x.reference,x.nom,x.description,parts.find(p=>p.id===x.product_id)?.sku||"Non rapproché",x.actif?"Oui":"Non"])}/></section>
+          <section className="eng-panel"><PanelTitle title="Compatibilité machine / pièce" meta={machineParts.length+" associations"}/>{canManageMachineParts&&<form className="eng-form" onSubmit={saveMachineCompatibility}><Field label="Machine"><select required value={compatForm.equipment_id} onChange={e=>setCompatForm({...compatForm,equipment_id:e.target.value})}><option value="">Sélectionner...</option>{machines.map(x=><option key={x.org_equipment_id} value={x.org_equipment_id}>{x.tag} · {x.designation}</option>)}</select></Field><Field label="Pièce technique"><select required value={compatForm.piece_id} onChange={e=>setCompatForm({...compatForm,piece_id:e.target.value})}><option value="">Sélectionner...</option>{partRefs.filter(x=>x.actif!==false).map(x=><option key={x.id} value={x.id}>{x.reference||"—"} · {x.nom}</option>)}</select></Field><div className="eng-form-actions"><button className="eng-primary" disabled={busy}><Plus size={15}/> Ajouter la compatibilité</button></div></form>}<DataTable headers={["Machine","Équipement","Référence","Désignation"]} rows={machineParts.map(x=>[x.machine,machines.find(m=>m.org_equipment_id===x.equipment_id)?.designation||"—",x.reference,x.nom])}/></section>
+        </>}
+
+        {tab==="requests"&&<><section className="eng-panel"><PanelTitle title="Créer une demande magasin depuis un WO" meta="Workflow central · approbation · réservation · délivrance"/>
+          <form className="eng-form" onSubmit={createRequestFromWO}>
+            <Field label="Ordre de travail *"><select required value={requestForm.panne_id} onChange={e=>setRequestForm({...requestForm,panne_id:e.target.value})}><option value="">Sélectionner...</option>{breakdowns.filter(x=>!["close","closed","clôturée","cloturée","terminé","termine"].includes(String(x.statut||"").toLowerCase())).map(x=><option key={x.id} value={x.id}>{x.wo} · {x.machine} · {x.unite}</option>)}</select></Field>
+            <Field label="Pièce de rechange *"><select required value={requestForm.product_id} onChange={e=>setRequestForm({...requestForm,product_id:e.target.value})}><option value="">Sélectionner...</option>{parts.map(x=><option key={x.id} value={x.id}>{x.sku} · {x.name}</option>)}</select></Field>
+            <Field label="Quantité demandée"><input type="number" min="0.001" step="0.001" required value={requestForm.quantity} onChange={e=>setRequestForm({...requestForm,quantity:e.target.value})}/></Field>
+            <Field label="Priorité"><select value={requestForm.priority} onChange={e=>setRequestForm({...requestForm,priority:e.target.value})}><option value="low">Basse</option><option value="normal">Normale</option><option value="high">Haute</option><option value="urgent">Urgente</option></select></Field>
+            <Field label="Date souhaitée"><input type="date" value={requestForm.required_date} onChange={e=>setRequestForm({...requestForm,required_date:e.target.value})}/></Field>
+            <Field label="Justification / besoin technique" wide><textarea rows={2} value={requestForm.justification} onChange={e=>setRequestForm({...requestForm,justification:e.target.value})}/></Field>
+            <div className="eng-form-actions"><button className="eng-primary" disabled={busy||!requestForm.panne_id||!requestForm.product_id}><Boxes size={15}/> Créer et transmettre au Magasin</button></div>
+          </form>
+        </section><section className="eng-panel"><PanelTitle title="Lier une demande magasin existante à un WO"/>
+          <form className="eng-form" onSubmit={linkRequest}><Field label="Ordre de travail"><select required value={linkForm.panne_id} onChange={e=>setLinkForm({...linkForm,panne_id:e.target.value})}><option value="">Sélectionner...</option>{breakdowns.map(x=><option key={x.id} value={x.id}>{x.wo} · {x.machine}</option>)}</select></Field><Field label="Demande magasin"><select required value={linkForm.request_id} onChange={e=>setLinkForm({...linkForm,request_id:e.target.value})}><option value="">Sélectionner...</option>{requests.map(x=><option key={x.id} value={x.id}>{x.request_number||x.id} · {x.status}</option>)}</select></Field><div className="eng-form-actions"><button className="eng-primary" disabled={busy}><Boxes size={15}/> Lier au WO</button></div></form>
+        </section><section className="eng-panel"><PanelTitle title="Demandes et liens existants" meta={requests.length+" demandes"}/><DataTable headers={["N° demande","Statut","Date","WO lié"]} rows={requests.map(x=>[x.request_number||x.id,x.status,String(x.created_at||"").slice(0,10),links.filter(l=>l.spare_part_request_id===x.id).map(l=>breakdowns.find(b=>b.id===l.panne_id)?.wo).filter(Boolean).join(", ")||"—"])}/></section></>}
+
+        {tab==="sop"&&<><section className="eng-panel"><PanelTitle title="Procédures et documentation" meta={sops.length+" documents"} action={canManage?<button className="eng-primary" onClick={()=>openSOP()}><Plus size={15}/> Ajouter une SOP</button>:null}/><div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Code","Titre","Version","Machine","Unité","Application","Révision","Validateur","Actif","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{sops.map(x=><tr key={x.id}><td><strong>{x.code}</strong></td><td>{x.titre}</td><td>{x.version||"—"}</td><td>{x.machine||"—"}</td><td>{x.unite||"—"}</td><td>{x.date_application||"—"}</td><td>{x.date_revision||"—"}</td><td>{x.validateur||"—"}</td><td><StatusPill value={x.actif?"Actif":"Inactif"}/></td><td>{canManage&&<button className="eng-icon-btn" onClick={()=>openSOP(x)}><Pencil size={14}/></button>}</td></tr>)}</tbody></table></div><p className="eng-help">Les métadonnées sont gérées ici. Les fichiers restent accessibles via le chemin documentaire renseigné, sans déplacer ni supprimer les documents existants.</p></section>
+          {sopFormOpen&&<section className="eng-panel"><PanelTitle title={sopForm.id?"Modifier la fiche SOP":"Nouvelle fiche SOP"}/><form className="eng-form" onSubmit={saveSOP}><Field label="Code SOP *"><input required value={sopForm.code} onChange={e=>setSopForm({...sopForm,code:e.target.value})}/></Field><Field label="Titre *"><input required value={sopForm.titre} onChange={e=>setSopForm({...sopForm,titre:e.target.value})}/></Field><Field label="Version"><input value={sopForm.version} onChange={e=>setSopForm({...sopForm,version:e.target.value})}/></Field><Field label="Machine"><select value={sopForm.machine} onChange={e=>setSopForm({...sopForm,machine:e.target.value})}><option value="">Toutes / non définie</option>{machines.map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field><Field label="Unité"><select value={sopForm.unite} onChange={e=>setSopForm({...sopForm,unite:e.target.value})}><option value="">Sélectionner...</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field><Field label="Date d'application"><input type="date" value={sopForm.date_application} onChange={e=>setSopForm({...sopForm,date_application:e.target.value})}/></Field><Field label="Date de révision"><input type="date" value={sopForm.date_revision} onChange={e=>setSopForm({...sopForm,date_revision:e.target.value})}/></Field><Field label="Validateur"><input value={sopForm.validateur} onChange={e=>setSopForm({...sopForm,validateur:e.target.value})}/></Field><Field label="Chemin / lien documentaire" wide><input value={sopForm.chemin_fichier} onChange={e=>setSopForm({...sopForm,chemin_fichier:e.target.value})}/></Field><Field label="Commentaire" wide><textarea rows={2} value={sopForm.commentaire} onChange={e=>setSopForm({...sopForm,commentaire:e.target.value})}/></Field><Field label="Actif"><input type="checkbox" checked={sopForm.actif} onChange={e=>setSopForm({...sopForm,actif:e.target.checked})}/></Field><div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setSopFormOpen(false)}>Annuler</button><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div></form></section>}</>}
+
+        {tab==="settings"&&<><section className="eng-panel"><PanelTitle title="Paramètres / Référentiels Engineering" meta={referenceLists.length+" valeurs configurées"} action={canCreateStaff?<button className="eng-primary" onClick={()=>openReferenceList()}><Plus size={15}/> Ajouter une valeur</button>:null}/><p className="eng-help">Référentiels partagés par type, valeur, parent et ordre d'affichage. La gestion est réservée aux administrateurs SOPHAL.</p><DataTable headers={["Type de liste","Valeur","Parent","Ordre","Statut","Actions"]} rows={referenceLists.map(x=>[x.type_liste,x.valeur,x.parent||"—",x.ordre,x.actif?"Actif":"Inactif",canCreateStaff?<button className="eng-icon-btn" onClick={()=>openReferenceList(x)} title="Modifier"><Pencil size={14}/></button>:"—"])}/></section>
+          {refFormOpen&&<section className="eng-panel"><PanelTitle title={refForm.id?"Modifier une valeur de référence":"Nouvelle valeur de référence"}/><form className="eng-form" onSubmit={saveReferenceList}><Field label="Type de liste *"><input required value={refForm.type_liste} onChange={e=>setRefForm({...refForm,type_liste:e.target.value})} placeholder="Ex. FREQUENCE_PM, ZONE, SERVICE"/></Field><Field label="Valeur *"><input required value={refForm.valeur} onChange={e=>setRefForm({...refForm,valeur:e.target.value})}/></Field><Field label="Parent"><input value={refForm.parent} onChange={e=>setRefForm({...refForm,parent:e.target.value})}/></Field><Field label="Ordre"><input type="number" value={refForm.ordre} onChange={e=>setRefForm({...refForm,ordre:e.target.value})}/></Field><Field label="Actif"><input type="checkbox" checked={refForm.actif} onChange={e=>setRefForm({...refForm,actif:e.target.checked})}/></Field><div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setRefFormOpen(false)}>Annuler</button><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div></form></section>}</>}
+        {tab==="stats"&&<><div className="eng-kpis"><Kpi icon={<Wrench/>} label="Équipements" value={machines.length.toLocaleString("fr-FR")}/><Kpi icon={<AlertTriangle/>} label="Pannes ouvertes" value={openBreakdowns.length.toLocaleString("fr-FR")}/><Kpi icon={<Gauge/>} label="MTBF observé" value={mtbf.toFixed(1)+" h"}/><Kpi icon={<Activity/>} label="MTTR observé" value={mttr.toFixed(1)+" min"}/><Kpi icon={<Clock3/>} label="Disponibilité observée" value={availability.toFixed(1)+" %"}/><Kpi icon={<CalendarDays/>} label="Taux PM réalisées" value={pmCompletionRate.toFixed(1)+" %"}/></div><section className="eng-panel"><PanelTitle title="Répartition des pannes par unité"/><DataTable headers={["Unité","Nombre de pannes","Pannes ouvertes","Downtime cumulé (min)"]} rows={unitBreakdownSummary.map(([unit,v])=>[unit,v.total,v.open,v.downtime.toLocaleString("fr-FR")])}/></section><section className="eng-panel"><PanelTitle title="Indicateurs de maintenance"/><DataTable headers={["Indicateur","Valeur"]} rows={[["PM programmées",planned.length],["PM réalisées",completed.length],["Taux de réalisation",pmCompletionRate.toFixed(1)+" %"],["Heures planifiées",plannedHours.toFixed(1)+" h"],["Heures de marche",runHours.toFixed(1)+" h"],["Heures d'arrêt",stopHours.toFixed(1)+" h"],["Downtime pannes",totalDowntime.toFixed(1)+" min"],["Effectif actif",personnel.filter(x=>x.actif).length]]}/></section></>}
         <footer className="eng-footer"><span>SOPHAL GMAO · Maintenance Engineering</span><span>{busy?"Traitement…":"Connecté · données protégées par RLS"}</span></footer>
       </main>
     </div>
   </div>;
 }
 
+function Field({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
+  return <label className={"eng-field" + (wide ? " eng-field-wide" : "")}><span>{label}</span>{children}</label>;
+}
+function PanelTitle({ title, meta, action }: { title: string; meta?: string; action?: ReactNode }) {
+  return <div className="eng-panel-title"><div><h2>{title}</h2>{meta&&<small>{meta}</small>}</div>{action}</div>;
+}
+function StatusPill({ value }: { value: any }) {
+  const s=String(value||"—");
+  const cls=/active|actif|réalisée|closed|close|resolved|à l'heure/i.test(s)?"good":/open|planifiée|pending|in progress|retard|inactive/i.test(s)?"warning":"neutral";
+  return <span className={"eng-status "+cls}>{s}</span>;
+}
 function Kpi({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return <article className="eng-kpi"><span>{icon}</span><small>{label}</small><strong>{value}</strong></article>;
 }
 function DataTable({ headers, rows }: { headers: string[]; rows: any[][] }) {
-  return <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length?rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{String(v ?? "—")}</td>)}</tr>):<tr><td colSpan={headers.length}>Aucune donnée</td></tr>}</tbody></table></div>;
+  return <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length?rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v===null||v===undefined||v===""?"—":v}</td>)}</tr>):<tr><td colSpan={headers.length}>Aucune donnée</td></tr>}</tbody></table></div>;
 }
+function Empty({ text }: { text: string }) { return <div className="eng-empty-inline"><Package size={20}/>{text}</div>; }
