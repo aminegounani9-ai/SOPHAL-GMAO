@@ -22,7 +22,6 @@ Deno.serve(async (req: Request) => {
   try {
     const raw = await req.text();
     if (new TextEncoder().encode(raw).byteLength > 8192) return respond({ error: "Payload too large." }, 413);
-
     let payload: unknown;
     try { payload = JSON.parse(raw); } catch { return respond({ error: "Invalid JSON." }, 400); }
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) return respond({ error: "Invalid payload." }, 400);
@@ -47,14 +46,17 @@ Deno.serve(async (req: Request) => {
     let companyId: string | null = null;
     if (typeof item.company_id === "string" && /^[0-9a-f-]{36}$/i.test(item.company_id)) {
       const { data: membership, error: membershipError } = await admin
-        .from("company_members")
-        .select("company_id")
-        .eq("company_id", item.company_id)
-        .eq("user_id", data.user.id)
-        .eq("is_active", true)
-        .maybeSingle();
+        .from("company_members").select("company_id")
+        .eq("company_id", item.company_id).eq("user_id", data.user.id)
+        .eq("is_active", true).maybeSingle();
       if (!membershipError && membership) companyId = membership.company_id;
     }
+
+    const message = String(item.message || "Application error")
+      .split(String.fromCharCode(13)).join(" ")
+      .split(String.fromCharCode(10)).join(" ")
+      .split(String.fromCharCode(9)).join(" ")
+      .slice(0, 500);
 
     const event = {
       actor_user_id: data.user.id,
@@ -62,7 +64,7 @@ Deno.serve(async (req: Request) => {
       event_type: "application_error",
       action: String(item.error_type || "runtime_error").slice(0, 80),
       module: String(item.module || "unknown").slice(0, 80),
-      description: String(item.message || "Application error").replaceAll("\\r", " ").replaceAll("\\n", " ").replaceAll("\\t", " ").slice(0, 500),
+      description: message,
       severity: "error",
       source: "web_app",
       metadata: {
@@ -76,7 +78,6 @@ Deno.serve(async (req: Request) => {
       console.error("platform-telemetry insert failed", insertError.code || "database_error");
       return respond({ error: "Telemetry unavailable." }, 503);
     }
-
     return respond({ accepted: true });
   } catch (error) {
     console.error("platform-telemetry failed", error instanceof Error ? error.name : "unknown");
