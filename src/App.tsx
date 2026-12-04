@@ -4,6 +4,7 @@ const StockProApp = lazy(async () => {
   await import("../integrations/stock-pro/src/styles.css");
   await import("../integrations/stock-pro/src/project-gantt.css");
   await import("../integrations/stock-pro/src/sophal-design.css");
+  await import("../integrations/stock-pro/src/sophal-theme.css");
   return import("../integrations/stock-pro/src/App");
 });
 
