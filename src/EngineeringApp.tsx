@@ -5,10 +5,10 @@ import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import "./engineering.css";
 
 const COMPANY_ID = "496c6d2b-df22-4859-af96-48196b0a39c3";
-type Tab = "dashboard" | "equipment" | "breakdowns" | "pm" | "operating" | "parts" | "requests" | "sop";
+type Tab = "dashboard" | "equipment" | "people" | "breakdowns" | "pm" | "operating" | "parts" | "requests" | "sop";
 type Row = Record<string, any>;
 const tabs: { id: Tab; label: string }[] = [
-  { id: "dashboard", label: "Vue générale" }, { id: "equipment", label: "Équipements" },
+  { id: "dashboard", label: "Vue générale" }, { id: "equipment", label: "Équipements" }, { id: "people", label: "Personnel Engineering" },
   { id: "breakdowns", label: "Pannes & WO" }, { id: "pm", label: "Maintenance préventive" },
   { id: "operating", label: "Operating Time" }, { id: "parts", label: "Pièces" },
   { id: "requests", label: "Demandes magasin" }, { id: "sop", label: "SOP" }
@@ -29,6 +29,7 @@ export default function EngineeringApp({ theme = "dark", onBack, embedded = fals
   const [tab, setTab] = useState<Tab>(initialTab);
   useEffect(() => { setTab(initialTab); }, [initialTab]);
   const [machines, setMachines] = useState<Row[]>([]);
+  const [personnel, setPersonnel] = useState<Row[]>([]);
   const [breakdowns, setBreakdowns] = useState<Row[]>([]);
   const [planned, setPlanned] = useState<Row[]>([]);
   const [completed, setCompleted] = useState<Row[]>([]);
@@ -67,6 +68,7 @@ export default function EngineeringApp({ theme = "dark", onBack, embedded = fals
       }
       const queries = await Promise.all([
         db.from("machines").select("*").eq("company_id", COMPANY_ID).order("tag"),
+        db.from("effectif").select("id,matricule,nom,prenom,service,fonction,role,actif,username,email,telephone,site,type_contrat,date_recrutement,date_depart").eq("company_id", COMPANY_ID).order("nom").limit(1000),
         db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(500),
         db.from("pm_programmees").select("*").eq("company_id", COMPANY_ID).order("date_prevue").limit(1000),
         db.from("pm_realisees").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(1000),
@@ -78,10 +80,10 @@ export default function EngineeringApp({ theme = "dark", onBack, embedded = fals
       ]);
       const bad = queries.find(q => q.error);
       if (bad?.error) throw bad.error;
-      setMachines(queries[0].data ?? []); setBreakdowns(queries[1].data ?? []);
-      setPlanned(queries[2].data ?? []); setCompleted(queries[3].data ?? []);
-      setOperating(queries[4].data ?? []); setParts(queries[5].data ?? []);
-      setRequests(queries[6].data ?? []); setLinks(queries[7].data ?? []); setSops(queries[8].data ?? []);
+      setMachines(queries[0].data ?? []); setPersonnel(queries[1].data ?? []); setBreakdowns(queries[2].data ?? []);
+      setPlanned(queries[3].data ?? []); setCompleted(queries[4].data ?? []);
+      setOperating(queries[5].data ?? []); setParts(queries[6].data ?? []);
+      setRequests(queries[7].data ?? []); setLinks(queries[8].data ?? []); setSops(queries[9].data ?? []);
     } catch (e: any) { setError(e?.message ?? "Erreur de chargement des données."); }
     finally { setBusy(false); }
   }, [db, user]);
@@ -222,6 +224,7 @@ export default function EngineeringApp({ theme = "dark", onBack, embedded = fals
       <main className="eng-main">
         <div className="eng-heading"><div><span className="eng-kicker">SOPHAL GMAO / ENGINEERING</span><h1>{tabs.find(t=>t.id===tab)?.label}</h1><p>Base centrale · Données migrées · Mise à jour en temps réel</p></div><div className="eng-actions"><input placeholder="Rechercher…" value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/> Actualiser</button></div></div>
         {error&&<div className="eng-alert error"><AlertTriangle size={16}/>{error}</div>}{notice&&<div className="eng-alert success"><CheckCircle2 size={16}/>{notice}</div>}
+        {tab==="people"&&<section className="eng-panel"><h2>Registre du personnel Engineering <span>{personnel.length} personnes · {personnel.filter(x=>x.actif).length} actives</span></h2><p className="eng-help">Les fiches du personnel Engineering importées sont conservées ici. Le rattachement de chaque fiche à un compte de connexion SOPHAL GMAO est une opération distincte : aucun accès n’est attribué automatiquement sur la seule base d’un nom ou d’une adresse e-mail.</p><DataTable headers={["Matricule","Nom","Prénom","Fonction","Service","Rôle source","Nom utilisateur","E-mail","Téléphone","Site","Statut"]} rows={personnel.filter(x=>[x.matricule,x.nom,x.prenom,x.fonction,x.service,x.role,x.username,x.email,x.site].some(v=>String(v??"").toLowerCase().includes(search.toLowerCase()))).map(x=>[x.matricule,x.nom,x.prenom,x.fonction,x.service,x.role,x.username,x.email,x.telephone,x.site,x.actif?"Actif":"Inactif"])}/></section>}
         {tab==="dashboard"&&<><div className="eng-kpis">
           <Kpi icon={<Wrench/>} label="Équipements" value={machines.length.toLocaleString("fr-FR")}/>
           <Kpi icon={<AlertTriangle/>} label="Pannes ouvertes" value={openBreakdowns.length.toLocaleString("fr-FR")}/>
