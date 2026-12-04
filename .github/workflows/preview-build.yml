@@ -3,9 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches:
-      - deployment/cloudflare-preview
-      - integration/**
+    branches: [main]
 permissions:
   contents: read
 jobs:
