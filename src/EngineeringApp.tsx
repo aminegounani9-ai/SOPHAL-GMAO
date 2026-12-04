@@ -172,7 +172,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     setBusy(true); setError(""); setNotice("");
     const wo = `WO-${today().replaceAll("-", "")}-${Date.now().toString().slice(-6)}`;
     const { error } = await db.from("pannes").insert({
-      company_id: COMPANY_ID, uuid: uid(), wo, date_panne: woForm.date, heure_panne: new Date().toTimeString().slice(0,5),
+      company_id: COMPANY_ID, uuid: uid(), wo, equipment_id: machine.org_equipment_id, date_panne: woForm.date, heure_panne: new Date().toTimeString().slice(0,5),
       unite: woForm.unit || machine.unite || "", machine: machine.tag, probleme: woForm.problem.trim(),
       statut: "Open", downtime: 0, date_creation: stamp(), source: "sophal-gmao"
     });
@@ -186,7 +186,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     const machine = machineByTag.get(pmForm.machine_tag); if (!machine) return;
     setBusy(true); setError(""); setNotice("");
     const { error } = await db.from("pm_programmees").insert({
-      company_id: COMPANY_ID, uuid: uid(), machine_tag: machine.tag, machine_designation: machine.designation,
+      company_id: COMPANY_ID, uuid: uid(), equipment_id: machine.org_equipment_id, machine_tag: machine.tag, machine_designation: machine.designation,
       unite: machine.unite || "", frequence: pmForm.frequence, tolerance_jours: Number(pmForm.tolerance_jours),
       date_prevue: pmForm.date_prevue, statut: "Planifiée", date_creation: stamp(), source: "sophal-gmao"
     });
@@ -212,7 +212,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     const machine = machineByTag.get(timeForm.machine); if (!machine) return;
     setBusy(true); setError(""); setNotice("");
     const { error } = await db.from("operating_time").upsert({
-      company_id: COMPANY_ID, uuid: uid(), machine: machine.tag, date_jour: timeForm.date_jour,
+      company_id: COMPANY_ID, uuid: uid(), equipment_id: machine.org_equipment_id, machine: machine.tag, date_jour: timeForm.date_jour,
       heures_planifiees: Number(timeForm.heures_planifiees), heures_marche: Number(timeForm.heures_marche),
       heures_arret: Number(timeForm.heures_arret), date_creation: stamp(), source: "sophal-gmao"
     }, { onConflict: "machine,date_jour" });
@@ -228,7 +228,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     try {
       const panne = breakdowns.find(x => String(x.id) === requestForm.panne_id);
       const product = parts.find(x => x.id === requestForm.product_id);
-      const machine = machines.find(x => x.tag === panne?.machine);
+      const machine = machines.find(x => x.org_equipment_id === panne?.equipment_id) || machines.find(x => x.tag === panne?.machine);
       if (!panne || !product || !machine) throw new Error("Sélectionnez un WO et une pièce valides.");
       const { data: equipment, error: equipmentError } = await db.from("org_equipment")
         .select("id,site_id,unit_id,service_id,department_id,equipment_tag,engineering_department")
