@@ -13,10 +13,11 @@ This repository is the new integration workspace for the SOPHAL maintenance and 
 1. [Architecture](architecture.md) — target architecture and deployment considerations.
 2. [Data mapping](data-mapping.md) — source-of-truth ownership and cross-system identifiers.
 3. [Verified schema baseline](schema-baseline.md) — live columns, relationships and mapping constraints.
-4. [Security plan](security-plan.md) — security workstreams and verification criteria.
-5. [Module inventory](module-inventory.md) — complete functional scope.
-6. [Implementation roadmap](roadmap.md) — staged delivery plan and exit criteria.
-7. [Architecture decisions](decisions.md) — decisions and constraints.
+4. [Audit progress](audit-progress.md) — read-only security and integration audit status.
+5. [Security plan](security-plan.md) — security workstreams and verification criteria.
+6. [Module inventory](module-inventory.md) — complete functional scope.
+7. [Implementation roadmap](roadmap.md) — staged delivery plan and exit criteria.
+8. [Architecture decisions](decisions.md) — decisions and constraints.
 
 ## Status
 Phase 1 — documentation and architecture foundation. No production system has been modified by this phase.
