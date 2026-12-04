@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowRight, Boxes, CalendarClock, ClipboardList, Clock3, Package, RefreshCw, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, ArrowLeftRight, ArrowRight, BarChart3, Boxes, Building2, CalendarCheck, CalendarClock, ClipboardCheck, ClipboardList, Clock3, FileText, FolderKanban, Gauge, Map, Package, RefreshCw, ScanBarcode, Settings, ShieldCheck, Smartphone, Users, Warehouse, Wrench } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import "./sophal-dashboard.css";
 
 type Row = Record<string, any>;
-type Props = { companyId: string; currency?: string; lang?: "fr" | "en" | "ar"; onNavigate: (page: any) => void };
+type Props = { companyId: string; currency?: string; lang?: "fr" | "en" | "ar"; onNavigate: (page: any) => void; visibleModuleIds?: string[] };
 const today = () => new Date().toISOString().slice(0, 10);
 const isClosed = (value: unknown) => ["closed", "clôturée", "cloturee", "terminé", "termine", "resolved", "done", "completed", "réalisée", "realisee", "issued", "fulfilled"].includes(String(value ?? "").trim().toLowerCase());
 
-export default function SophalDashboard({ companyId, currency = "DZD", lang = "fr", onNavigate }: Props) {
+export default function SophalDashboard({ companyId, currency = "DZD", lang = "fr", onNavigate, visibleModuleIds }: Props) {
   const [data, setData] = useState({ equipment: [] as Row[], breakdowns: [] as Row[], pm: [] as Row[], requests: [] as Row[], products: [] as Row[], balances: [] as Row[], movements: [] as Row[] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -61,6 +61,42 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
     { label: t("Articles sous seuil", "Low-stock items", "مواد تحت الحد"), value: metrics.lowStock.length, detail: t("Seuil minimum atteint", "Minimum threshold reached", "بلغت الحد الأدنى"), icon: Package, tone: "amber", page: "spareParts" },
     { label: t("Mouvements ce mois", "Movements this month", "حركات هذا الشهر"), value: metrics.movementCount, detail: t("Entrées, sorties et transferts", "Receipts, issues and transfers", "الاستلام والصرف والتحويل"), icon: Activity, tone: "green", page: "stock" }
   ];
+  const moduleGroups = [
+    { title:t("ENGINEERING & MAINTENANCE","ENGINEERING & MAINTENANCE","الهندسة والصيانة"), items:[
+      {page:"engDashboard",title:t("Vue générale Engineering","Engineering overview","نظرة عامة للهندسة"),description:t("KPI, fiabilité et priorités de maintenance","KPIs, reliability and maintenance priorities","مؤشرات الأداء والموثوقية وأولويات الصيانة"),icon:Gauge},
+      {page:"equipment",title:t("Équipements & QR","Equipment & QR","المعدات ورموز QR"),description:t("Fiches techniques, QR, scan et historique","Technical files, QR, scanning and history","البطاقات التقنية وQR والمسح والسجل"),icon:ScanBarcode},
+      {page:"engPeople",title:t("Effectif","Personnel","الموظفون"),description:t("Techniciens, fonctions et affectations","Technicians, roles and assignments","التقنيون والوظائف والتعيينات"),icon:Users},
+      {page:"engBreakdowns",title:t("Pannes & ordres de travail","Breakdowns & work orders","الأعطال وأوامر العمل"),description:t("Déclaration, diagnostic et intervention","Reporting, diagnosis and intervention","التصريح والتشخيص والتدخل"),icon:AlertTriangle},
+      {page:"engBreakdownList",title:t("Historique des pannes","Breakdown history","سجل الأعطال"),description:t("Recherche, suivi et clôture des WO","Search, tracking and WO closure","البحث والمتابعة وغلق أوامر العمل"),icon:ClipboardList},
+      {page:"engPm",title:t("Maintenance préventive","Preventive maintenance","الصيانة الوقائية"),description:t("Planning, tolérances et réalisation PM","Planning, tolerances and PM execution","البرمجة وفترات السماح وتنفيذ الصيانة"),icon:CalendarCheck},
+      {page:"engOperating",title:"Operating Time",description:t("Heures de marche, arrêt et disponibilité","Run hours, downtime and availability","ساعات التشغيل والتوقف والتوافر"),icon:Clock3},
+      {page:"engParts",title:t("Pièces Engineering","Engineering parts","قطع غيار الهندسة"),description:t("Références et compatibilité machine / pièce","References and machine/part compatibility","المراجع وتوافق المعدة وقطعة الغيار"),icon:Package},
+      {page:"engRequests",title:t("Demandes magasin Engineering","Engineering store requests","طلبات مخزن الهندسة"),description:t("Liaison entre panne, WO et demande magasin","Link breakdowns, work orders and store requests","ربط العطل وأمر العمل وطلب المخزن"),icon:Boxes},
+      {page:"engSop",title:"SOP",description:t("Procédures, versions et validations","Procedures, versions and approvals","الإجراءات والإصدارات والمصادقات"),icon:FileText},
+      {page:"engStats",title:t("Statistiques & fiabilité","Statistics & reliability","الإحصائيات والموثوقية"),description:t("MTBF, MTTR, disponibilité et tendances","MTBF, MTTR, availability and trends","MTBF وMTTR والتوافر والاتجاهات"),icon:BarChart3},
+      {page:"engSettings",title:t("Référentiels Engineering","Engineering reference data","المراجع الهندسية"),description:t("Listes de référence et paramètres","Reference lists and settings","قوائم المراجع والإعدادات"),icon:Settings}
+    ]},
+    { title:t("MAGASIN & STOCK","WAREHOUSE & STOCK","المخزن والمخزون"), items:[
+      {page:"spareParts",title:t("Pièces de rechange","Spare parts","قطع الغيار"),description:t("Catalogue technique, stock et seuils","Technical catalogue, stock and thresholds","الفهرس التقني والمخزون والحدود"),icon:Package},
+      {page:"categories",title:t("Catégories","Categories","الفئات"),description:t("Classement et familles des pièces","Spare-part classification and families","تصنيف ومجموعات قطع الغيار"),icon:Boxes},
+      {page:"requests",title:t("Demandes de pièces","Spare-part requests","طلبات قطع الغيار"),description:t("Validation, réservation et délivrance","Approval, reservation and issue","المصادقة والحجز والصرف"),icon:ClipboardCheck},
+      {page:"stock",title:t("Mouvements de stock","Stock movements","حركات المخزون"),description:t("Entrées, sorties et ajustements","Receipts, issues and adjustments","الإدخال والإخراج والتسويات"),icon:Activity},
+      {page:"warehouses",title:t("Entrepôts","Warehouses","المخازن"),description:t("Magasins, affectations et accès","Warehouses, assignments and access","المخازن والتعيينات والصلاحيات"),icon:Warehouse},
+      {page:"locations",title:t("Emplacements","Storage locations","مواقع التخزين"),description:t("Zones, racks, étagères et bacs","Zones, racks, shelves and bins","المناطق والرفوف والخانات"),icon:Map},
+      {page:"warehouseMap",title:t("Cartographie des magasins","Warehouse map","خريطة المخازن"),description:t("Visualisation des espaces de stockage","Visualize warehouse spaces","عرض فضاءات التخزين"),icon:Map},
+      {page:"mobileAssistant",title:t("Assistant magasin mobile","Mobile warehouse assistant","مساعد المخزن للهاتف"),description:t("Scan et opérations terrain","Scanning and field operations","المسح والعمليات الميدانية"),icon:Smartphone},
+      {page:"transfers",title:t("Transferts","Transfers","التحويلات"),description:t("Transfert entre entrepôts et emplacements","Transfers between warehouses and locations","التحويل بين المخازن والمواقع"),icon:ArrowLeftRight},
+      {page:"inventory",title:t("Inventaires","Inventory counts","الجرد"),description:t("Comptage, écarts et validation","Counting, variances and approval","الجرد والفروقات والمصادقة"),icon:ClipboardCheck},
+      {page:"reports",title:t("Rapports & analyses","Reports & analytics","التقارير والتحليلات"),description:t("Stock, mouvements et indicateurs","Stock, movements and KPIs","المخزون والحركات والمؤشرات"),icon:BarChart3}
+    ]},
+    { title:t("PILOTAGE & ADMINISTRATION","MANAGEMENT & ADMINISTRATION","التسيير والإدارة"), items:[
+      {page:"projects",title:t("Gestion des projets","Project management","إدارة المشاريع"),description:t("Planning, tâches, risques et jalons","Planning, tasks, risks and milestones","التخطيط والمهام والمخاطر والمراحل"),icon:FolderKanban},
+      {page:"users",title:t("Utilisateurs & rôles","Users & roles","المستخدمون والأدوار"),description:t("Comptes, permissions et affectations","Accounts, permissions and assignments","الحسابات والصلاحيات والتعيينات"),icon:Users},
+      {page:"organization",title:t("Organisation","Organization","الهيكل التنظيمي"),description:t("Sites, services, unités et départements","Sites, services, units and departments","المواقع والمصالح والوحدات والأقسام"),icon:Building2},
+      {page:"controlCenter",title:t("Centre de contrôle","Control center","مركز التحكم"),description:t("Supervision, alertes et état de la plateforme","Supervision, alerts and platform status","المراقبة والتنبيهات وحالة المنصة"),icon:ShieldCheck},
+      {page:"settings",title:t("Paramètres","Settings","الإعدادات"),description:t("Identité visuelle, société et notifications","Branding, company and notifications","الهوية البصرية والشركة والإشعارات"),icon:Settings}
+    ]}
+  ];
   const shortcuts = [
     ["engBreakdowns", t("Déclarer une panne", "Report a breakdown", "تسجيل عطل"), AlertTriangle],
     ["engPm", t("Planifier une PM", "Plan preventive maintenance", "برمجة صيانة وقائية"), CalendarClock],
@@ -91,5 +127,9 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
       </article>
     </section>
     <section className="sd-shortcuts"><div className="sd-section-head"><div><span className="sd-eyebrow">{t("ACCÈS RAPIDE", "QUICK ACCESS", "وصول سريع")}</span><h2>{t("Actions fréquentes", "Frequent actions", "العمليات المتكررة")}</h2></div></div><div className="sd-shortcut-grid">{shortcuts.map(([page,label,Icon])=><button key={page} onClick={() => onNavigate(page)}><Icon size={18}/><span>{label}</span><ArrowRight size={14}/></button>)}</div></section>
+    <section className="sd-module-directory">
+      <div className="sd-section-head"><div><span className="sd-eyebrow">{t("CENTRE DES MODULES","MODULE DIRECTORY","دليل الوحدات")}</span><h2>{t("Tous les modules SOPHAL GMAO","All SOPHAL GMAO modules","كل وحدات SOPHAL GMAO")}</h2></div><small>{t("Accès selon vos autorisations","Access depends on your permissions","الوصول حسب صلاحياتك")}</small></div>
+      {moduleGroups.map(group=>{const items=group.items.filter(item=>!visibleModuleIds||visibleModuleIds.includes(item.page));if(!items.length)return null;return <div className="sd-module-group" key={group.title}><h3>{group.title}</h3><div className="sd-module-grid">{items.map(item=>{const Icon=item.icon;return <button className="sd-module-card" key={item.page} onClick={()=>onNavigate(item.page)}><span className="sd-module-icon"><Icon size={17}/></span><span className="sd-module-copy"><b>{item.title}</b><small>{item.description}</small></span><ArrowRight size={14} className="sd-module-arrow"/></button>;})}</div></div>;})}
+    </section>
   </div>;
 }
