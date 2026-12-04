@@ -194,11 +194,12 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     try {
       const panne = breakdowns.find(x => String(x.id) === requestForm.panne_id);
       const product = parts.find(x => x.id === requestForm.product_id);
-      if (!panne || !product) throw new Error("Sélectionnez un WO et une pièce valides.");
+      const machine = machines.find(x => x.tag === panne?.machine);
+      if (!panne || !product || !machine) throw new Error("Sélectionnez un WO et une pièce valides.");
       const { data: equipment, error: equipmentError } = await db.from("org_equipment")
         .select("id,site_id,unit_id,service_id,department_id,equipment_tag,engineering_department")
         .eq("company_id", COMPANY_ID)
-        .eq("engineering_legacy_id", Number(machines.find(m => m.tag === panne.machine)?.id))
+        .eq("engineering_legacy_id", Number(machine.id))
         .maybeSingle();
       if (equipmentError) throw equipmentError;
       if (!equipment?.id || !equipment.unit_id) throw new Error("Cet équipement n'est pas encore rattaché à une unité dans le référentiel commun. Le rattachement doit être corrigé avant de créer une demande magasin.");
