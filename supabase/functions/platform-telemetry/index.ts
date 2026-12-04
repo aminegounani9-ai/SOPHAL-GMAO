@@ -33,7 +33,8 @@ Deno.serve(async (req: Request) => {
 
     const url = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!url || !anonKey) return respond({ error: "Telemetry unavailable." }, 503);
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !anonKey || !serviceRoleKey) return respond({ error: "Telemetry unavailable." }, 503);
 
     const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data, error } = await authClient.auth.getUser(token);
@@ -42,16 +43,40 @@ Deno.serve(async (req: Request) => {
     const item = payload as Record<string, unknown>;
     if (item.type !== "app_error") return respond({ accepted: true }, 202);
 
+    const admin = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    let companyId: string | null = null;
+    if (typeof item.company_id === "string" && /^[0-9a-f-]{36}$/i.test(item.company_id)) {
+      const { data: membership, error: membershipError } = await admin
+        .from("company_members")
+        .select("company_id")
+        .eq("company_id", item.company_id)
+        .eq("user_id", data.user.id)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (!membershipError && membership) companyId = membership.company_id;
+    }
+
     const event = {
       actor_user_id: data.user.id,
-      company_id: typeof item.company_id === "string" && /^[0-9a-f-]{36}$/i.test(item.company_id) ? item.company_id : null,
+      company_id: companyId,
+      event_type: "application_error",
       action: String(item.error_type || "runtime_error").slice(0, 80),
       module: String(item.module || "unknown").slice(0, 80),
-      message: String(item.message || "Application error").replaceAll("\r", " ").replaceAll("\n", " ").replaceAll("\t", " ").slice(0, 500),
-      route: String(item.route || "").slice(0, 200),
+      description: String(item.message || "Application error").replaceAll("\\r", " ").replaceAll("\\n", " ").replaceAll("\\t", " ").slice(0, 500),
+      severity: "error",
+      source: "web_app",
+      metadata: {
+        route: String(item.route || "").slice(0, 200),
+        browser: String(item.browser || "").slice(0, 300),
+      },
     };
 
-    console.error("platform application error", event);
+    const { error: insertError } = await admin.from("platform_audit_logs").insert(event);
+    if (insertError) {
+      console.error("platform-telemetry insert failed", insertError.code || "database_error");
+      return respond({ error: "Telemetry unavailable." }, 503);
+    }
+
     return respond({ accepted: true });
   } catch (error) {
     console.error("platform-telemetry failed", error instanceof Error ? error.name : "unknown");
