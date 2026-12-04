@@ -98,9 +98,13 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
   ]);
   const err=[d,r,b,sn].find(x=>x.error);if(err)throw err.error;
   const detailProductIds=[...new Set((d.data||[]).map((x:any)=>x.product_id).filter(Boolean))];
-  const re=detailProductIds.length?await supabase!.from("spare_part_repair_cycles").select("*, products(name,sku)").eq("company_id",companyId).in("product_id",detailProductIds).order("created_at",{ascending:false}).limit(200):empty;
+  // Keep repair-cycle reads independent from PostgREST relationship metadata.
+  // The product label is joined locally from the already-loaded spare-part details.
+  const re=detailProductIds.length?await supabase!.from("spare_part_repair_cycles").select("*").eq("company_id",companyId).in("product_id",detailProductIds).order("created_at",{ascending:false}).limit(200):empty;
   if(re.error)throw re.error;
-  setDetails(d.data||[]);setReservations(r.data||[]);setBalances(b.data||[]);setRepairs(re.data||[]);setSerials(sn.data||[]);
+  const productById=new Map((d.data||[]).map((x:any)=>[x.product_id,x.products||null]));
+  const repairRows=(re.data||[]).map((x:any)=>({...x,products:productById.get(x.product_id)||null}));
+  setDetails(d.data||[]);setReservations(r.data||[]);setBalances(b.data||[]);setRepairs(repairRows);setSerials(sn.data||[]);
   const unitAssignmentQuery=detailProductIds.length?supabase!.from("spare_part_unit_assignments").select("product_id,unit_id").eq("company_id",companyId).in("product_id",detailProductIds):Promise.resolve(empty);
   const {data:unitAssignments,error:unitAssignmentsError}=await unitAssignmentQuery;if(unitAssignmentsError)throw unitAssignmentsError;setSparePartUnitAssignments(unitAssignments||[]);
   const [rq,user,users,sites,units,services,equipment,locations,warehouseServices,warehouseUnits,warehouseUsers]=await Promise.all([
