@@ -1163,6 +1163,28 @@ export default function App() {
         <ModuleErrorBoundary resetKey={page} lang={lang}>
         {page.startsWith("eng")&&<EngineeringApp key={page} embedded initialTab={({engDashboard:"dashboard",engPeople:"people",engBreakdowns:"breakdowns",engPm:"pm",engOperating:"operating",engParts:"parts",engRequests:"requests",engSop:"sop"} as Record<string,any>)[page]} theme="dark"/>}
         {page==="ownerCenter"&&session.user.id==="710901a9-7967-45ab-8e5a-038da8081ce2"&&<OwnerControlCenter userId={session.user.id} lang={lang}/>}
+        {page==="dashboard"&&<section className="panel" style={{marginBottom:18,padding:"22px",background:"linear-gradient(135deg,#f8fbff 0%,#eef4fb 100%)",border:"1px solid #dce6f2"}}>
+          <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:14,flexWrap:"wrap",marginBottom:18}}>
+            <div><span className="eyebrow">PLATEFORME INTÉGRÉE · SOPHAL SPA</span><h2 style={{margin:"6px 0",fontSize:22,color:"#17365d"}}>SOPHAL GMAO</h2><p style={{margin:0,color:"#61748d",fontSize:13}}>{lang==="ar"?"منصة موحدة للصيانة والهندسة وتسيير المخزون وقطع الغيار.":lang==="en"?"One workspace for maintenance engineering, spare parts and warehouse operations.":"Un seul espace pour la maintenance Engineering, les pièces de rechange et la gestion du magasin."}</p></div>
+            <span className="status-pill positive">2 MODULES · 1 PLATEFORME</span>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",gap:14}}>
+            <article style={{background:"#fff",border:"1px solid #dce6f2",borderRadius:15,padding:18,display:"flex",flexDirection:"column",gap:12,minHeight:174}}>
+              <div style={{display:"flex",alignItems:"center",gap:10}}><span style={{width:42,height:42,borderRadius:12,display:"grid",placeItems:"center",background:"#eaf1ff",color:"#315fae"}}><Wrench size={21}/></span><div><b style={{color:"#1d3557",fontSize:16}}>Engineering Maintenance</b><small style={{display:"block",color:"#718198",marginTop:3}}>Maintenance & Reliability</small></div></div>
+              <p style={{margin:0,color:"#607087",fontSize:12,lineHeight:1.6}}>{lang==="ar"?"المعدات، أوامر العمل، الأعطال، الصيانة الوقائية ومؤشرات الأداء.":lang==="en"?"Equipment, work orders, breakdowns, preventive maintenance and reliability KPIs.":"Équipements, ordres de travail, pannes, maintenance préventive et indicateurs MTBF / MTTR."}</p>
+              <button type="button" className="primary-btn" style={{marginTop:"auto",alignSelf:"flex-start"}} onClick={()=>setPage("engDashboard")}>{lang==="ar"?"فتح Engineering":lang==="en"?"Open Engineering":"Ouvrir Engineering"} <Wrench size={15}/></button>
+            </article>
+            <article style={{background:"#fff",border:"1px solid #dce6f2",borderRadius:15,padding:18,display:"flex",flexDirection:"column",gap:12,minHeight:174}}>
+              <div style={{display:"flex",alignItems:"center",gap:10}}><span style={{width:42,height:42,borderRadius:12,display:"grid",placeItems:"center",background:"#e7f6f2",color:"#16836f"}}><Boxes size={21}/></span><div><b style={{color:"#1d3557",fontSize:16}}>Gestion Stock Pro</b><small style={{display:"block",color:"#718198",marginTop:3}}>Stock · Magasin · Approvisionnement</small></div></div>
+              <p style={{margin:0,color:"#607087",fontSize:12,lineHeight:1.6}}>{lang==="ar"?"القطع، المخزون، المستودعات، الطلبات، الحجوزات والمشتريات.":lang==="en"?"Spare parts, stock, warehouses, requests, reservations and purchasing.":"Catalogue pièces, stock, magasins, demandes, réservations et achats."}</p>
+              <button type="button" className="primary-btn" style={{marginTop:"auto",alignSelf:"flex-start",background:"#16836f"}} onClick={()=>setPage("products")}>{lang==="ar"?"فتح تسيير المخزون":lang==="en"?"Open Stock Management":"Ouvrir Gestion Stock Pro"} <Boxes size={15}/></button>
+            </article>
+          </div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:14}}>
+            <button type="button" className="secondary-btn" onClick={()=>setPage("engRequests")}>{lang==="ar"?"طلبات قطع الغيار من Engineering":lang==="en"?"Engineering store requests":"Demandes magasin Engineering"}</button>
+            <button type="button" className="secondary-btn" onClick={()=>setPage("requests")}>{lang==="ar"?"متابعة طلبات المخزن":lang==="en"?"Warehouse requests":"Suivi des demandes magasin"}</button>
+          </div>
+        </section>}
         {page==="dashboard"&&<SparePartsDashboard companyId={company.id} currency={company.currency_code||"DZD"} lang={lang} warehouses={warehouses} myScopes={myScopeAssignments} isAdmin={isAdmin} onNavigate={setPage}/> }
         {page==="warehouseMap"&&<WarehouseMap companyId={company.id} warehouses={warehouses} lang={lang} access={accessFor("locations")}/>}
          {page==="controlCenter"&&<ControlCenter companyId={company.id} lang={lang} onNavigate={setPage}/>}
