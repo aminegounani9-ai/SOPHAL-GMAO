@@ -177,7 +177,6 @@ export default function App() {
   const [brandLogoFile,setBrandLogoFile] = useState<File|null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
-  const [productCategoryFilter,setProductCategoryFilter]=useState("all");
   const [warehouses, setWarehouses] = useState<any[]>([]);
   const [orgSites,setOrgSites]=useState<any[]>([]);
   const [orgUnits,setOrgUnits]=useState<any[]>([]);
@@ -422,7 +421,6 @@ export default function App() {
       setProducts((productsResult.data??[]) as Product[]);setCategories(categoriesResult.data??[]);setMovements(movementsResult.data??[]);
       return;
     }
-    setProductCategoryFilter("all");
     const [workspaceResults, categoryResult, orgResults, authResult] = await Promise.all([
       Promise.all([
         supabase.from("products").select("*").eq("company_id",companyId).order("created_at",{ascending:false}),
@@ -642,8 +640,6 @@ export default function App() {
     setNotifications(list=>list.filter(item=>!item.is_read));
     flash("success",lang==="ar"?"تم حذف الإشعارات المقروءة":lang==="en"?"Read notifications deleted":"Notifications lues supprimées");
   }
-
-  const filteredProducts = useMemo(() => products.filter(p => (productCategoryFilter==="all"||p.category_id===productCategoryFilter)&&[p.name,p.sku,p.barcode ?? "",categories.find(c=>c.id===p.category_id)?.name||""].some(v => v.toLowerCase().includes(search.toLowerCase()))), [products,search,productCategoryFilter,categories]);
 
   const filteredMovements = useMemo(() => movements.filter((m:any) =>
     [m.products?.name ?? "",m.products?.sku ?? "",m.movement_type ?? "",m.warehouses?.name ?? ""]
@@ -890,13 +886,6 @@ export default function App() {
 
   async function deleteRecord(kind:"products"|"warehouses",row:any){if(!supabase||!company)return;const label=row.name||row.sku||"cet enregistrement";if(!window.confirm("Supprimer définitivement « "+label+" » ? Si des opérations y sont liées, la base refusera la suppression."))return;try{const {error}=await supabase.from(kind).delete().eq("id",row.id).eq("company_id",company.id);if(error)throw error;await loadWorkspace(company.id);flash("success","Enregistrement supprimé.");}catch(e:any){flash("error","Suppression impossible : "+e.message);}}
 
-  async function archiveProduct(product:Product) {
-    if(!supabase||!company)return;
-    const nextActive=!product.is_active;
-    if(!window.confirm(nextActive?"Réactiver cet article ?":"Archiver cet article ?"))return;
-    try{const {error}=await supabase.from("products").update({is_active:nextActive}).eq("id",product.id).eq("company_id",company.id);if(error)throw error;await loadWorkspace(company.id);flash("success",nextActive?"Article réactivé.":"Article archivé.");}catch(e:any){flash("error",e.message)}
-  }
-
   async function openWarehouseEditor(row?:any) {
     if(!supabase||!company)return;
     setEditingId(row?.id||null);
@@ -1124,10 +1113,6 @@ export default function App() {
   </div>;
 }
 
-function ProductTable({products,categories,money,t,onEdit,onArchive,onDelete}:{products:Product[];categories:any[];money:(n:number)=>string;t:Labels;onEdit?:(p:Product)=>void;onArchive?:(p:Product)=>void;onDelete?:(p:Product)=>void}) {
-  if (!products.length) return <Empty t={t}/>;
-  return <div className="table-wrap"><table><thead><tr><th>{t.name}</th><th>{t.sku}</th><th>{t.category}</th><th>{t.purchasePrice}</th><th>{t.minStock}</th><th>{t.statusLabel}</th>{(onEdit||onArchive||onDelete)&&<th>{t.actions}</th>}</tr></thead><tbody>{products.map(p=><tr key={p.id}><td><div className="product-cell"><span className="product-thumb"><Package size={17}/></span><div><b>{p.name}</b><small>{p.barcode||"—"}</small></div></div></td><td><span className="sku">{p.sku}</span></td><td>{categories.find(c=>c.id===p.category_id)?.name||"—"}</td><td>{money(Number(p.purchase_price))}</td><td>{p.min_stock} {p.unit}</td><td><span className={"status-pill "+(p.is_active?"positive":"warning")}>{p.is_active?t.activeStatus:t.archived}</span></td>{(onEdit||onArchive||onDelete)&&<td><div className="member-actions">{onEdit&&<button className="ops-icon-btn" onClick={()=>onEdit(p)} title={t.edit}><Settings size={14}/></button>}{onArchive&&<button className="ops-icon-btn" onClick={()=>onArchive(p)} title={p.is_active?t.archived:t.reactivate}><X size={14}/></button>}{onDelete&&<button className="ops-icon-btn danger-action" onClick={()=>onDelete(p)} title={t.delete}><Trash2 size={14}/></button>}</div></td>}</tr>)}</tbody></table></div>;
-}
 function Empty({t}:{t:Labels}) { return <div className="empty-state"><div className="empty-icon"><Package size={24}/></div><b>{t.noProducts}</b><span>{t.noProductsHint}</span></div>; }
 function BarcodeScanner({onDetected,onClose,lang}:{onDetected:(code:string)=>void|Promise<void>;onClose:()=>void;lang:Lang}) {
   const videoRef=useRef<HTMLVideoElement>(null);
