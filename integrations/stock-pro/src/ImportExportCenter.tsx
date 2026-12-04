@@ -12,7 +12,7 @@ const datasets: Dataset[] = [
     {key:"sku",required:true},{key:"name",required:true},{key:"unit"},{key:"category_name"},{key:"purchase_price"},{key:"manufacturer"},{key:"part_number"},{key:"criticality"},{key:"site_code"},{key:"unit_codes"},{key:"service_code"},{key:"equipment_tag"},{key:"warehouse_code"},{key:"location_code"},{key:"initial_quantity"},{key:"min_stock"}
   ]},
   { id:"products", label:"Articles", table:"products", key:"sku", group:"Catalogue", fields:[
-    {key:"sku",required:true},{key:"name",required:true},{key:"barcode"},{key:"description"},{key:"category_name"},{key:"unit"},{key:"purchase_price"},{key:"sale_price"},{key:"min_stock"},{key:"max_stock"},{key:"reorder_quantity"},{key:"lead_time_days"},{key:"track_lots"},{key:"track_serial_numbers"},{key:"weight"},{key:"volume"},{key:"is_active"}
+    {key:"sku",required:true},{key:"name",required:true},{key:"barcode"},{key:"description"},{key:"category_name"},{key:"unit"},{key:"purchase_price"},{key:"sale_price"},{key:"min_stock"},{key:"max_stock"},{key:"reorder_quantity"},{key:"lead_time_days"},{key:"track_serial_numbers"},{key:"weight"},{key:"volume"},{key:"is_active"}
   ]},
   { id:"categories", label:"Catégories", table:"product_categories", key:"name", group:"Catalogue", fields:[
     {key:"name",required:true},{key:"description"},{key:"parent_category"}
@@ -47,7 +47,7 @@ const words = {
 };
 const clean=(v:any)=>v===undefined||v===null||String(v).trim()===""?null:v;
 const fileName=(s:string)=>s.toLowerCase().replace(/[^a-z0-9_-]+/g,"_");
-const boolFields=new Set(["is_active","is_default","track_lots","track_serial_numbers","is_repairable","shelf_life_control"]);
+const boolFields=new Set(["is_active","is_default","track_serial_numbers","is_repairable","shelf_life_control"]);
 const numericFields=new Set(["purchase_price","sale_price","min_stock","max_stock","reorder_quantity","lead_time_days","weight","volume","shelf_life_months","safety_stock","reorder_point","purchase_pack_quantity","warranty_months" ,"capacity"]);
 const normalize=(v:any)=>String(v??"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\s-]+/g,"_");
 const MAX_IMPORT_FILE_BYTES=10*1024*1024;
