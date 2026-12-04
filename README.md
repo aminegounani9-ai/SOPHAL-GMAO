@@ -5,58 +5,52 @@ Unified maintenance and stock-management platform for SOPHAL.
 ## Repository workflow
 
 - The active development branch is `main`.
-- Changes are committed directly to `main`; no feature branches are used for this project.
+- All changes are committed directly to `main`; no feature branches are used.
 - The Engineering and Gestion Stock Pro source repositories remain unchanged.
-- Their Supabase projects remain separate and are not connected by this foundation.
-- No Production data, schema, RLS policies, grants, functions or users are modified by this repository setup.
+- The two Supabase projects remain separate.
+- No Production schema, RLS policy, grant, function or record has been modified by this repository work.
 
-## Current implementation status
+## Current implementation
 
-The repository contains the unified React/Vite preview shell, Cloudflare Worker static-asset configuration, a read-only versioned API foundation, architecture documentation, source compatibility assessment and module inventory.
+- Professional SOPHAL GMAO shell with navigation for Vue générale, Maintenance Engineering, Gestion de stock and Sécurité.
+- Original Gestion Stock Pro React/TypeScript frontend and its business modules imported and mounted from the unified navigation.
+- Original Stock Pro CSS, scanner, mobile warehouse assistant, reports, project tools, equipment, spare-parts and stock workflows preserved.
+- Stock Pro Supabase client now requires explicit environment configuration; no default Production connection is made.
+- Original Engineering frontend, styles, i18n, assets and legacy backend source are preserved for controlled migration.
+- Engineering is not activated yet because its legacy Express + SQL.js runtime and access-control model require migration and security verification.
+- Original Stock Pro SQL migrations and Edge Functions are preserved as source references only; they are not automatically executed or deployed.
+- Cloudflare Worker exposes read-only `/api/health` and `/api/v1/system/status` routes.
 
-The following API routes are available in the Worker foundation:
-
-- `GET /api/health` — Worker liveness check.
-- `GET /api/v1/system/status` — read-only integration status.
-- Unknown `/api/*` routes return JSON 404.
-- Non-GET API requests return JSON 405.
-
-Engineering and Stock Pro integrations remain explicitly disabled. A healthy Worker does not mean that business modules or Production databases are connected.
-
-## Local validation
+## Local development
 
 ```bash
 npm install
-npm run typecheck
-npm run build
+cp .env.example .env.local
+npm run dev
 ```
 
-## Cloudflare Worker
+Set only the Stock Pro Supabase URL and publishable key in `.env.local` after confirming the target environment. Never place service-role or secret keys in browser variables.
 
-- Repository: `aminegounani9-ai/SOPHAL-GMAO`
+## Validation
+
+The current `main` commit passed GitHub Actions `npm install`, `npm run typecheck` and `npm run build`.
+
+## Cloudflare
+
+- Worker: `sophal-gmao`
 - Production branch setting: `main`
-- Framework preset: Vite
-- Root directory: `/`
-- Build command: `npm run build`
-- Build output directory: `dist`
-- Deploy command: `npx wrangler deploy`
+- Build: `npm run build`
+- Deploy: `npx wrangler deploy`
 - Node.js: 22
-- Worker name: `sophal-gmao`
 
-Cloudflare account connection and deployment are separate steps and have not been performed by this repository change. Do not route Production traffic until authentication, authorization, module integration and security release gates are completed.
+Cloudflare account connection and deployment have not yet been performed.
 
-## Architecture and safety
+## Next integration gates
 
-- Keep Engineering and Stock Pro data clients and source ownership boundaries separate.
-- Never put Supabase service-role keys or private API secrets in browser variables or this public repository.
-- Engineering must not be connected until its security findings are remediated and independently tested.
-- Preserve Stock Pro company/tenant scope on every query and mutation.
-- No database migrations, Production writes, RLS changes or credential changes are part of this foundation.
+1. Configure Stock Pro environment variables and verify login, company isolation, role permissions and mobile scanning in a non-production test.
+2. Migrate Engineering API routes from Express/SQL.js to a durable, reviewed backend.
+3. Close Engineering security findings and pass negative authorization tests before Production access.
+4. Implement equipment identity mapping and idempotent maintenance-to-warehouse workflows.
+5. Complete module parity, end-to-end tests, backup/restore and release approval.
 
-## Functional domains to preserve
-
-Engineering: equipment, breakdowns, preventive maintenance, PM execution, operating time, personnel references, SOPs and maintenance KPIs.
-
-Gestion Stock Pro: organisation, equipment references, warehouses, catalogue, stock, requests, reservations, transfers, purchasing, inventory, returns, projects, finance and mobile warehouse scanning.
-
-See `docs/` for architecture, data mapping, module inventory, API contract, compatibility assessment, security plan and roadmap.
+See `docs/` and `integrations/` for implementation notes.
