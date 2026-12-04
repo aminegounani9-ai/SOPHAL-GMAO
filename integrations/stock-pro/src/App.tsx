@@ -159,6 +159,8 @@ export default function App() {
   const [pushEnabled,setPushEnabled]=useState(false);
   const [pushBusy,setPushBusy]=useState(false);
   const seenNotificationIdsRef=useRef<Set<string>|null>(null);
+  const [employeeSuggestions, setEmployeeSuggestions] = useState<Array<{username:string;display_name:string}>>([]);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login"|"signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -716,6 +718,32 @@ export default function App() {
     }
   }
 
+  useEffect(() => {
+    const prefix = email.trim();
+    if (!supabase || session || authMode !== "login" || !prefix || prefix.includes("@")) {
+      setEmployeeSuggestions([]);
+      setSuggestionsOpen(false);
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke("employee-suggest", {
+          body: { prefix }
+        });
+        if (error) throw error;
+        const rows = Array.isArray(data?.suggestions) ? data.suggestions : [];
+        setEmployeeSuggestions(rows.filter((row:any) =>
+          typeof row?.username === "string" && typeof row?.display_name === "string"
+        ));
+        setSuggestionsOpen(rows.length > 0);
+      } catch {
+        setEmployeeSuggestions([]);
+        setSuggestionsOpen(false);
+      }
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [email, authMode, session]);
+
   async function sendPasswordReset() {
     if (!supabase) return;
     const identifier = email.trim();
@@ -1110,7 +1138,7 @@ export default function App() {
 
   if (!session) return <div className="auth-screen" dir={rtl?"rtl":"ltr"}>
     <div className="auth-visual"><div className="auth-brand"><span className="brand-mark app-brand-mark"><img className="app-brand-image" src="/brand-mark.svg" alt="SOPHAL GMAO" /></span><b>SOPHAL GMAO</b></div><div className="visual-copy"><span className="eyebrow">{lang==="ar"?"الصيانة · قطع الغيار · مراقبة المخزون":"MAINTENANCE · ENGINEERING · STOCK CONTROL"}</span><h1>{lang==="ar"?"تحكم موحّد في الصيانة والمخزون.":"Toute votre maintenance, dans un seul espace."}</h1><p>{lang==="ar"?"منصة موحدة لإدارة الصيانة والمعدات وقطع الغيار.":"La plateforme intégrée pour l'Engineering, les équipements et les pièces de rechange."}</p><div className="visual-stats"><div><b>01</b><span>Engineering</span></div><div><b>02</b><span>Équipements</span></div><div><b>03</b><span>Magasin</span></div></div></div><div className="visual-footer">SOPHAL GMAO · {new Date().getFullYear()}</div></div>
-    <div className="auth-panel"><div className="lang-switch"><Languages size={16}/><select value={lang} onChange={e=>setLang(e.target.value as Lang)}><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select></div><form className="auth-form" onSubmit={submitAuth}><span className="eyebrow">{authMode==="login"?"ESPACE SÉCURISÉ":"NOUVEAU COMPTE"}</span><h2>{authMode==="login"?"Connexion SOPHAL GMAO":t.signup}</h2><p>Connectez-vous à votre espace de travail unifié.</p><label>{authMode==="login"?"Nom d'utilisateur ou e-mail propriétaire":t.email}<input type={authMode==="login"?"text":"email"} value={email} onChange={e=>setEmail(e.target.value)} required autoComplete={authMode==="login"?"username":"email"} placeholder={authMode==="login"?"nom prenom ou adresse e-mail":undefined}/></label><label>{t.password}<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={authMode==="login"?4:8} autoComplete={authMode==="login"?"current-password":"new-password"}/></label>{authMode==="login"&&<><p className="auth-help">Employés : connectez-vous avec Nom + Prénom. Propriétaire : connectez-vous avec votre adresse e-mail.</p><button type="button" className="text-btn" onClick={()=>void sendPasswordReset()} disabled={busy}>Mot de passe oublié ? (propriétaire)</button></>}<button className="primary-btn full" disabled={busy}>{busy?t.loading:authMode==="login"?"Se connecter":t.signup}</button>{authMode==="login"&&<button type="button" className="demo-access-btn" onClick={()=>void startDemoAccess()} disabled={busy}><PlayCircle size={17}/><span>{busy?(lang==="ar"?"جارٍ التحضير...":lang==="en"?"Preparing demo...":"Préparation de la démo..."):(lang==="ar"?"جرّب النسخة التجريبية":lang==="en"?"Try the demo version":"Essayer la version démo")}</span><small>{lang==="ar"?"دخول مباشر دون حساب":lang==="en"?"Instant access · No account":"Accès direct · Sans compte"}</small></button>}{inviteFlow&&<div className="auth-toggle">{authMode==="login"?t.haveAccount:t.login} <button type="button" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?t.signup:t.login}</button></div>}
+    <div className="auth-panel"><div className="lang-switch"><Languages size={16}/><select value={lang} onChange={e=>setLang(e.target.value as Lang)}><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select></div><form className="auth-form" onSubmit={submitAuth}><span className="eyebrow">{authMode==="login"?"ESPACE SÉCURISÉ":"NOUVEAU COMPTE"}</span><h2>{authMode==="login"?"Connexion SOPHAL GMAO":t.signup}</h2><p>Connectez-vous à votre espace de travail unifié.</p><label className="auth-username-field">{authMode==="login"?"Nom d'utilisateur ou e-mail propriétaire":t.email}<input type={authMode==="login"?"text":"email"} value={email} onChange={e=>{setEmail(e.target.value);setSuggestionsOpen(true);}} onFocus={()=>{if(employeeSuggestions.length)setSuggestionsOpen(true);}} onBlur={()=>window.setTimeout(()=>setSuggestionsOpen(false),160)} required autoComplete={authMode==="login"?"username":"email"} placeholder={authMode==="login"?"Tapez les premières lettres du nom…":undefined}/>{authMode==="login"&&suggestionsOpen&&employeeSuggestions.length>0&&<div className="auth-username-suggestions" role="listbox" aria-label="Suggestions de noms d'utilisateurs">{employeeSuggestions.map((item,index)=><button type="button" role="option" aria-selected="false" key={item.username+"-"+index} onMouseDown={event=>event.preventDefault()} onClick={()=>{setEmail(item.username);setSuggestionsOpen(false);setEmployeeSuggestions([]);}}><span>{item.display_name||item.username}</span><small>{item.username}</small></button>)}</div>}</label><label>{t.password}<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={authMode==="login"?4:8} autoComplete={authMode==="login"?"current-password":"new-password"}/></label>{authMode==="login"&&<><p className="auth-help">Employés : connectez-vous avec Nom + Prénom. Propriétaire : connectez-vous avec votre adresse e-mail.</p><button type="button" className="text-btn" onClick={()=>void sendPasswordReset()} disabled={busy}>Mot de passe oublié ? (propriétaire)</button></>}<button className="primary-btn full" disabled={busy}>{busy?t.loading:authMode==="login"?"Se connecter":t.signup}</button>{authMode==="login"&&<button type="button" className="demo-access-btn" onClick={()=>void startDemoAccess()} disabled={busy}><PlayCircle size={17}/><span>{busy?(lang==="ar"?"جارٍ التحضير...":lang==="en"?"Preparing demo...":"Préparation de la démo..."):(lang==="ar"?"جرّب النسخة التجريبية":lang==="en"?"Try the demo version":"Essayer la version démo")}</span><small>{lang==="ar"?"دخول مباشر دون حساب":lang==="en"?"Instant access · No account":"Accès direct · Sans compte"}</small></button>}{inviteFlow&&<div className="auth-toggle">{authMode==="login"?t.haveAccount:t.login} <button type="button" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?t.signup:t.login}</button></div>}
       {!inviteFlow&&<div className="auth-toggle">Accès réservé aux utilisateurs invités par l’administrateur.</div>}<div className="secure-note"><ShieldCheck size={15}/> Connexion sécurisée · Supabase Auth</div></form></div>
     {notice&&<div className={"toast "+notice.type}>{notice.text}</div>}
   </div>;
