@@ -35,3 +35,48 @@
 @keyframes sophal-spin{to{transform:rotate(360deg)}}
 @media(max-width:800px){.integration-grid{grid-template-columns:1fr}.dashboard-hero{padding:21px}.dashboard-hero-mark{width:74px;height:74px;border-radius:18px}.dashboard-hero-mark svg{width:22px}.stock-return{padding:0 12px}.stock-return span{font-size:8px}}
 @media(max-width:520px){.dashboard-hero-mark{display:none}.integration-card p{min-height:0}.stock-return span{display:none}}
+
+
+/* 2026 visual refinement — SOPHAL GMAO professional operations UI */
+:root{color-scheme:dark;--sp-bg:#091321;--sp-panel:#111f30;--sp-line:#263a50;--sp-gold:#e3b768;--sp-muted:#91a3b8;--sp-text:#edf2f8}
+body{background:var(--sp-bg);background-image:radial-gradient(ellipse at 72% -12%,rgba(43,77,109,.22),transparent 42%)}
+button{font-family:inherit}
+button:focus-visible{outline:2px solid #e6bd75;outline-offset:3px}
+.sidebar{background:linear-gradient(180deg,#111f30 0%,#0d1928 100%);border-right-color:#26394e;box-shadow:12px 0 34px #00000012}
+.brand{padding-bottom:35px}
+.brand-mark{box-shadow:0 7px 20px #d9a64e26;border:1px solid #f2cd8b55}
+.brand strong{letter-spacing:.8px}
+.nav-item{min-height:43px;transition:background .18s ease,color .18s ease,transform .18s ease}
+.nav-item:hover{transform:translateX(2px)}
+.nav-item.active{background:linear-gradient(90deg,#2a3d52,#1b2e43);box-shadow:inset 2px 0 var(--sp-gold),0 5px 16px #0002}
+.main{background:transparent}
+.topbar{position:sticky;top:0;z-index:3;background:rgba(12,24,39,.88);backdrop-filter:blur(14px);border-bottom-color:#26374b}
+.content{padding-top:42px}
+.eyebrow{letter-spacing:1.9px;color:#b9a078}
+h1{letter-spacing:-1.3px;line-height:1.12}
+.hero-symbol{box-shadow:0 12px 30px #0003;border-color:#455b73}
+.dashboard-hero{position:relative;isolation:isolate;border-color:#3b5068;box-shadow:0 18px 44px #0002}
+.dashboard-hero:after{content:"";position:absolute;z-index:-1;width:270px;height:270px;right:40px;top:-170px;border:1px solid #e5bd7730;border-radius:50%;box-shadow:0 0 0 28px #e5bd7708,0 0 0 58px #e5bd7705}
+.dashboard-hero-mark{border-color:#6c624e;background:linear-gradient(145deg,#263b51,#17283b);box-shadow:0 14px 35px #0004}
+.integration-card,.module-card,.security-panel{box-shadow:0 8px 24px #00000012;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.integration-card:hover{transform:translateY(-3px);border-color:#6d5a3e;box-shadow:0 16px 32px #0003}
+.integration-card .module-icon{background:linear-gradient(145deg,#253b51,#1b2d41);border:1px solid #344b63}
+.integration-card>button{transition:background .18s ease,transform .18s ease}
+.integration-card>button:hover{transform:translateY(-1px)}
+.notice{box-shadow:0 8px 22px #0002}
+.notice-icon{width:34px;height:34px;flex:none;display:grid;place-items:center;background:#3b301f;border:1px solid #655032;border-radius:9px}
+.section-heading{margin-top:4px}
+.module-card{background:linear-gradient(145deg,#142438,#101c2b);border-color:#2a3d53}
+.module-card:hover{box-shadow:0 12px 26px #0003}
+.module-icon{background:linear-gradient(145deg,#243b53,#1b2c40);border:1px solid #30475f}
+.security-panel{background:linear-gradient(145deg,#14263a,#101d2d);border-color:#31465e}
+.preview-pill{background:#29271f;border-color:#665535;color:#f0cf91}
+.avatar{border:1px solid #56677b;background:linear-gradient(145deg,#30465d,#1c3045)}
+.environment{border:1px solid #31465b;background:#15263a}
+.sidebar-foot{border-top:1px solid #26384c;margin-top:13px;padding-top:14px}
+footer{border-color:#26374b}
+.stock-workspace{background:#f3f5f8}
+.stock-return{box-shadow:0 3px 15px #07132125}
+@media(min-width:1400px){.content{padding-top:52px}.dashboard-hero{padding:34px 36px}.integration-card{padding:24px}}
+@media(max-width:700px){.content{padding-top:28px}.topbar{backdrop-filter:blur(12px)}.sidebar{box-shadow:18px 0 45px #0007}.dashboard-hero:after{right:-100px}.integration-card{padding:17px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
