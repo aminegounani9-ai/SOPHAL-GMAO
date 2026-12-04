@@ -94,7 +94,8 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
       {page:"users",title:t("Utilisateurs & rôles","Users & roles","المستخدمون والأدوار"),description:t("Comptes, permissions et affectations","Accounts, permissions and assignments","الحسابات والصلاحيات والتعيينات"),icon:Users},
       {page:"organization",title:t("Organisation","Organization","الهيكل التنظيمي"),description:t("Sites, services, unités et départements","Sites, services, units and departments","المواقع والمصالح والوحدات والأقسام"),icon:Building2},
       {page:"controlCenter",title:t("Centre de contrôle","Control center","مركز التحكم"),description:t("Supervision, alertes et état de la plateforme","Supervision, alerts and platform status","المراقبة والتنبيهات وحالة المنصة"),icon:ShieldCheck},
-      {page:"settings",title:t("Paramètres","Settings","الإعدادات"),description:t("Identité visuelle, société et notifications","Branding, company and notifications","الهوية البصرية والشركة والإشعارات"),icon:Settings}
+      {page:"settings",title:t("Paramètres","Settings","الإعدادات"),description:t("Identité visuelle, société et notifications","Branding, company and notifications","الهوية البصرية والشركة والإشعارات"),icon:Settings},
+      {page:"ownerCenter",title:"Owner Control Center",description:t("Contrôle propriétaire de la plateforme","Platform owner controls","إدارة مالك المنصة"),icon:ShieldCheck}
     ]}
   ];
   const shortcuts = [
