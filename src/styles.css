@@ -80,3 +80,80 @@ footer{border-color:#26374b}
 @media(min-width:1400px){.content{padding-top:52px}.dashboard-hero{padding:34px 36px}.integration-card{padding:24px}}
 @media(max-width:700px){.content{padding-top:28px}.topbar{backdrop-filter:blur(12px)}.sidebar{box-shadow:18px 0 45px #0007}.dashboard-hero:after{right:-100px}.integration-card{padding:17px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* SOPHAL GMAO — unified theme tokens and light appearance */
+:root{
+  --ui-bg:#091321;--ui-surface:#111f30;--ui-surface-2:#15263a;--ui-line:#293d53;
+  --ui-text:#edf2f8;--ui-muted:#91a3b8;--ui-accent:#e3b768;--ui-accent-soft:#302719;
+  --ui-shadow:0 12px 34px rgba(0,0,0,.16);
+}
+.app-shell{color:var(--ui-text);background:var(--ui-bg)}
+.theme-switch{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ui-line);border-radius:9px;padding:8px 11px;background:var(--ui-surface);color:var(--ui-text);font:600 10px 'DM Sans',sans-serif;cursor:pointer;transition:.18s ease}
+.theme-switch:hover{border-color:var(--ui-accent);transform:translateY(-1px)}
+.theme-switch svg{color:var(--ui-accent)}
+.topbar-right{gap:12px}
+.sidebar,.topbar,.module-card,.integration-card,.security-panel,.dashboard-hero,.notice,.environment,.hero-symbol{transition:background-color .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease}
+.theme-light{
+  color-scheme:light;--ui-bg:#f2f5f9;--ui-surface:#fff;--ui-surface-2:#f7f9fc;--ui-line:#dce3ec;
+  --ui-text:#17263a;--ui-muted:#66778d;--ui-accent:#a87528;--ui-accent-soft:#f7eddb;
+  --ui-shadow:0 12px 30px rgba(24,42,66,.07);
+  background:#f2f5f9;color:#17263a;
+}
+.theme-light body{background:#f2f5f9}
+.theme-light .sidebar{background:linear-gradient(180deg,#fff 0%,#f7f9fc 100%);border-right-color:#e0e6ee;box-shadow:8px 0 28px rgba(24,42,66,.045)}
+.theme-light .brand strong{color:#17263a}
+.theme-light .brand span,.theme-light .workspace-label,.theme-light .eyebrow{color:#8a6a3b}
+.theme-light .nav-item{color:#52647a}
+.theme-light .nav-item:hover,.theme-light .nav-item.active{background:#f4ead8;color:#82591e}
+.theme-light .nav-item.active{box-shadow:inset 3px 0 #b78335,0 4px 14px rgba(88,64,28,.06)}
+.theme-light .environment{background:#f1f5f8;border-color:#dce4ec;color:#64758a}
+.theme-light .status-dot{background:#29966c}
+.theme-light .sidebar-foot{border-color:#e4e9ef;color:#8290a1}
+.theme-light .topbar{background:rgba(255,255,255,.9);border-color:#e1e7ee;box-shadow:0 4px 20px rgba(24,42,66,.035)}
+.theme-light .breadcrumb{color:#26384e}
+.theme-light .breadcrumb span{color:#9aa7b6}
+.theme-light .preview-pill{background:#f7eddb;border-color:#ead7b5;color:#875d24}
+.theme-light .avatar{background:#f1e5d0;border-color:#e4d0ad;color:#80591f}
+.theme-light .subtitle,.theme-light .section-heading p{color:#718096}
+.theme-light .hero-symbol{background:#fff;border-color:#e2e8ef;color:#a87528;box-shadow:0 8px 22px rgba(24,42,66,.06)}
+.theme-light .dashboard-hero{background:radial-gradient(circle at 85% 20%,#fff1d7 0,#f5ead7 35%,#fff 78%);border-color:#eadcc5;box-shadow:var(--ui-shadow)}
+.theme-light .dashboard-hero h2{color:#203148}
+.theme-light .dashboard-hero p{color:#66758a}
+.theme-light .dashboard-hero-mark{background:linear-gradient(145deg,#fff,#f5ead8);border-color:#e4d2b4;color:#9a6a25;box-shadow:0 12px 28px rgba(94,68,30,.09)}
+.theme-light .dashboard-hero:after{border-color:#b7833530;box-shadow:0 0 0 28px #b7833508,0 0 0 58px #b7833505}
+.theme-light .integration-card{background:linear-gradient(145deg,#fff,#f8fafc);border-color:#e0e7ef;box-shadow:var(--ui-shadow)}
+.theme-light .integration-card h3,.theme-light .module-info h3{color:#21334a}
+.theme-light .integration-card p,.theme-light .integration-meta span{color:#6f8095}
+.theme-light .integration-meta{border-color:#e8edf2}
+.theme-light .integration-card .module-icon,.theme-light .module-icon{background:#f5ead8;border-color:#ead8b8;color:#986a29}
+.theme-light .integration-card>button{background:#f7eddb;border-color:#e7d3ae;color:#80591f}
+.theme-light .integration-card>button:hover{background:#f0e1c5;border-color:#c69a55}
+.theme-light .notice{background:#fffaf1;border-color:#ead9b9;box-shadow:0 8px 22px rgba(93,67,28,.05)}
+.theme-light .notice strong{color:#68491d}
+.theme-light .notice p{color:#796b55}
+.theme-light .notice-icon{background:#f5ead8;border-color:#e7d4b1;color:#9b6b27}
+.theme-light .count{background:#f4f6f9;border-color:#e0e6ed;color:#607187}
+.theme-light .module-card{background:linear-gradient(145deg,#fff,#f8fafc);border-color:#e0e7ef;box-shadow:0 7px 20px rgba(24,42,66,.045)}
+.theme-light .module-card:hover{border-color:#c69a55;box-shadow:0 12px 25px rgba(24,42,66,.08)}
+.theme-light .module-info>span,.theme-light .module-info small{color:#718197}
+.theme-light .module-state{color:#986a29}
+.theme-light .module-arrow{color:#93a0af}
+.theme-light .security-panel{background:linear-gradient(145deg,#fff,#f7f9fc);border-color:#e0e7ef;box-shadow:var(--ui-shadow)}
+.theme-light .security-panel h2{color:#203148}
+.theme-light .security-panel p,.theme-light .security-panel li{color:#66778c}
+.theme-light .panel-icon{color:#a87528}
+.theme-light footer{border-color:#e0e6ed;color:#8794a4}
+.theme-light .status-muted{background:#f0f3f7;color:#607187;border-color:#dce4ec}
+.theme-light .status-success{background:#e8f5ee;color:#24734f;border-color:#c8e7d6}
+.theme-light .status-warning{background:#fbf1df;color:#8b6125;border-color:#ead6ae}
+.theme-light .theme-switch{background:#fff;border-color:#dce4ec;color:#33465d}
+.theme-light .theme-switch:hover{border-color:#c69a55}
+.theme-light .scrim{background:rgba(23,38,58,.32)}
+.stock-workspace.theme-light{background:#f2f5f9;color:#17263a}
+.stock-workspace.theme-dark{background:#091321;color:#edf2f8}
+.stock-workspace.theme-light .stock-return{background:#fff;color:#52647a;border-bottom:1px solid #e0e6ed;box-shadow:0 4px 16px rgba(24,42,66,.05)}
+.stock-workspace.theme-light .stock-return button{background:#f7eddb;border-color:#e7d3ae;color:#80591f}
+.stock-workspace.theme-dark .stock-return{background:#0e1b2b}
+.theme-light button:focus-visible{outline-color:#a87528}
+@media(max-width:700px){.theme-switch{padding:7px 9px}.theme-switch span{display:none}.topbar-right{gap:8px}.theme-light .sidebar{box-shadow:18px 0 45px rgba(24,42,66,.14)}}
