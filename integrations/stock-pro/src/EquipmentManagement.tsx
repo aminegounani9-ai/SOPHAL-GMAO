@@ -27,7 +27,7 @@ export default function EquipmentManagement({companyId,lang,equipmentSeed,autoPr
   if(!supabase)return;
   setError("");
   const isAdmin=access?.isAdmin===true;
-  let equipmentQuery:any=supabase.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,notes,site_id,unit_id,service_id,status,created_at").eq("company_id",companyId).eq("status","active").order("name").limit(1000);
+  let equipmentQuery:any=supabase.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,notes,site_id,unit_id,service_id,status,created_at,is_active").eq("company_id",companyId).order("name").limit(2000);
   if(!isAdmin)equipmentQuery=applyAssignedScopeFilter(equipmentQuery,myScopes.filter((x:any)=>x.scope_type!=="warehouse"),{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});
   const [eq,sites,units,services,partScopeResult]=await Promise.all([
    equipmentQuery,
