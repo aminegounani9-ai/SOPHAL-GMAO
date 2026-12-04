@@ -333,3 +333,29 @@ html[data-theme="light"] .sophal-loading .loading-progress{background:#c8d9ce}
 .engineering-app.theme-dark :is(.eng-alert,.eng-status,.eng-empty-inline){background:#1b3438!important;border-color:#3a5758!important;color:#cbdad2!important}
 .engineering-app.theme-dark .eng-alert.error{background:#402725!important;border-color:#75433e!important;color:#f0b9b0!important}
 .engineering-app.theme-dark .eng-alert.success{background:#173b31!important;border-color:#31654d!important;color:#a8dfbf!important}
+
+
+/* Dashboard dark-mode completion: hero actions, shortcuts, status chips and module headings */
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-hero:after{border-color:#466267!important;box-shadow:0 0 0 28px #35525733,0 0 0 58px #35525722!important}
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-eyebrow,
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-module-group>h3{color:#a9c5b8!important}
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-section-head small,
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-panel-head{color:#9bb1a9!important}
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-hero-side button,
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-shortcut-grid button{background:#1a353c!important;border-color:#355257!important;color:#dce9e2!important}
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-hero-side button:hover,
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-shortcut-grid button:hover{background:#234448!important;border-color:#52766e!important}
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-live{background:#173b32!important;border-color:#356a55!important;color:#a9dfbf!important}
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-live i{background:#6ed3a1!important}
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-kpi-icon.blue,
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-kpi-icon.green{background:#1b403c!important;color:#9dd8bd!important}
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-kpi-icon.red,
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-priority-icon.red{background:#482b2b!important;color:#f0aaa0!important}
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-kpi-icon.amber,
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-priority-icon.amber{background:#463a25!important;color:#e6c27b!important}
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-kpi-icon.violet,
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-priority-icon.violet{background:#382f4c!important;color:#c7b5ed!important}
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-error{background:#402725!important;border-color:#75433e!important;color:#f0b9b0!important}
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-stock-value span,
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-stock-row span,
+.app-shell.gmao-v2.theme-dark .sophal-dashboard .sd-priority small{color:#9bb1a9!important}
