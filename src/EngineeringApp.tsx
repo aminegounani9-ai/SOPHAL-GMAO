@@ -66,6 +66,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [parts, setParts] = useState<Row[]>([]);
   const [partRefs, setPartRefs] = useState<Row[]>([]);
   const [machineParts, setMachineParts] = useState<Row[]>([]);
+  const [compatForm, setCompatForm] = useState({ equipment_id: "", piece_id: "" });
+  const [machineScanValue, setMachineScanValue] = useState("");
   const [panneParts, setPanneParts] = useState<Row[]>([]);
   const [requests, setRequests] = useState<Row[]>([]);
   const [links, setLinks] = useState<Row[]>([]);
@@ -105,6 +107,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const canPlanPM = canManage || membershipRole === "shift_leader";
   const canCreateStaff = ["owner", "admin"].includes(membershipRole);
   const canEditStaff = canManage;
+  const canManageMachineParts = canManage || ["shift_leader", "technician"].includes(membershipRole);
 
   useEffect(() => {
     if (!db) { setAuthReady(true); return; }
@@ -326,7 +329,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       date_fin: row.date_fin ? String(row.date_fin).replace(" ", "T").slice(0, 16) : "",
       downtime: String(row.downtime || 0), statut: row.statut || "Open"
     });
-    setWoPieces(panneParts.filter(x => x.panne_id === row.id).map(x => ({ piece_id: String(x.piece_id || ""), quantity: String(x.quantite || 1), nom: x.nom, reference: x.reference })));
+    setWoPieces(panneParts.filter(x => x.panne_id === row.id).map(x => ({ piece_id: String(x.piece_id || ""), quantity: String(x.quantite || 1), nom: x.nom, reference: x.reference, existing: true })));
     setTab("breakdowns");
   }
   async function saveBreakdown(e: FormEvent) {
@@ -343,7 +346,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       technicien: woForm.technicien || null, date_debut: dbDateTime(woForm.date_debut) || null,
       date_fin: dbDateTime(woForm.date_fin) || null, downtime, statut: woForm.statut,
       commentaire: woForm.commentaire || null, mois: datePart(woForm.date_panne).slice(0, 7),
-      pieces_consommees: woPieces.length ? JSON.stringify(woPieces) : null,
+      pieces_consommees: woPieces.length ? JSON.stringify(woPieces.map(x=>({piece_id:x.piece_id,quantity:x.quantity,nom:x.nom,reference:x.reference}))) : null,
       date_modification: stamp(), source: "sophal-gmao"
     };
     setBusy(true); setError(""); setNotice("");
@@ -356,7 +359,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (error) { setError(error.message); setBusy(false); return; }
       panneId = data.id;
     }
-    const partRows = woPieces.filter(x => x.piece_id).map(x => {
+    const partRows = woPieces.filter(x => x.piece_id && !x.existing).map(x => {
       const ref = partRefs.find(p => String(p.id) === String(x.piece_id));
       return {
         company_id: COMPANY_ID, panne_id: panneId, piece_id: ref?.id || null, machine: machine.tag, wo,
@@ -365,7 +368,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         technicien: woForm.technicien || null, equipment_id: machine.org_equipment_id
       };
     });
-    if (partRows.length && !editingBreakdownId) {
+    if (partRows.length) {
       const { error } = await db.from("panne_pieces").insert(partRows);
       if (error) { setError("WO enregistré, mais les pièces consommées n'ont pas été liées : " + error.message); setBusy(false); await load(); return; }
     }
@@ -491,6 +494,21 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     });
     if (error) setError(error.message);
     else { setNotice("Demande magasin liée à l'ordre de travail."); setLinkForm({ panne_id: "", request_id: "" }); await load(); }
+    setBusy(false);
+  }
+
+  async function saveMachineCompatibility(e: FormEvent) {
+    e.preventDefault(); if (!db) return;
+    const machine = machines.find(x => x.org_equipment_id === compatForm.equipment_id);
+    const part = partRefs.find(x => String(x.id) === compatForm.piece_id);
+    if (!machine || !part) { setError("Sélectionnez une machine et une référence valides."); return; }
+    setBusy(true); setError(""); setNotice("");
+    const { error } = await db.from("machine_pieces").insert({
+      company_id: COMPANY_ID, equipment_id: machine.org_equipment_id, machine: machine.tag,
+      piece_id: part.id, reference: part.reference || null, nom: part.nom
+    });
+    if (error) setError(error.message);
+    else { setNotice("Compatibilité machine / pièce enregistrée."); setCompatForm({ equipment_id: "", piece_id: "" }); await load(); }
     setBusy(false);
   }
 
@@ -621,7 +639,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <Field label="Date et heure de la panne *"><input type="datetime-local" required value={woForm.date_panne} onChange={e=>setWoForm({...woForm,date_panne:e.target.value})}/></Field>
             <Field label="Unité *"><select required value={woForm.unite} onChange={e=>setWoForm({...woForm,unite:e.target.value,machine:""})}><option value="">Sélectionner...</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field>
             <Field label="Machine *"><select required value={woForm.machine} onChange={e=>{const m=machineByTag.get(e.target.value);setWoForm(v=>({...v,machine:e.target.value,area:m?.zone||v.area,unite:m?.unite||v.unite}));}}><option value="">Sélectionner...</option>{machines.filter(x=>!woForm.unite||x.unite===woForm.unite).map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field>
-            <Field label="Scanner QR / code-barres"><button type="button" className="eng-secondary" onClick={()=>setNotice("Utilisez le module Mobile Warehouse pour scanner un équipement, puis revenez à cette saisie.")}><ScanBarcode size={15}/> Ouvrir l'assistant de scan</button></Field>
+            <Field label="Scanner / saisir le tag équipement"><div className="eng-inline-fields"><input value={machineScanValue} placeholder="Scanner USB ou saisir le tag" onChange={e=>setMachineScanValue(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();const m=machineByTag.get(machineScanValue.trim());if(m){setWoForm(v=>({...v,machine:m.tag,unite:m.unite||v.unite,area:m.zone||v.area}));setMachineScanValue("");setNotice("Équipement "+m.tag+" associé à la panne.");}else setError("Aucun équipement ne correspond à ce tag.");}}}/><button type="button" className="eng-secondary" onClick={()=>{const m=machineByTag.get(machineScanValue.trim());if(m){setWoForm(v=>({...v,machine:m.tag,unite:m.unite||v.unite,area:m.zone||v.area}));setMachineScanValue("");setNotice("Équipement "+m.tag+" associé à la panne.");}else setError("Aucun équipement ne correspond à ce tag.");}}><ScanBarcode size={15}/> Associer</button></div></Field>
             <Field label="Zone / Area"><input list="eng-zones" value={woForm.area} onChange={e=>setWoForm({...woForm,area:e.target.value})}/><datalist id="eng-zones">{machines.map(x=>x.zone).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).map(x=><option key={x} value={x}/>)}</datalist></Field>
             <Field label="Problème / Symptôme *" wide><textarea required rows={3} value={woForm.probleme} onChange={e=>setWoForm({...woForm,probleme:e.target.value})} placeholder="Décrire l'anomalie, le défaut ou le symptôme constaté..."/></Field>
             <Field label="Commentaire" wide><textarea rows={2} value={woForm.commentaire} onChange={e=>setWoForm({...woForm,commentaire:e.target.value})} placeholder="Informations complémentaires..."/></Field>
@@ -631,7 +649,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <Field label="Fin intervention"><input type="datetime-local" value={woForm.date_fin} onChange={e=>setWoForm({...woForm,date_fin:e.target.value})}/></Field>
             <Field label="Downtime calculé (min)"><input type="number" min="0" value={durationMinutes(woForm.date_debut,woForm.date_fin)||woForm.downtime} onChange={e=>setWoForm({...woForm,downtime:e.target.value})}/></Field>
             <Field label="Statut"><select value={woForm.statut} onChange={e=>setWoForm({...woForm,statut:e.target.value})}><option value="Open">Open</option><option value="In progress">In progress</option><option value="Close">Close</option><option value="Resolved">Resolved</option></select></Field>
-            <div className="eng-field eng-field-wide"><span>Pièces consommées</span><div className="eng-inline-fields"><select value={pieceDraft.piece_id} onChange={e=>setPieceDraft({...pieceDraft,piece_id:e.target.value})}><option value="">Choisir une pièce technique...</option>{partRefs.filter(x=>x.actif!==false).map(x=><option key={x.id} value={x.id}>{x.reference||"Sans réf."} · {x.nom}</option>)}</select><input type="number" min="1" value={pieceDraft.quantity} onChange={e=>setPieceDraft({...pieceDraft,quantity:e.target.value})}/><button type="button" className="eng-secondary" onClick={()=>{if(!pieceDraft.piece_id)return;const p=partRefs.find(x=>String(x.id)===pieceDraft.piece_id);setWoPieces(v=>[...v,{piece_id:pieceDraft.piece_id,quantity:pieceDraft.quantity,nom:p?.nom,reference:p?.reference}]);setPieceDraft({piece_id:"",quantity:"1"});}}><Plus size={14}/> Ajouter</button></div>
+            <div className="eng-field eng-field-wide"><span>Pièces consommées</span><div className="eng-inline-fields"><select value={pieceDraft.piece_id} onChange={e=>setPieceDraft({...pieceDraft,piece_id:e.target.value})}><option value="">Choisir une pièce technique...</option>{partRefs.filter(x=>x.actif!==false).map(x=><option key={x.id} value={x.id}>{x.reference||"Sans réf."} · {x.nom}</option>)}</select><input type="number" min="1" value={pieceDraft.quantity} onChange={e=>setPieceDraft({...pieceDraft,quantity:e.target.value})}/><button type="button" className="eng-secondary" onClick={()=>{if(!pieceDraft.piece_id)return;const p=partRefs.find(x=>String(x.id)===pieceDraft.piece_id);setWoPieces(v=>[...v,{piece_id:pieceDraft.piece_id,quantity:pieceDraft.quantity,nom:p?.nom,reference:p?.reference,existing:false}]);setPieceDraft({piece_id:"",quantity:"1"});}}><Plus size={14}/> Ajouter</button></div>
               {woPieces.length>0&&<div className="eng-selected-parts">{woPieces.map((x,i)=><div key={i}><span>{x.reference||"—"} · {x.nom||"Pièce"} × {x.quantity}</span><button type="button" className="eng-icon-btn" onClick={()=>setWoPieces(v=>v.filter((_,j)=>j!==i))}><X size={14}/></button></div>)}</div>}
             </div>
             <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([])}}>Réinitialiser</button><button className="eng-primary" disabled={busy}><Save size={15}/> {editingBreakdownId?"Enregistrer les modifications":"Créer l'ordre de travail"}</button></div>
@@ -691,7 +709,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         {tab==="parts"&&<><section className="eng-panel"><PanelTitle title="Catalogue partagé des pièces" meta={parts.length+" articles Stock Pro"} action={canManage?<button className="eng-primary" onClick={()=>setPartFormOpen(v=>!v)}><Plus size={15}/> Ajouter une référence Engineering</button>:null}/><p className="eng-help">Les articles de stock restent gérés dans Gestion Stock Pro. Les références Engineering sont conservées comme référentiel technique et peuvent être rapprochées d'un article existant.</p><DataTable headers={["SKU","Désignation","Unité","Prix d'achat","Stock minimum","Statut"]} rows={parts.map(x=>[x.sku,x.name,x.unit,x.purchase_price,x.min_stock,x.is_active?"Actif":"Inactif"])}/></section>
           {partFormOpen&&<section className="eng-panel"><PanelTitle title="Nouvelle référence technique"/><form className="eng-form" onSubmit={savePartReference}><Field label="Référence"><input value={partForm.reference} onChange={e=>setPartForm({...partForm,reference:e.target.value})}/></Field><Field label="Désignation *"><input required value={partForm.nom} onChange={e=>setPartForm({...partForm,nom:e.target.value})}/></Field><Field label="Article Stock Pro associé"><select value={partForm.product_id} onChange={e=>setPartForm({...partForm,product_id:e.target.value})}><option value="">Aucun rapprochement</option>{parts.map(x=><option key={x.id} value={x.id}>{x.sku} · {x.name}</option>)}</select></Field><Field label="Description" wide><textarea rows={2} value={partForm.description} onChange={e=>setPartForm({...partForm,description:e.target.value})}/></Field><Field label="Actif"><input type="checkbox" checked={partForm.actif} onChange={e=>setPartForm({...partForm,actif:e.target.checked})}/></Field><div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setPartFormOpen(false)}>Annuler</button><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div></form></section>}
           <section className="eng-panel"><PanelTitle title="Références Engineering historiques" meta={partRefs.length+" références"}/><DataTable headers={["Référence","Désignation","Description","Article associé","Actif"]} rows={partRefs.map(x=>[x.reference,x.nom,x.description,parts.find(p=>p.id===x.product_id)?.sku||"Non rapproché",x.actif?"Oui":"Non"])}/></section>
-          <section className="eng-panel"><PanelTitle title="Compatibilité machine / pièce" meta={machineParts.length+" associations"}/><DataTable headers={["Machine","Équipement","Référence","Désignation"]} rows={machineParts.map(x=>[x.machine,machines.find(m=>m.org_equipment_id===x.equipment_id)?.designation||"—",x.reference,x.nom])}/></section>
+          <section className="eng-panel"><PanelTitle title="Compatibilité machine / pièce" meta={machineParts.length+" associations"}/>{canManageMachineParts&&<form className="eng-form" onSubmit={saveMachineCompatibility}><Field label="Machine"><select required value={compatForm.equipment_id} onChange={e=>setCompatForm({...compatForm,equipment_id:e.target.value})}><option value="">Sélectionner...</option>{machines.map(x=><option key={x.org_equipment_id} value={x.org_equipment_id}>{x.tag} · {x.designation}</option>)}</select></Field><Field label="Pièce technique"><select required value={compatForm.piece_id} onChange={e=>setCompatForm({...compatForm,piece_id:e.target.value})}><option value="">Sélectionner...</option>{partRefs.filter(x=>x.actif!==false).map(x=><option key={x.id} value={x.id}>{x.reference||"—"} · {x.nom}</option>)}</select></Field><div className="eng-form-actions"><button className="eng-primary" disabled={busy}><Plus size={15}/> Ajouter la compatibilité</button></div></form>}<DataTable headers={["Machine","Équipement","Référence","Désignation"]} rows={machineParts.map(x=>[x.machine,machines.find(m=>m.org_equipment_id===x.equipment_id)?.designation||"—",x.reference,x.nom])}/></section>
         </>}
 
         {tab==="requests"&&<><section className="eng-panel"><PanelTitle title="Créer une demande magasin depuis un WO" meta="Workflow central · approbation · réservation · délivrance"/>
