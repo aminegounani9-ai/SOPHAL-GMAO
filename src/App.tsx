@@ -9,5 +9,16 @@ const StockProApp = lazy(async () => {
 });
 
 export default function App() {
-  return <Suspense fallback={<div className="module-loading">Chargement de SOPHAL GMAO…</div>}><StockProApp /></Suspense>;
+  return <Suspense fallback={
+    <main className="boot-screen" role="status" aria-live="polite">
+      <div className="boot-orbit boot-orbit-one" />
+      <div className="boot-orbit boot-orbit-two" />
+      <div className="boot-brand"><img src="/brand-mark.svg" alt="" /></div>
+      <span className="boot-kicker">ENGINEERING · MAINTENANCE · STOCK</span>
+      <h1>SOPHAL <em>GMAO</em></h1>
+      <p>Plateforme unifiée de maintenance et de gestion de stock</p>
+      <div className="boot-progress"><i /></div>
+      <small>Préparation de votre espace de travail…</small>
+    </main>
+  }><StockProApp /></Suspense>;
 }
