@@ -6,7 +6,7 @@ import { supabase } from "./lib/supabase";
 
 type Line = { product_id: string; quantity: string; unit_price: string };
 type Props = {
-  page: "categories" | "transfers" | "inventory" | "locations" | "lots" | "returns" | "expenses" | "reports" | "payments";
+  page: "categories" | "transfers" | "inventory" | "locations" | "lots" | "returns" | "reports";
   companyId: string;
   defaultWarehouseId?:string;
   currentUserId?:string;
@@ -14,9 +14,6 @@ type Props = {
   categories:any[];
   warehouses: any[];
   suppliers: any[];
-  customers: any[];
-  purchases: any[];
-  sales: any[];
   role: string;
   access?: {isAdmin:boolean;canView:boolean;canCreate:boolean;canEdit:boolean;canDelete:boolean;canApprove:boolean;canIssue:boolean;canReceive:boolean;canTransfer:boolean;canInventory:boolean};
   money: (value: number) => string;
@@ -28,12 +25,12 @@ const words = {
   en: { edit:"Edit",newRecord:"New record",comparison:"Operations comparison",capacityUnit:"Capacity unit",root:"Root",validation:"Approval",records:"record(s)",add:"New", save:"Save", cancel:"Cancel", empty:"No records", product:"Product", qty:"Quantity", price:"Unit price", source:"Source warehouse", dest:"Destination warehouse", warehouse:"Warehouse", location:"Location", locationCode:"Location code", locationType:"Location type", parent:"Parent location", lot:"Lot number", manufacture:"Manufacturing date", expiry:"Expiry date", onHand:"Available quantity", capacity:"Capacity", number:"Document no.", note:"Notes", date:"Date", status:"Status", category:"Category", name:"Name", desc:"Description", amount:"Amount", method:"Payment method", type:"Return type", customer:"Customer", supplier:"Supplier", reason:"Reason", count:"Counted quantity", expected:"Expected", diff:"Difference", action:"Action", addLine:"Add line", transfer:"Transfer", inventory:"Stock count", customerReturn:"Customer return", supplierReturn:"Supplier return", expense:"Expense", total:"Total", products:"Products", stockValue:"Stock value (cost)", low:"Low stock items", sales:"Sales", purchases:"Purchases", expenses:"Expenses", margin:"Estimated gross margin", period:"Period", from:"From", to:"To", noStock:"Out of stock", reportHint:"Spare-part stock levels and movements overview.", references:"Active references", totalQty:"Total quantity", movements:"Movements", transfers:"Transfers", inbound:"Inbound", outbound:"Outbound", adjustments:"Adjustments", reports:"Reports & analytics", payments:"Payments & settlements", transactionType:"Transaction type", linkedDocument:"Linked document", reference:"Reference", cash:"Cash", bankTransfer:"Bank transfer", card:"Card", cheque:"Cheque", other:"Other", customerReceipt:"Customer receipt", supplierPayment:"Supplier payment", categoryName:"Category name", choose:"Select", loading:"Loading..." },
   ar: { edit:"تعديل",newRecord:"تسجيل جديد",comparison:"مقارنة العمليات",capacityUnit:"وحدة السعة",root:"الجذر",validation:"المصادقة",records:"سجل",add:"جديد", save:"حفظ", cancel:"إلغاء", empty:"لا توجد سجلات", product:"المنتج", qty:"الكمية", price:"سعر الوحدة", source:"المخزن المصدر", dest:"المخزن الوجهة", warehouse:"المخزن", location:"الموقع", locationCode:"رمز الموقع", locationType:"نوع الموقع", parent:"الموقع الأب", lot:"رقم الدفعة", manufacture:"تاريخ التصنيع", expiry:"تاريخ الصلاحية", onHand:"الكمية المتاحة", capacity:"السعة", number:"رقم الوثيقة", note:"ملاحظات", date:"التاريخ", status:"الحالة", category:"الفئة", name:"الاسم", desc:"الوصف", amount:"المبلغ", method:"طريقة الدفع", type:"نوع الإرجاع", customer:"العميل", supplier:"المورد", reason:"السبب", count:"الكمية الفعلية", expected:"النظري", diff:"الفرق", action:"إجراء", addLine:"إضافة سطر", transfer:"تحويل", inventory:"جرد المخزون", customerReturn:"إرجاع من عميل", supplierReturn:"إرجاع إلى مورد", expense:"مصروف", total:"الإجمالي", products:"المنتجات", stockValue:"قيمة المخزون (شراء)", low:"منتجات تحت الحد", sales:"المبيعات", purchases:"المشتريات", expenses:"المصاريف", margin:"الهامش الإجمالي التقديري", period:"الفترة", from:"من", to:"إلى", noStock:"نفد المخزون", reportHint:"متابعة مستويات المخزون وحركات قطع الغيار.", references:"الأصناف النشطة", totalQty:"إجمالي الكمية", movements:"الحركات", transfers:"التحويلات", inbound:"الوارد", outbound:"الصادر", adjustments:"التسويات", reports:"التقارير والتحليلات", payments:"المدفوعات والتسويات", transactionType:"نوع العملية", linkedDocument:"الوثيقة المرتبطة", reference:"المرجع", cash:"نقداً", bankTransfer:"تحويل بنكي", card:"بطاقة", cheque:"صك", other:"أخرى", customerReceipt:"تحصيل من عميل", supplierPayment:"دفع لمورد", categoryName:"اسم الفئة", choose:"اختر", loading:"جار التحميل..." }
 };
-export default function StockOperations({page,companyId,defaultWarehouseId:assignedWarehouseId="",currentUserId="",products,categories,warehouses,suppliers,customers,purchases,sales,role,access,money,lang,onSaved}:Props) {
+export default function StockOperations({page,companyId,defaultWarehouseId:assignedWarehouseId="",currentUserId="",products,categories,warehouses,suppliers,role,access,money,lang,onSaved}:Props) {
   const t=words[lang]; const rtl=lang==="ar"; const defaultWarehouseId=assignedWarehouseId||(warehouses.length===1?warehouses[0].id:""); const categoryName=(id:string|null|undefined)=>categories.find((x:any)=>x.id===id)?.name||"Sans catégorie";
   const canApprove=access?access.isAdmin||access.canApprove:["owner","admin","director","manager"].includes(role);
   const canTransfer=access?access.isAdmin||access.canTransfer:["owner","admin","director","manager","warehouse"].includes(role);
   const canReceive=access?access.isAdmin||access.canReceive:["owner","admin","director","manager","warehouse"].includes(role);
-  const canWrite=access?(access.isAdmin||(page==="transfers"?access.canTransfer:page==="inventory"?access.canInventory:page==="locations"?(access.canCreate||access.canEdit||access.canDelete):page==="lots"?access.canReceive||access.canEdit:page==="returns"?access.canCreate||access.canIssue||access.canReceive:page==="payments"||page==="expenses"?(access.canCreate||access.canEdit):access.canCreate||access.canEdit)):((["owner","admin","director","manager"].includes(role))||(role==="warehouse"&&["transfers","inventory","returns","locations","lots"].includes(page))||(role==="sales"&&["returns","payments"].includes(page)));
+  const canWrite=access?(access.isAdmin||(page==="transfers"?access.canTransfer:page==="inventory"?access.canInventory:page==="locations"?(access.canCreate||access.canEdit||access.canDelete):page==="lots"?access.canReceive||access.canEdit:page==="returns"?access.canCreate||access.canIssue||access.canReceive:access.canCreate||access.canEdit)):((["owner","admin","director","manager"].includes(role))||(role==="warehouse"&&["transfers","inventory","returns","locations","lots"].includes(page)));
   const [rows,setRows]=useState<any[]>([]); const [locationRows,setLocationRows]=useState<any[]>([]); const [busy,setBusy]=useState(false); const [loading,setLoading]=useState(true);
   const [form,setForm]=useState<Record<string,string>>({}); const [editingId,setEditingId]=useState<string|null>(null); const [formOpen,setFormOpen]=useState(false); const [lines,setLines]=useState<Line[]>([{product_id:"",quantity:"",unit_price:""}]);
   const [start,setStart]=useState(new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10));
@@ -41,7 +38,7 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
   const [report,setReport]=useState<any>({sales:[],purchases:[],expenses:[],balances:[],customerBalance:0,supplierBalance:0});
   const statusLabel=(s:string)=>({draft:lang==="ar"?"مسودة":lang==="en"?"Draft":"Brouillon",pending:lang==="ar"?"قيد الانتظار":lang==="en"?"Pending":"En attente",approved:lang==="ar"?"معتمد":lang==="en"?"Approved":"Approuvé",dispatched:lang==="ar"?"تم الإرسال":lang==="en"?"Dispatched":"Expédié",completed:lang==="ar"?"مكتمل":lang==="en"?"Completed":"Terminé",rejected:lang==="ar"?"مرفوض":lang==="en"?"Rejected":"Rejeté",available:lang==="ar"?"متاح":lang==="en"?"Available":"Disponible",expired:lang==="ar"?"منتهي الصلاحية":lang==="en"?"Expired":"Expiré",quarantine:lang==="ar"?"حجر":lang==="en"?"Quarantine":"Quarantaine"} as Record<string,string>)[s]||s;
   const locationTypeLabel=(s:string)=>({zone:lang==="ar"?"منطقة":lang==="en"?"Zone":"Zone",aisle:lang==="ar"?"ممر":lang==="en"?"Aisle":"Allée",rack:lang==="ar"?"رفوف":lang==="en"?"Rack":"Rack",shelf:lang==="ar"?"رف":lang==="en"?"Shelf":"Étagère",bin:lang==="ar"?"صندوق":lang==="en"?"Bin":"Bac / Case",receiving:lang==="ar"?"استلام":lang==="en"?"Receiving":"Réception",shipping:lang==="ar"?"شحن":lang==="en"?"Shipping":"Expédition",quarantine:lang==="ar"?"حجر":lang==="en"?"Quarantine":"Quarantaine",returns:lang==="ar"?"مرتجعات":lang==="en"?"Returns":"Retours"} as Record<string,string>)[s]||s;
-  const label = page==="locations"?(lang==="ar"?"مواقع التخزين":lang==="en"?"Storage locations":"Emplacements de stockage"):page==="lots"?(lang==="ar"?"الدفعات والصلاحية":lang==="en"?"Lots & expiry":"Lots & péremption"):page==="transfers"?t.transfer:page==="inventory"?t.inventory:page==="returns"?t.type:page==="expenses"?t.expense:page==="payments"?t.payments:page==="categories"?t.category:t.reports;
+  const label = page==="locations"?(lang==="ar"?"مواقع التخزين":lang==="en"?"Storage locations":"Emplacements de stockage"):page==="lots"?(lang==="ar"?"الدفعات والصلاحية":lang==="en"?"Lots & expiry":"Lots & péremption"):page==="transfers"?t.transfer:page==="inventory"?t.inventory:page==="returns"?t.type:page==="categories"?t.category:t.reports;
   const load=useCallback(async()=>{
     if(!supabase)return;setLoading(true);
     try {
@@ -67,16 +64,8 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
         const r=warehouseIds.length?await supabase.from("inventory_counts").select("*, warehouses(name), inventory_count_items!inventory_count_items_company_count_fk(count_id,product_id,expected_quantity,counted_quantity,difference,products:products!inventory_count_items_company_product_fk(name,sku))").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("created_at",{ascending:false}).limit(100):empty;
         if(r.error)throw r.error;setRows(r.data??[]);
       } else if(page==="returns"){
-        const r=warehouseIds.length?await supabase.from("stock_returns").select("*, warehouses(name), customers(name), suppliers(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("created_at",{ascending:false}).limit(100):empty;
+        const r=warehouseIds.length?await supabase.from("stock_returns").select("*, warehouses(name), suppliers(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("created_at",{ascending:false}).limit(100):empty;
         if(r.error)throw r.error;setRows(r.data??[]);
-      } else if(page==="payments"){
-        let q:any=supabase.from("payment_transactions").select("*, sales(invoice_number), purchase_orders(order_number)").eq("company_id",companyId);
-        if(!isAdmin){const filters=[currentUserId?"created_by.eq."+currentUserId:"created_by.eq.00000000-0000-0000-0000-000000000000"];const saleIds=sales.map((x:any)=>x.id).filter(Boolean);const poIds=purchases.map((x:any)=>x.id).filter(Boolean);if(saleIds.length)filters.push("sale_id.in.("+saleIds.join(",")+")");if(poIds.length)filters.push("purchase_order_id.in.("+poIds.join(",")+")");q=q.or(filters.join(","));}
-        const r=await q.order("transaction_date",{ascending:false}).limit(200);if(r.error)throw r.error;setRows(r.data??[]);
-      } else if(page==="expenses"){
-        let q:any=supabase.from("expenses").select("*").eq("company_id",companyId);
-        if(!isAdmin)q=q.eq("created_by",currentUserId||"00000000-0000-0000-0000-000000000000");
-        const r=await q.order("expense_date",{ascending:false}).limit(200);if(r.error)throw r.error;setRows(r.data??[]);
       } else {
         const [b,m,tr]=warehouseIds.length?await Promise.all([
           supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("warehouse_id",warehouseIds).limit(1000),
@@ -86,7 +75,7 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
         for(const x of [b,m,tr])if(x.error)throw x.error;setReport({balances:b.data??[],movements:m.data??[],transfers:tr.data??[]});
       }
     } catch(e:any){window.alert(e.message)} finally{setLoading(false)}
-  },[page,companyId,start,end,warehouses,role,currentUserId,sales,purchases]);
+  },[page,companyId,start,end,warehouses,role]);
   useEffect(()=>{void load()},[load]);
   const addLine=()=>setLines(v=>[...v,{product_id:"",quantity:"",unit_price:""}]);
   async function deleteDraft(row:any){if(!supabase||(!access?.canDelete&&!access?.isAdmin))return;const allowed=(page==="transfers"||page==="inventory")&&row.status==="draft";if(!allowed&&page!=="categories"&&page!=="locations")return;const label=page==="categories"?"cette catégorie":page==="locations"?"cet emplacement":page==="transfers"?"ce transfert brouillon":"cet inventaire brouillon";if(!window.confirm("Supprimer "+label+" ? Cette action est irréversible."))return;setBusy(true);try{let result:any;if(page==="categories")result=await supabase.from("product_categories").delete().eq("id",row.id).eq("company_id",companyId);else if(page==="locations")result=await supabase.from("storage_locations").update({is_active:false}).eq("id",row.id).eq("company_id",companyId);else if(page==="transfers")result=await supabase.from("stock_transfers").delete().eq("id",row.id).eq("company_id",companyId).eq("status","draft");else result=await supabase.from("inventory_counts").delete().eq("id",row.id).eq("company_id",companyId).eq("status","draft");if(result.error)throw result.error;setEditingId(null);reset();await load();await onSaved();}catch(e:any){window.alert("Suppression impossible : "+e.message)}finally{setBusy(false)}}
@@ -152,11 +141,6 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
           ? supabase.from("product_categories").update(payload).eq("id",editingId).eq("company_id",companyId)
           : supabase.from("product_categories").insert({company_id:companyId,...payload});
         const r=await query;if(r.error)throw r.error;
-      } else if(page==="payments"){
-        const isReceipt=form.type!=="supplier_payment";
-        const r=await supabase.from("payment_transactions").insert({company_id:companyId,transaction_type:isReceipt?"customer_receipt":"supplier_payment",sale_id:isReceipt?form.document_id:null,purchase_order_id:isReceipt?null:form.document_id,amount:Number(form.amount),payment_method:form.method||"cash",transaction_date:form.date||new Date().toISOString().slice(0,10),reference:form.reference||null,notes:form.note||null});if(r.error)throw r.error;
-      } else if(page==="expenses"){
-        const r=await supabase.from("expenses").insert({company_id:companyId,expense_number:form.number||"EXP-"+Date.now(),category:form.category,description:form.description,amount:Number(form.amount),expense_date:form.date||new Date().toISOString().slice(0,10),payment_method:form.method||null,notes:form.note||null});if(r.error)throw r.error;
       } else {
         const clean=lines.filter(x=>x.product_id&&(page==="inventory"?x.quantity!==""&&Number(x.quantity)>=0:Number(x.quantity)>0));
         if(!clean.length)throw new Error("Ajoutez au moins une ligne valide.");
@@ -165,8 +149,7 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
         } else if(page==="inventory"){
           const r=await supabase.rpc("create_inventory_count_draft",{p_company_id:companyId,p_count_number:form.number||"INV-"+Date.now(),p_warehouse_id:form.warehouse,p_lines:clean.map(x=>({product_id:x.product_id,counted_quantity:Number(x.quantity)})),p_notes:form.note||null});if(r.error)throw r.error;
         } else {
-          const type=form.type||"customer";
-          const r=await supabase.rpc("create_stock_return",{p_company_id:companyId,p_return_number:form.number||"RET-"+Date.now(),p_return_type:type,p_warehouse_id:form.warehouse,p_customer_id:type==="customer"?(form.partner||null):null,p_supplier_id:type==="supplier"?(form.partner||null):null,p_lines:clean.map(x=>({product_id:x.product_id,quantity:Number(x.quantity),unit_price:Number(x.unit_price||0)})),p_reason:form.reason||null,p_notes:form.note||null});if(r.error)throw r.error;
+          const r=await supabase.rpc("create_stock_return",{p_company_id:companyId,p_return_number:form.number||"RET-"+Date.now(),p_warehouse_id:form.warehouse,p_supplier_id:form.partner||null,p_lines:clean.map(x=>({product_id:x.product_id,quantity:Number(x.quantity),unit_price:Number(x.unit_price||0)})),p_reason:form.reason||null,p_notes:form.note||null});if(r.error)throw r.error;
         }
       }
       reset();setFormOpen(false);setEditingId(null);await load();await onSaved();
@@ -219,7 +202,7 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
           <label>{t.desc}<input value={form.description||""} onChange={e=>setForm({...form,description:e.target.value})}/></label>
           {editingId&&<button type="button" className="secondary-btn ops-wide" onClick={()=>{setEditingId(null);reset()}}><X size={14}/> {t.cancel}</button>}
         </div>}
-        {page==="payments"&&<div className="ops-fields">
+        {false&&<div className="ops-fields">
           <label>{t.transactionType}<select value={form.type||"customer_receipt"} onChange={e=>setForm({...form,type:e.target.value,document_id:""})}><option value="customer_receipt">{t.customerReceipt}</option>{["owner","admin","director","manager"].includes(role)&&<option value="supplier_payment">{t.supplierPayment}</option>}</select></label>
           <label>{t.linkedDocument}<select value={form.document_id||""} onChange={e=>setForm({...form,document_id:e.target.value})} required><option value="">{t.choose}</option>{(form.type==="supplier_payment"?purchases:sales).map((x:any)=><option key={x.id} value={x.id}>{form.type==="supplier_payment"?x.order_number:x.invoice_number} · {money(Number(form.type==="supplier_payment"?x.subtotal:x.total))}</option>)}</select></label>
           <label>{t.amount}<input type="number" min="0.01" step="0.01" value={form.amount||""} onChange={e=>setForm({...form,amount:e.target.value})} required/></label>
@@ -228,7 +211,7 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
           <label>{t.reference}<input value={form.reference||""} onChange={e=>setForm({...form,reference:e.target.value})}/></label>
           <label className="ops-wide">{t.note}<input value={form.note||""} onChange={e=>setForm({...form,note:e.target.value})}/></label>
         </div>}
-        {page==="expenses"&&<div className="ops-fields">
+        {false&&<div className="ops-fields">
           <label>{t.number}<input value={form.number||""} onChange={e=>setForm({...form,number:e.target.value})} placeholder="EXP-0001"/></label>
           <label>{t.category}<select value={form.category||"General"} onChange={e=>setForm({...form,category:e.target.value})}><option>General</option><option>Transport</option><option>Maintenance</option><option>Rent</option><option>Utilities</option><option>Other</option></select></label>
           <label className="ops-wide">{t.desc}<input value={form.description||""} onChange={e=>setForm({...form,description:e.target.value})} required/></label>
@@ -248,7 +231,7 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
           <label>{t.warehouse}<select disabled={warehouses.length===1} value={form.warehouse||defaultWarehouseId} onChange={e=>setForm({...form,warehouse:e.target.value})} required><option value="">—</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
           <label className="ops-wide">{t.note}<input value={form.note||""} onChange={e=>setForm({...form,note:e.target.value})}/></label>
         </div><div className="ops-actions"><button type="button" className="secondary-btn" disabled={!form.warehouse||busy} onClick={()=>void loadWarehouseCountItems()}>Charger les articles du stock</button></div>{lineEditor}</>}
-        {page==="returns"&&<><div className="ops-fields"><label>{t.number}<input value={form.number||""} onChange={e=>setForm({...form,number:e.target.value})} placeholder="RET-0001"/></label><label>{t.type}<select value={form.type||"customer"} onChange={e=>setForm({...form,type:e.target.value,partner:""})}><option value="customer">{t.customerReturn}</option><option value="supplier">{t.supplierReturn}</option></select></label><label>{t.warehouse}<select disabled={warehouses.length===1} value={form.warehouse||defaultWarehouseId} onChange={e=>setForm({...form,warehouse:e.target.value})} required><option value="">—</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label><label>{form.type==="supplier"?t.supplier:t.customer}<select value={form.partner||""} onChange={e=>setForm({...form,partner:e.target.value})}><option value="">—</option>{(form.type==="supplier"?suppliers:customers).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>{t.reason}<input value={form.reason||""} onChange={e=>setForm({...form,reason:e.target.value})}/></label><label>{t.note}<input value={form.note||""} onChange={e=>setForm({...form,note:e.target.value})}/></label></div>{lineEditor}</>}
+        {page==="returns"&&<><div className="ops-fields"><label>{t.number}<input value={form.number||""} onChange={e=>setForm({...form,number:e.target.value})} placeholder="RET-0001"/></label><input type="hidden" value="supplier" /><label>{t.warehouse}<select disabled={warehouses.length===1} value={form.warehouse||defaultWarehouseId} onChange={e=>setForm({...form,warehouse:e.target.value})} required><option value="">—</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label><label>{t.supplier}<select value={form.partner||""} onChange={e=>setForm({...form,partner:e.target.value})} required><option value="">—</option>{suppliers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>{t.reason}<input value={form.reason||""} onChange={e=>setForm({...form,reason:e.target.value})}/></label><label>{t.note}<input value={form.note||""} onChange={e=>setForm({...form,note:e.target.value})}/></label></div>{lineEditor}</>}
         <div className="ops-actions"><button className="primary-btn" disabled={busy||loading||!canWrite}><Plus size={15}/>{busy?t.loading:t.save}</button></div>
       </fieldset>{!canWrite&&<p className="ops-readonly">Mode consultation · les modifications sont désactivées.</p>}</form></div></ModalPortal>}
     </div>
