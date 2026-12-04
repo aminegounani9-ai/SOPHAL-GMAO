@@ -47,12 +47,20 @@ function ModuleCard({ item, status }: { item: { name: string; detail: string; ic
 
 export default function App() {
   const [area, setArea] = useState<Area>("overview");
-  const [menuOpen, setMenuOpen] = useState(false);\n  const [theme, setTheme] = useState<"dark" | "light">(() => {\n    try { return localStorage.getItem("sophal-gmao-theme") === "light" ? "light" : "dark"; } catch { return "dark"; }\n  });\n  useEffect(() => {\n    try { localStorage.setItem("sophal-gmao-theme", theme); } catch { /* storage may be unavailable */ }\n    document.documentElement.dataset.theme = theme;\n  }, [theme]);\n  const toggleTheme = () => setTheme(value => value === "dark" ? "light" : "dark");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    try { return localStorage.getItem("sophal-gmao-theme") === "light" ? "light" : "dark"; } catch { return "dark"; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("sophal-gmao-theme", theme); } catch { /* storage may be unavailable */ }
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  const toggleTheme = () => setTheme(value => value === "dark" ? "light" : "dark");
   const current = navigation.find(item => item.id === area)!;
 
   if (area === "stock") {
-    return <div className="stock-workspace">
-      <div className="stock-return"><button onClick={() => setArea("overview")}><ArrowUpRight size={16} /> Retour à SOPHAL GMAO</button><span>MODULE GESTION DE STOCK · SOURCE STOCK PRO</span></div>
+    return <div className={`stock-workspace theme-${theme}`}>
+      <div className="stock-return"><button onClick={() => setArea("overview")}><ArrowUpRight size={16} /> Retour à SOPHAL GMAO</button><span>MODULE GESTION DE STOCK · SOURCE STOCK PRO</span><button className="theme-switch" onClick={toggleTheme} aria-label={theme === "dark" ? "Activer le mode clair" : "Activer le mode sombre"}>{theme === "dark" ? <Sun size={15}/> : <Moon size={15}/>}<span>{theme === "dark" ? "Mode clair" : "Mode sombre"}</span></button></div>
       <Suspense fallback={<div className="module-loading"><div className="loading-spinner" />Chargement des modules Gestion Stock Pro…</div>}>
         <StockProApp />
       </Suspense>
