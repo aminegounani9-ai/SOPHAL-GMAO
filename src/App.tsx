@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import EngineeringApp from "./EngineeringApp";
 import {
   Activity, Boxes, ChevronRight, ClipboardList, Gauge, Layers3,
   Menu, ShieldCheck, Wrench, X, ArrowUpRight, LockKeyhole,
@@ -57,6 +58,8 @@ export default function App() {
   }, [theme]);
   const toggleTheme = () => setTheme(value => value === "dark" ? "light" : "dark");
   const current = navigation.find(item => item.id === area)!;
+
+  if (area === "engineering") return <EngineeringApp theme={theme} onBack={() => setArea("overview")} />;
 
   if (area === "stock") {
     return <div className={`stock-workspace theme-${theme}`}>
