@@ -1162,7 +1162,7 @@ export default function App() {
         {!["settings","users","organization","dashboard","projects"].includes(page)&&!page.startsWith("eng")&&<ProfessionalModuleReport companyId={company.id} company={company} page={page} title={title} lang={lang}/>}
         <Suspense fallback={<ModuleLoading/>}>
         <ModuleErrorBoundary resetKey={page} lang={lang}>
-        {page.startsWith("eng")&&<EngineeringApp key={page} embedded initialTab={({engDashboard:"dashboard",engPeople:"people",engBreakdowns:"breakdowns",engPm:"pm",engOperating:"operating",engParts:"parts",engRequests:"requests",engSop:"sop"} as Record<string,any>)[page]} theme="dark"/>}
+        {page.startsWith("eng")&&<EngineeringApp companyId={company.id} embedded initialTab={({engDashboard:"dashboard",engPeople:"people",engBreakdowns:"breakdowns",engPm:"pm",engOperating:"operating",engParts:"parts",engRequests:"requests",engSop:"sop"} as Record<string,any>)[page]} theme="light"/>}
         {page==="ownerCenter"&&session.user.id==="710901a9-7967-45ab-8e5a-038da8081ce2"&&<OwnerControlCenter userId={session.user.id} lang={lang}/>}
         {page==="dashboard"&&<section className="panel" style={{marginBottom:18,padding:"22px",background:"linear-gradient(135deg,#f8fbff 0%,#eef4fb 100%)",border:"1px solid #dce6f2"}}>
           <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:14,flexWrap:"wrap",marginBottom:18}}>
