@@ -716,6 +716,27 @@ export default function App() {
     }
   }
 
+  async function sendPasswordReset() {
+    if (!supabase) return;
+    const identifier = email.trim();
+    if (!identifier.includes("@")) {
+      flash("error", "La récupération du mot de passe est réservée au compte propriétaire par e-mail.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(identifier.toLowerCase(), {
+        redirectTo: window.location.origin
+      });
+      if (error) throw error;
+      flash("success", "E-mail de récupération envoyé. Ouvrez le lien reçu pour définir votre nouveau mot de passe.");
+    } catch (error: any) {
+      flash("error", error?.message || "Impossible d'envoyer l'e-mail de récupération.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submitAuth(e: FormEvent) {
     e.preventDefault();
     if (!supabase) return;
@@ -723,32 +744,46 @@ export default function App() {
     try {
       if (authMode === "signup" && !inviteFlow) throw new Error("Les inscriptions sont sur invitation uniquement.");
       if (authMode === "login") {
-        const { data, error } = await supabase.functions.invoke("employee-login", {
-          body: { username: email.trim().toLowerCase(), password }
-        });
-        if (error) {
-          let functionMessage = "";
-          try {
-            const response = (error as any).context;
-            if (response && typeof response.json === "function") {
-              const payload = await response.json();
-              functionMessage = typeof payload?.error === "string" ? payload.error : "";
-            }
-          } catch {
-            // Keep the SDK error as fallback when the response body is not JSON.
+        const identifier = email.trim();
+        if (identifier.includes("@")) {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: identifier.toLowerCase(),
+            password
+          });
+          if (error) throw error;
+          if (data.user?.user_metadata?.must_change_password === true) {
+            setRecoveryMode(true);
+          } else if (data.user) {
+            await loadCompanies(data.user.id);
           }
-          throw new Error(functionMessage || error.message || "Le service de connexion a refusé la demande.");
-        }
-        if (!data?.access_token || !data?.refresh_token) throw new Error(data?.error || "Connexion impossible.");
-        const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
-          access_token: data.access_token,
-          refresh_token: data.refresh_token
-        });
-        if (sessionError) throw sessionError;
-        if (sessionData.user?.user_metadata?.must_change_password === true) {
-          setRecoveryMode(true);
-        } else if (sessionData.user) {
-          await loadCompanies(sessionData.user.id);
+        } else {
+          const { data, error } = await supabase.functions.invoke("employee-login", {
+            body: { username: identifier.toLowerCase(), password }
+          });
+          if (error) {
+            let functionMessage = "";
+            try {
+              const response = (error as any).context;
+              if (response && typeof response.json === "function") {
+                const payload = await response.json();
+                functionMessage = typeof payload?.error === "string" ? payload.error : "";
+              }
+            } catch {
+              // Keep the SDK error as fallback when the response body is not JSON.
+            }
+            throw new Error(functionMessage || error.message || "Le service de connexion a refusé la demande.");
+          }
+          if (!data?.access_token || !data?.refresh_token) throw new Error(data?.error || "Connexion impossible.");
+          const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token
+          });
+          if (sessionError) throw sessionError;
+          if (sessionData.user?.user_metadata?.must_change_password === true) {
+            setRecoveryMode(true);
+          } else if (sessionData.user) {
+            await loadCompanies(sessionData.user.id);
+          }
         }
       } else {
         if (!inviteFlow) throw new Error("Les inscriptions sont sur invitation uniquement.");
@@ -1075,7 +1110,7 @@ export default function App() {
 
   if (!session) return <div className="auth-screen" dir={rtl?"rtl":"ltr"}>
     <div className="auth-visual"><div className="auth-brand"><span className="brand-mark app-brand-mark"><img className="app-brand-image" src="/brand-mark.svg" alt="SOPHAL GMAO" /></span><b>SOPHAL GMAO</b></div><div className="visual-copy"><span className="eyebrow">{lang==="ar"?"الصيانة · قطع الغيار · مراقبة المخزون":"MAINTENANCE · ENGINEERING · STOCK CONTROL"}</span><h1>{lang==="ar"?"تحكم موحّد في الصيانة والمخزون.":"Toute votre maintenance, dans un seul espace."}</h1><p>{lang==="ar"?"منصة موحدة لإدارة الصيانة والمعدات وقطع الغيار.":"La plateforme intégrée pour l'Engineering, les équipements et les pièces de rechange."}</p><div className="visual-stats"><div><b>01</b><span>Engineering</span></div><div><b>02</b><span>Équipements</span></div><div><b>03</b><span>Magasin</span></div></div></div><div className="visual-footer">SOPHAL GMAO · {new Date().getFullYear()}</div></div>
-    <div className="auth-panel"><div className="lang-switch"><Languages size={16}/><select value={lang} onChange={e=>setLang(e.target.value as Lang)}><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select></div><form className="auth-form" onSubmit={submitAuth}><span className="eyebrow">{authMode==="login"?"ESPACE SÉCURISÉ":"NOUVEAU COMPTE"}</span><h2>{authMode==="login"?"Connexion SOPHAL GMAO":t.signup}</h2><p>Connectez-vous à votre espace de travail unifié.</p><label>{authMode==="login"?"Nom d'utilisateur (Nom + Prénom)":t.email}<input type={authMode==="login"?"text":"email"} value={email} onChange={e=>setEmail(e.target.value)} required autoComplete={authMode==="login"?"username":"email"} placeholder={authMode==="login"?"ex. nom prenom":undefined}/></label><label>{t.password}<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={authMode==="login"?4:8} autoComplete={authMode==="login"?"current-password":"new-password"}/></label>{authMode==="login"&&<p className="auth-help">Première connexion : utilisez le matricule comme mot de passe provisoire. Le changement obligatoire du mot de passe sera activé lors du provisionnement des comptes.</p>}<button className="primary-btn full" disabled={busy}>{busy?t.loading:authMode==="login"?"Se connecter":t.signup}</button>{authMode==="login"&&<button type="button" className="demo-access-btn" onClick={()=>void startDemoAccess()} disabled={busy}><PlayCircle size={17}/><span>{busy?(lang==="ar"?"جارٍ التحضير...":lang==="en"?"Preparing demo...":"Préparation de la démo..."):(lang==="ar"?"جرّب النسخة التجريبية":lang==="en"?"Try the demo version":"Essayer la version démo")}</span><small>{lang==="ar"?"دخول مباشر دون حساب":lang==="en"?"Instant access · No account":"Accès direct · Sans compte"}</small></button>}{inviteFlow&&<div className="auth-toggle">{authMode==="login"?t.haveAccount:t.login} <button type="button" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?t.signup:t.login}</button></div>}
+    <div className="auth-panel"><div className="lang-switch"><Languages size={16}/><select value={lang} onChange={e=>setLang(e.target.value as Lang)}><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select></div><form className="auth-form" onSubmit={submitAuth}><span className="eyebrow">{authMode==="login"?"ESPACE SÉCURISÉ":"NOUVEAU COMPTE"}</span><h2>{authMode==="login"?"Connexion SOPHAL GMAO":t.signup}</h2><p>Connectez-vous à votre espace de travail unifié.</p><label>{authMode==="login"?"Nom d'utilisateur ou e-mail propriétaire":t.email}<input type={authMode==="login"?"text":"email"} value={email} onChange={e=>setEmail(e.target.value)} required autoComplete={authMode==="login"?"username":"email"} placeholder={authMode==="login"?"nom prenom ou adresse e-mail":undefined}/></label><label>{t.password}<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={authMode==="login"?4:8} autoComplete={authMode==="login"?"current-password":"new-password"}/></label>{authMode==="login"&&<><p className="auth-help">Employés : connectez-vous avec Nom + Prénom. Propriétaire : connectez-vous avec votre adresse e-mail.</p><button type="button" className="text-btn" onClick={()=>void sendPasswordReset()} disabled={busy}>Mot de passe oublié ? (propriétaire)</button></>}<button className="primary-btn full" disabled={busy}>{busy?t.loading:authMode==="login"?"Se connecter":t.signup}</button>{authMode==="login"&&<button type="button" className="demo-access-btn" onClick={()=>void startDemoAccess()} disabled={busy}><PlayCircle size={17}/><span>{busy?(lang==="ar"?"جارٍ التحضير...":lang==="en"?"Preparing demo...":"Préparation de la démo..."):(lang==="ar"?"جرّب النسخة التجريبية":lang==="en"?"Try the demo version":"Essayer la version démo")}</span><small>{lang==="ar"?"دخول مباشر دون حساب":lang==="en"?"Instant access · No account":"Accès direct · Sans compte"}</small></button>}{inviteFlow&&<div className="auth-toggle">{authMode==="login"?t.haveAccount:t.login} <button type="button" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?t.signup:t.login}</button></div>}
       {!inviteFlow&&<div className="auth-toggle">Accès réservé aux utilisateurs invités par l’administrateur.</div>}<div className="secure-note"><ShieldCheck size={15}/> Connexion sécurisée · Supabase Auth</div></form></div>
     {notice&&<div className={"toast "+notice.type}>{notice.text}</div>}
   </div>;
