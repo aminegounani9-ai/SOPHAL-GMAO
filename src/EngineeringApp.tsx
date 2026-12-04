@@ -39,7 +39,7 @@ const durationMinutes = (start: string, end: string) => {
 const blankMachine = () => ({ id: "", source_system: "", tag: "", designation: "", site_id: "", unit_id: "", service_id: "", department_id: "", groupe: "", zone: "", marque: "", modele: "", numero_serie: "", date_mise_service: "", commentaire: "", actif: true });
 const blankPerson = () => ({ id: "", matricule: "", nom: "", prenom: "", service: "", fonction: "", role: "technicien", username: "", email: "", telephone: "", site: "", type_contrat: "", date_recrutement: "", date_depart: "", date_debut_contrat: "", date_fin_contrat: "", commentaire_depart: "", initiale: "", actif: true, toutes_unites: false, units: [] as string[] });
 const blankWO = () => ({ wo: "", date_panne: localDateTime(), unite: "", machine: "", area: "", probleme: "", commentaire: "", service: "", technicien: "", date_debut: "", date_fin: "", downtime: "0", statut: "Open" });
-const blankPM = () => ({ machine_tag: "", unite: "", groupe: "", frequence: "Mensuelle", date_prevue: today(), tolerance_jours: "7", responsable: "", service_intervenant: "", commentaire: "", motif_report: "", id_sop: "" });
+const blankPM = () => ({ machine_tag: "", unite: "", groupe: "", frequence: "Mensuelle", date_prevue: today(), tolerance_jours: "7", responsable: "", service_intervenant: "", statut: "Planifiée", commentaire: "", motif_report: "", id_sop: "" });
 const blankTime = () => ({ machine: "", date_jour: today(), heures_planifiees: "24", run_hours: "0", run_minutes: "0", stop_hours: "0", stop_minutes: "0", commentaire: "" });
 const blankSOP = () => ({ id: "", code: "", titre: "", version: "", machine: "", unite: "", date_application: today(), date_revision: "", validateur: "", chemin_fichier: "", commentaire: "", actif: true });
 
@@ -387,7 +387,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       machine_tag: row.machine_tag || "", unite: row.unite || "", groupe: row.groupe || "",
       frequence: row.frequence || "Mensuelle", date_prevue: row.date_prevue || today(),
       tolerance_jours: String(row.tolerance_jours ?? 7), responsable: row.responsable || "",
-      service_intervenant: row.service_intervenant || "", commentaire: row.commentaire || "",
+      service_intervenant: row.service_intervenant || "", statut: row.statut || "Planifiée", commentaire: row.commentaire || "",
       motif_report: row.motif_report || "", id_sop: row.id_sop ? String(row.id_sop) : ""
     });
   }
@@ -401,7 +401,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       groupe: pmForm.groupe || machine.groupe || null, frequence: pmForm.frequence,
       tolerance_jours: Math.max(0, Number(pmForm.tolerance_jours || 7)), date_prevue: pmForm.date_prevue,
       mois: pmForm.date_prevue.slice(0, 7), annee: Number(pmForm.date_prevue.slice(0, 4)),
-      id_sop: pmForm.id_sop ? Number(pmForm.id_sop) : null, statut: "Planifiée",
+      id_sop: pmForm.id_sop ? Number(pmForm.id_sop) : null, statut: pmForm.statut,
       commentaire: pmForm.commentaire || null, motif_report: pmForm.motif_report || null,
       responsable: pmForm.responsable || user?.email || null,
       service_intervenant: pmForm.service_intervenant || null,
@@ -679,7 +679,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         {tab==="breakdowns"&&woForm.machine&&<section className="eng-panel"><PanelTitle title={"Historique de l'équipement · "+woForm.machine} meta={breakdowns.filter(x=>x.machine===woForm.machine).length+" pannes enregistrées"}/><DataTable headers={["WO","Date","Problème","Downtime","Statut"]} rows={breakdowns.filter(x=>x.machine===woForm.machine).slice(0,20).map(x=>[x.wo,x.date_panne,x.probleme,x.downtime+" min",x.statut])}/></section>}
         {tab==="breakdownList"&&<section className="eng-panel"><PanelTitle title="Historique des pannes & ordres de travail" meta={filteredBreakdowns.length+" affichées / "+breakdowns.length+" total"}/>
           <div className="eng-filter-row"><Field label="Unité"><select value={unitFilter} onChange={e=>setUnitFilter(e.target.value)}><option value="">Toutes les unités</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field><Field label="Statut"><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">Tous les statuts</option><option>Open</option><option>In progress</option><option>Close</option><option>Resolved</option></select></Field><Field label="Mois"><input type="month" value={monthFilter} onChange={e=>setMonthFilter(e.target.value)}/></Field><button className="eng-secondary" onClick={()=>{setUnitFilter("");setStatusFilter("");setMonthFilter("");setSearch("")}}>Réinitialiser</button></div>
-          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["WO","Date","Unité","Machine","Area","Problème","Service","Technicien","Downtime","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredBreakdowns.map(x=><tr key={x.id}><td><strong>{x.wo}</strong></td><td>{x.date_panne} {x.heure_panne}</td><td>{x.unite}</td><td>{x.machine}</td><td>{x.area||"—"}</td><td className="eng-cell-long">{x.probleme}</td><td>{x.service||"—"}</td><td>{x.technicien||"—"}</td><td>{x.downtime||0} min</td><td><StatusPill value={x.statut}/></td><td><button className="eng-icon-btn" onClick={()=>openBreakdown(x)} title="Modifier"><Pencil size={14}/></button></td></tr>)}</tbody></table>{!filteredBreakdowns.length&&<Empty text="Aucune panne ne correspond aux filtres."/ >}</div>
+          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["WO","Date","Unité","Machine","Area","Problème","Service","Technicien","Pièces consommées","Downtime","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredBreakdowns.map(x=><tr key={x.id}><td><strong>{x.wo}</strong></td><td>{x.date_panne} {x.heure_panne}</td><td>{x.unite}</td><td>{x.machine}</td><td>{x.area||"—"}</td><td className="eng-cell-long">{x.probleme}</td><td>{x.service||"—"}</td><td>{x.technicien||"—"}</td><td>{x.downtime||0} min</td><td><StatusPill value={x.statut}/></td><td><button className="eng-icon-btn" onClick={()=>openBreakdown(x)} title="Modifier"><Pencil size={14}/></button></td></tr>)}</tbody></table>{!filteredBreakdowns.length&&<Empty text="Aucune panne ne correspond aux filtres."/ >}</div>
         </section>}
 
         {tab==="pm"&&<><section className="eng-panel"><PanelTitle title={editingPmId?"Modifier le planning PM":"Planifier une maintenance préventive"} meta="Machine · fréquence · tolérance · responsable · service · SOP"/>
@@ -691,7 +691,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <Field label="Fréquence"><select value={pmForm.frequence} onChange={e=>setPmForm({...pmForm,frequence:e.target.value})}>{["Quotidienne","Hebdomadaire","Mensuelle","Trimestrielle","Semestrielle","Annuelle","Selon campagne"].map(x=><option key={x}>{x}</option>)}</select></Field>
             <Field label="Tolérance (jours)"><input type="number" min="0" value={pmForm.tolerance_jours} onChange={e=>setPmForm({...pmForm,tolerance_jours:e.target.value})}/></Field>
             <Field label="Responsable"><input value={pmForm.responsable} onChange={e=>setPmForm({...pmForm,responsable:e.target.value})} placeholder={user.email}/></Field>
-            <Field label="Service intervenant"><select value={pmForm.service_intervenant} onChange={e=>setPmForm({...pmForm,service_intervenant:e.target.value})}><option value="">Sélectionner...</option>{services.map(x=><option key={x.id} value={x.name}>{x.name}</option>)}</select></Field>
+            <Field label="Service intervenant"><select value={pmForm.service_intervenant} onChange={e=>setPmForm({...pmForm,service_intervenant:e.target.value})}><option value="">Sélectionner...</option>{services.map(x=><option key={x.id} value={x.name}>{x.name}</option>)}</select></Field>\n            <Field label="Statut"><select value={pmForm.statut} onChange={e=>setPmForm({...pmForm,statut:e.target.value})}><option value="Planifiée">Planifiée</option><option value="Reportée">Reportée</option><option value="Annulée">Annulée</option></select></Field>
             <Field label="SOP associée"><select value={pmForm.id_sop} onChange={e=>setPmForm({...pmForm,id_sop:e.target.value})}><option value="">Aucune</option>{sops.map(x=><option key={x.id} value={x.id}>{x.code} · {x.titre}</option>)}</select></Field>
             <Field label="Commentaire" wide><textarea rows={2} value={pmForm.commentaire} onChange={e=>setPmForm({...pmForm,commentaire:e.target.value})}/></Field>
             <Field label="Motif de report" wide><textarea rows={2} value={pmForm.motif_report} onChange={e=>setPmForm({...pmForm,motif_report:e.target.value})}/></Field>
