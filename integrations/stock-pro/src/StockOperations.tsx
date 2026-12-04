@@ -32,10 +32,10 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
   const canCreateRecord=access?(access.isAdmin||(page==="transfers"?access.canTransfer:page==="inventory"?access.canInventory:["categories","locations"].includes(page)&&access.canCreate)):fallbackWriteRole||(role==="warehouse"&&["transfers","inventory","locations"].includes(page));
   const canEditRecord=access?(access.isAdmin&&["categories","locations"].includes(page)||["categories","locations"].includes(page)&&access.canEdit):fallbackWriteRole||(role==="warehouse"&&page==="locations");
   const canDeleteRecord=access?access.isAdmin||access.canDelete:fallbackWriteRole;
-  const canWrite=editingId?canEditRecord:canCreateRecord;
   const canRowActions=canEditRecord||canDeleteRecord;
   const [rows,setRows]=useState<any[]>([]); const [busy,setBusy]=useState(false); const [loading,setLoading]=useState(true);
   const [form,setForm]=useState<Record<string,string>>({}); const [editingId,setEditingId]=useState<string|null>(null); const [formOpen,setFormOpen]=useState(false); const [lines,setLines]=useState<Line[]>([{product_id:"",quantity:"",unit_price:""}]);
+  const canWrite=editingId?canEditRecord:canCreateRecord;
   const localDateString=(date:Date)=>{const pad=(n:number)=>String(n).padStart(2,"0");return date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate());};
   const [start,setStart]=useState(()=>{const now=new Date();return localDateString(new Date(now.getFullYear(),now.getMonth(),1));});
   const [end,setEnd]=useState(()=>localDateString(new Date()));
