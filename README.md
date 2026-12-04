@@ -72,3 +72,13 @@ The migration is governed by `docs/CONTROLLED-MIGRATION-RUNBOOK.md` and the stru
 7. Obtain explicit owner approval before production cutover.
 
 See `docs/` and `integrations/` for implementation notes.
+
+
+## Cloudflare Pages deployment
+
+The production application is hosted on Cloudflare Pages from the `main` branch of this repository.
+
+- Build command: `npm run build`
+- Output directory: `dist`
+- Required build environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
+- Production URL: https://sophal-gmao.pages.dev
