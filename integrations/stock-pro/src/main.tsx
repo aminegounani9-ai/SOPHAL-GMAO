@@ -15,18 +15,13 @@ if (root) {
   );
 }
 
-// Temporarily disable the PWA service worker while diagnosing mobile startup.
-// Clear only this app's shell cache; application data in Supabase is untouched.
+// Register the unified SOPHAL GMAO service worker at the application root.
+// API and Supabase responses are deliberately excluded from the offline cache.
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  window.addEventListener("load", async () => {
-    try {
-      const registrations = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(registrations.map((registration) => registration.unregister()));
-      const keys = await caches.keys();
-      await Promise.all(keys.filter((key) => key.startsWith("stock-project-management-shell-")).map((key) => caches.delete(key)));
-    } catch (error) {
-      console.warn("Mobile startup cache cleanup failed:", error);
-    }
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js", { scope: "/" })
+      .then((registration) => registration.update())
+      .catch((error) => console.warn("SOPHAL GMAO service worker registration failed:", error));
   });
 }
 
