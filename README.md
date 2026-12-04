@@ -29,9 +29,16 @@ npm run build
 npx wrangler deploy
 ```
 
-## Health endpoint
+## API foundation
 
-After deployment, open `https://<your-worker-subdomain>.workers.dev/api/health`.
+- `GET /api/health`: Worker liveness check.
+- `GET /api/v1/system/status`: read-only integration status; both source systems remain disabled until separately configured and approved.
+- Unknown `/api/*` routes return JSON 404; non-GET methods return JSON 405.
+- API responses are non-cacheable. No permissive CORS policy is enabled.
+
+After deployment, open `https://<your-worker-subdomain>.workers.dev/api/health` and `https://<your-worker-subdomain>.workers.dev/api/v1/system/status`. A healthy Worker does not mean the business modules or databases are integrated.
+
+See [API foundation contract](docs/api-foundation.md).
 
 ## Data and security boundaries
 
