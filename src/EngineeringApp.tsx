@@ -16,7 +16,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const stamp = () => new Date().toISOString().replace("T", " ").slice(0, 19);
 const uid = () => globalThis.crypto?.randomUUID?.() ?? `gmao-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard" }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab }) {
+export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard", sharedUser }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab; sharedUser?: any }) {
   const COMPANY_ID = companyId;
   const db = supabase;
   const [user, setUser] = useState<any>(null);
@@ -51,10 +51,11 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
 
   useEffect(() => {
     if (!db) { setAuthReady(true); return; }
+    if (embedded && sharedUser) { setUser(sharedUser); setAuthReady(true); return; }
     db.auth.getSession().then(({ data }) => { setUser(data.session?.user ?? null); setAuthReady(true); });
     const { data } = db.auth.onAuthStateChange((event, session) => { if (event === "PASSWORD_RECOVERY") setRecoveryMode(true); setUser(session?.user ?? null); });
     return () => data.subscription.unsubscribe();
-  }, [db]);
+  }, [db, embedded, sharedUser?.id]);
 
   const load = useCallback(async () => {
     if (!db || !user) return;
