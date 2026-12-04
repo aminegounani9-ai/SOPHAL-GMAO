@@ -14,7 +14,10 @@
     "@vitejs/plugin-react": "^5.0.0",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "@supabase/supabase-js": "2.57.4",
+    "@zxing/browser": "^0.1.5",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "typescript": "^5.7.0",
