@@ -9,7 +9,7 @@ import { BrowserMultiFormatReader } from "@zxing/browser";
 import "./MobileWarehouseAssistant.css";
 
 type Props = {
-  companyId:string; products:any[]; categories:any[]; warehouses:any[]; suppliers:any[];
+  companyId:string; products:any[]; categories:any[]; warehouses:any[];
   myScopes?:any[]; role:string; access:any; lang:"fr"|"en"|"ar"; searchTerm?:string;
   initialEquipmentId?:string|null; initialProductId?:string|null; onClearScanContext?:()=>void; onSaved:()=>Promise<void>;
 };
