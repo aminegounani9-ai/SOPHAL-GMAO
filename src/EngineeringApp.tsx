@@ -4,7 +4,6 @@ import { Activity, AlertTriangle, ArrowLeft, Boxes, CalendarDays, CheckCircle2, 
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import "./engineering.css";
 
-const COMPANY_ID = "496c6d2b-df22-4859-af96-48196b0a39c3";
 type Tab = "dashboard" | "equipment" | "people" | "breakdowns" | "pm" | "operating" | "parts" | "requests" | "sop";
 type Row = Record<string, any>;
 const tabs: { id: Tab; label: string }[] = [
@@ -17,7 +16,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 const stamp = () => new Date().toISOString().replace("T", " ").slice(0, 19);
 const uid = () => globalThis.crypto?.randomUUID?.() ?? `gmao-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-export default function EngineeringApp({ theme = "dark", onBack, embedded = false, initialTab = "dashboard" }: { theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab }) {
+export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard" }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab }) {
+  const COMPANY_ID = companyId;
   const db = supabase;
   const [user, setUser] = useState<any>(null);
   const [authReady, setAuthReady] = useState(false);
