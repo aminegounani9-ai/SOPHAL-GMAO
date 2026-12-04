@@ -15,7 +15,7 @@ Deliver one responsive SOPHAL GMAO workspace that preserves the existing Enginee
   - Existing screens/components cover organisation, equipment references, spare parts, warehouse/mobile warehouse, stock dashboard, purchasing, sales, transfers, inventory, returns, expenses, payments, reports, projects, user/owner controls, import/export and scanning.
   - Supabase RLS and company scoping are part of the business logic and must be preserved.
 
-The original repositories are references and remain unchanged by this roadmap branch.
+The original repositories remain unchanged by work in this unified repository.
 
 ## System ownership
 
@@ -37,13 +37,14 @@ The original repositories are references and remain unchanged by this roadmap br
 
 ## Implementation phases
 
-### Phase 1 — Foundation (in progress)
+### Phase 1 — Foundation (completed)
 - Cloudflare Worker + Static Assets shell.
 - Responsive unified navigation and health endpoint.
-- CI typecheck/build.
-- Architecture, module inventory and release gates.
+- Read-only versioned API status endpoint.
+- CI typecheck/build workflow on `main`.
+- Architecture, module inventory, compatibility assessment and release gates.
 
-### Phase 2 — Preserve and mount source applications
+### Phase 2 — Preserve and mount source applications (next)
 - Import source UI and assets into isolated workspaces/packages without changing source behavior.
 - Establish shared design tokens, route boundaries and error boundaries.
 - Keep each source app's auth/session and API adapter isolated.
@@ -55,13 +56,13 @@ The original repositories are references and remain unchanged by this roadmap br
 - Port read-only routes first; then write routes behind explicit feature flags.
 - Resolve the existing Engineering anonymous-access/RLS/grant findings in a controlled, reviewed remediation project.
 - Add negative authorization tests for anonymous, technician, supervisor and admin roles.
-- Do not connect the unified browser UI to Engineering production until all P0 findings are closed and independently verified.
+- Do not connect the unified browser UI to Engineering Production until all P0 findings are closed and independently verified.
 
 ### Phase 4 — Stock Pro integration
 - Preserve company_id isolation and existing RLS policies.
 - Use environment-scoped public Supabase URL/publishable key only.
 - Add integration tests for cross-company access denial, role permissions, negative stock prevention and transaction atomicity.
-- Do not migrate, recreate or truncate the Stock Pro production schema.
+- Do not migrate, recreate or truncate the Stock Pro Production schema.
 
 ### Phase 5 — Cross-system workflows
 - Equipment-to-stock reference sync using immutable UUID mapping plus company/site/unit.
@@ -73,11 +74,11 @@ The original repositories are references and remain unchanged by this roadmap br
 - Full module parity, accessibility and responsive checks (desktop/tablet/mobile).
 - Automated unit, integration, RLS/authorization, API contract and end-to-end tests.
 - Backup/restore drill, observability, rate limits, CORS allowlist, secret scanning and dependency audit.
-- Preview sign-off, rollback plan, production deployment approval and post-deploy smoke tests.
+- Preview sign-off, rollback plan, Production deployment approval and post-deploy smoke tests.
 
 ## Non-negotiable safety controls
 
-- No production SQL migrations, grants, RLS edits, RPC changes, data imports or deployments without explicit approval.
+- No Production SQL migrations, grants, RLS edits, RPC changes, data imports or deployments without explicit approval.
 - No service_role or secret keys in browser bundles, Git history, CI logs or this public repository.
 - No password hashes copied between systems.
 - No fake operational data presented as real records.
@@ -87,8 +88,9 @@ The original repositories are references and remain unchanged by this roadmap br
 
 ## Current verified status
 
-- Preview foundation CI run `47349350488`: npm install, typecheck and production build completed successfully.
-- PR #2 remains Draft and unmerged.
-- PR #1 remains Draft and unmerged.
-- Cloudflare account connection/deployment has not yet been confirmed.
-- The current preview shell is not yet the production business application.
+- PR #1, #2 and #3 were merged into `main`.
+- PR #4's API foundation changes were transferred directly to `main`; the old PR was closed as superseded to avoid conflicting branch work.
+- The latest GitHub Actions run for the current main commit completed `npm install`, `npm run typecheck` and `npm run build` successfully.
+- The workflow now triggers on pushes to `main`.
+- Cloudflare account connection/deployment has not been confirmed.
+- The real Engineering and Stock Pro business modules have not yet been imported or connected.
