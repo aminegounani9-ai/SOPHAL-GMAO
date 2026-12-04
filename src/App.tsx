@@ -118,12 +118,6 @@ export default function App() {
           <div className="notice"><div className="notice-icon"><ShieldCheck size={19}/></div><div><strong>Migration contrôlée — validation encore requise</strong><p>Les bases sources restent intactes. Les données ont été copiées vers SOPHAL-GMAO ; les comptes Auth, fichiers Storage et tests de permissions doivent encore être finalisés avant le basculement.</p></div></div>
         </>}
 
-        {area === "engineering" && <>
-          <div className="notice"><div className="notice-icon"><LockKeyhole size={19}/></div><div><strong>Interface source préservée — activation métier en attente</strong><p>Le frontend Engineering est importé. Son backend Express + SQL.js doit être adapté à un stockage durable et les contrôles d'accès doivent être corrigés et testés avant toute connexion Production.</p></div></div>
-          <div className="section-heading"><div><h2>Modules Maintenance Engineering</h2><p>Fonctionnalités conservées dans le périmètre d'intégration</p></div><span className="count">6 MODULES</span></div>
-          <div className="module-grid">{engineeringModules.map(item => <ModuleCard key={item.name} item={item} status="Importé · API à finaliser" />)}</div>
-        </>}
-
         {area === "security" && <div className="security-panel">
           <div className="panel-icon"><ShieldCheck /></div><div><h2>Architecture et sécurité</h2><p>La plateforme conserve deux systèmes de données indépendants derrière une interface unifiée.</p>
             <ul><li>Engineering et Stock Pro : base Supabase centrale commune, isolation par société avec RLS.</li><li>Équipements partagés par UUID source ; catalogue de pièces Stock Pro conservé comme référence centrale.</li><li>Cloudflare Worker : couche API, sans accès Production activé pour le moment.</li><li>Synchronisation : idempotence, journal d'audit et contrôle des périmètres requis.</li><li>Les projets sources sont préservés ; aucune synchronisation bidirectionnelle permanente n’est activée.</li></ul>
