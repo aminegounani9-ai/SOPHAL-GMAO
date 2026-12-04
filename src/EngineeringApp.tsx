@@ -120,7 +120,6 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const mttr = breakdowns.length ? totalDowntime / breakdowns.length : 0;
   const mtbf = breakdowns.length ? runHours / breakdowns.length : 0;
   const availability = runHours + stopHours > 0 ? runHours / (runHours + stopHours) * 100 : 0;
-  const filteredMachines = machines.filter(m => [m.tag,m.designation,m.unite,m.site].some(v => String(v ?? "").toLowerCase().includes(search.toLowerCase())));
   const filteredBreakdowns = breakdowns.filter(x => [x.wo,x.machine,x.probleme,x.unite,x.statut].some(v => String(v ?? "").toLowerCase().includes(search.toLowerCase())));
   const filteredPM = planned.filter(x => [x.machine_tag,x.machine_designation,x.unite,x.frequence,x.statut].some(v => String(v ?? "").toLowerCase().includes(search.toLowerCase())));
   const unitBreakdownSummary = useMemo(() => {
