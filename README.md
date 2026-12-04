@@ -43,7 +43,9 @@ The current `main` commit passed GitHub Actions `npm install`, `npm run typechec
 - Deploy: `npx wrangler deploy`
 - Node.js: 22
 
-Cloudflare account connection and deployment have not yet been performed.
+Cloudflare Workers Builds is connected to this repository's `main` branch with automatic production builds enabled. The first production deployment of the unified app completed successfully on 2026-12-04. URL: https://sophal-gmao.aminegounani9.workers.dev
+
+The deployed shell and Stock Pro source assets are available. Stock Pro still requires approved Supabase environment configuration; Engineering backend and cross-system writes remain disabled pending security remediation.
 
 ## Next integration gates
 
