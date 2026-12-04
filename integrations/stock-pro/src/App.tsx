@@ -1078,7 +1078,7 @@ export default function App() {
         <ModuleErrorBoundary resetKey={page} lang={lang}>
         {page.startsWith("eng")&&<EngineeringApp companyId={company.id} sharedUser={session.user} brandPrimary={company.brand_primary_color} brandAccent={company.brand_accent_color} embedded initialTab={({engDashboard:"dashboard",engSettings:"settings",engPeople:"people",engBreakdowns:"breakdowns",engBreakdownList:"breakdownList",engStats:"stats",engPm:"pm",engOperating:"operating",engParts:"parts",engRequests:"requests",engSop:"sop"} as Record<string,any>)[page]} theme="light"/>}
         {page==="ownerCenter"&&session.user.id==="710901a9-7967-45ab-8e5a-038da8081ce2"&&<OwnerControlCenter userId={session.user.id} lang={lang}/>}
-        {page==="dashboard"&&<SophalDashboard companyId={company.id} currency={company.currency_code||"DZD"} lang={lang} onNavigate={setPage}/> }
+        {page==="dashboard"&&<SophalDashboard companyId={company.id} currency={company.currency_code||"DZD"} lang={lang} onNavigate={setPage} visibleModuleIds={visibleNav.map(item=>item.id)}/> }
         {page==="warehouseMap"&&<WarehouseMap companyId={company.id} warehouses={warehouses} lang={lang} access={accessFor("locations")}/>}
          {page==="controlCenter"&&<ControlCenter companyId={company.id} lang={lang} onNavigate={setPage}/>}
          {page==="projects"&&<ProjectManagement companyId={company.id} companyName={company.name} currentUserId={session.user.id} currentRole={currentRole} members={members} myScopes={myScopeAssignments} sites={orgSites} services={orgServices} units={orgUnits} equipment={orgEquipment} access={accessFor("projects")} lang={lang} currency={company.currency_code||"DZD"}/> }
