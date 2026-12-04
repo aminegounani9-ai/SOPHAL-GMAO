@@ -1,6 +1,6 @@
 # SOPHAL GMAO Controlled Migration Runbook
 
-**Status:** Preparation only — no operational rows have been migrated.
+**Status:** Partial integration dataset present in the target; full source reconciliation and production cutover are not accepted.
 **Target:** `hjuidamnavreywfguhww` (SOPHAL-GMAO, PostgreSQL 17)
 **Sources:** Engineering `ceetfduiikmnbahpmxbp`; Gestion Stock Pro `kguywkmfiddztkpotmbo`.
 
@@ -45,10 +45,33 @@ The connected administration tools can inspect and alter SQL schema, but do not 
 - Backup and rollback plan verified. Production cutover requires explicit owner approval.
 
 ## Current verification snapshot (2026-12-04)
-- Target project reported ACTIVE_HEALTHY on PostgreSQL 17; Security and Health advisor results were empty at last check.
-- Engineering source advisor findings included RLS-enabled tables without policies in non-public schemas, SECURITY DEFINER views, mutable function search paths, publicly executable SECURITY DEFINER functions and anonymous-role policies. These are source findings and are not authorization to alter the source project. Review and remediate equivalent behavior in the target design.
-- Stock Pro source requires a fresh advisor and policy review during schema extraction.
-- Earlier table counts are estimates only; capture exact counts during export.
 
-## Current blocker
-No row-level data export, Auth identity export, or Storage binary manifest has been supplied, and the connected tools do not expose bulk dump/restore. Consequently, target operational tables and data remain unpopulated. Do not represent this preparation as a completed migration.
+Target project: `hjuidamnavreywfguhww`, PostgreSQL 17, ACTIVE_HEALTHY.
+
+Verified target counts:
+- `org_equipment`: 446 canonical equipment records.
+- `pannes`: 999 breakdown / WO records.
+- `pm_programmees`: 1,356 planned PM records.
+- `pm_realisees`: 1,331 completed PM records.
+- `operating_time`: 2,598 operating-time records.
+- `spare_part_details`: 41 spare-part detail records.
+- `stock_movements`: 15 stock movements.
+- `suppliers`: 0 supplier records at this snapshot.
+
+Canonical equipment linking applied on the target:
+- Added nullable `equipment_id` references, composite company-scoped foreign keys and indexes to `pannes`, `pm_programmees`, `pm_realisees`, `operating_time`, `machine_pieces` and `panne_pieces`.
+- Exact tag matching linked 999/999 breakdowns, 1,353/1,356 planned PM, 1,328/1,331 completed PM, 2,598/2,598 operating-time rows, and all 6 machine/panne part rows.
+- The 6 unmatched PM history rows remain intact with `equipment_id IS NULL`; no approximate matching was used.
+- `complete_engineering_pm` now carries the planned PM's `equipment_id` into the completed PM record.
+- `spare_part_details.preferred_supplier_id` already has a valid FK to `suppliers`; no duplicate supplier relationship was added.
+
+The commercial/finance modules Achats, Ventes, Dépenses, Paiements and Clients were removed from the active UI and their seven dedicated tables/functions were dropped after confirming those module tables had zero rows. Existing stock movements, equipment, products, spare parts, warehouses, suppliers table, requests and returns were preserved.
+
+Latest target advisor snapshot:
+- Security: one informational RLS-enabled table without policies (`engineering_equipment_sync_nonces`), nine SECURITY DEFINER RPCs available to authenticated users (authorization must be reviewed function by function), and leaked-password protection disabled.
+- Performance: 12 unindexed foreign keys, eight duplicate-index pairs and six multiple-permissive-policy findings. The 167 unused-index notices are not treated as deletion instructions; index removal requires workload review.
+- The target is not certified as fully reconciled with both source databases. These counts describe the current target only, not source-to-target parity.
+
+## Current blocker and release gates
+The connected administration tools can inspect and modify SQL, but they do not provide a secure bulk database dump/restore, Auth identity export, or Storage binary transfer. A controlled source snapshot and reconciliation report are still required. Do not represent the current target as a completed full migration or production cutover.
+
