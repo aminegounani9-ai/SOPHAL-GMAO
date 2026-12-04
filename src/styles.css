@@ -157,3 +157,21 @@ footer{border-color:#26374b}
 .stock-workspace.theme-dark .stock-return{background:#0e1b2b}
 .theme-light button:focus-visible{outline-color:#a87528}
 @media(max-width:700px){.theme-switch{padding:7px 9px}.theme-switch span{display:none}.topbar-right{gap:8px}.theme-light .sidebar{box-shadow:18px 0 45px rgba(24,42,66,.14)}}
+
+
+/* SOPHAL GMAO — branded first-paint loader */
+.boot-screen{position:relative;isolation:isolate;overflow:hidden;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px;background:radial-gradient(ellipse at 50% 43%,#1c4840 0%,#102f34 34%,#0b1d27 72%,#08151e 100%);color:#edf5ef;text-align:center}
+.boot-brand{width:76px;height:76px;display:grid;place-items:center;margin-bottom:22px;border:1px solid #7c9e7a66;border-radius:23px;background:linear-gradient(145deg,#d3e99f,#70bd98);box-shadow:0 18px 60px #6fbc9538}
+.boot-brand img{width:54px;height:54px;object-fit:contain}
+.boot-kicker{font-size:9px;font-weight:800;letter-spacing:2.2px;color:#b8d0bd}
+.boot-screen h1{margin:12px 0 8px;font:800 clamp(27px,5vw,39px) Manrope,sans-serif;letter-spacing:1.2px}
+.boot-screen h1 em{font-style:normal;color:#c8df92}
+.boot-screen p{margin:0 0 26px;color:#afc4ba;font-size:12px;line-height:1.6}
+.boot-progress{width:min(220px,65vw);height:3px;overflow:hidden;border-radius:99px;background:#29474a}
+.boot-progress i{display:block;width:42%;height:100%;border-radius:99px;background:linear-gradient(90deg,#77c49b,#d0e99d);animation:boot-progress 1.35s ease-in-out infinite}
+.boot-screen>small{margin-top:13px;color:#91aaa0;font-size:10px;letter-spacing:.4px}
+.boot-orbit{position:absolute;z-index:-1;width:min(70vw,560px);aspect-ratio:1;border:1px solid #b5d7a011;border-radius:50%;pointer-events:none;animation:boot-orbit 24s linear infinite}
+.boot-orbit-two{width:min(90vw,740px);border-color:#9bcbb00d;animation-direction:reverse;animation-duration:36s}
+@keyframes boot-progress{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@keyframes boot-orbit{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.boot-screen *{animation:none!important}}
