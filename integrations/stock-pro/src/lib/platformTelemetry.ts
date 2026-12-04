@@ -25,14 +25,4 @@ export async function reportPlatformError(payload: ErrorPayload) {
     // Monitoring must never interrupt stock operations.
   }
 }
-
-export async function reportFailedLogin() {
-  if (!supabase) return;
-  try {
-    await supabase.functions.invoke("platform-telemetry", {
-      body: { type: "login_failed" }
-    });
-  } catch {
-    // Failed-login telemetry is best effort and never blocks authentication UI.
-  }
-}
+\n
