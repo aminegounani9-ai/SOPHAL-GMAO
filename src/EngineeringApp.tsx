@@ -47,6 +47,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [timeForm, setTimeForm] = useState({ machine: "", date_jour: today(), heures_planifiees: "24", heures_marche: "0", heures_arret: "0" });
   const [completeForm, setCompleteForm] = useState({ pmId: "", technicien: "", date_debut: today(), date_fin: today(), downtime: "0" });
   const [linkForm, setLinkForm] = useState({ panne_id: "", request_id: "" });
+  const [requestForm, setRequestForm] = useState({ panne_id: "", product_id: "", quantity: "1", priority: "normal", required_date: today(), justification: "" });
 
   useEffect(() => {
     if (!db) { setAuthReady(true); return; }
@@ -186,6 +187,52 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     setBusy(false);
   }
 
+  async function createRequestFromWO(e: FormEvent) {
+    e.preventDefault();
+    if (!db || !user || !requestForm.panne_id || !requestForm.product_id || Number(requestForm.quantity) <= 0) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const panne = breakdowns.find(x => String(x.id) === requestForm.panne_id);
+      const product = parts.find(x => x.id === requestForm.product_id);
+      if (!panne || !product) throw new Error("Sélectionnez un WO et une pièce valides.");
+      const { data: equipment, error: equipmentError } = await db.from("org_equipment")
+        .select("id,site_id,unit_id,service_id,department_id,equipment_tag,engineering_department")
+        .eq("company_id", COMPANY_ID)
+        .eq("engineering_legacy_id", Number(machines.find(m => m.tag === panne.machine)?.id))
+        .maybeSingle();
+      if (equipmentError) throw equipmentError;
+      if (!equipment?.id || !equipment.unit_id) throw new Error("Cet équipement n'est pas encore rattaché à une unité dans le référentiel commun. Le rattachement doit être corrigé avant de créer une demande magasin.");
+      const requestNumber = "ENG-" + new Date().toISOString().slice(0,10).replaceAll("-","") + "-" + Math.random().toString(36).slice(2,7).toUpperCase();
+      const { data: requestId, error: requestError } = await db.rpc("create_spare_part_issue_request", {
+        p_company_id: COMPANY_ID,
+        p_request_number: requestNumber,
+        p_lines: [{ product_id: product.id, quantity: Number(requestForm.quantity), notes: requestForm.justification.trim() || null }],
+        p_requested_for: user.user_metadata?.full_name || user.email || "Utilisateur",
+        p_department: equipment.engineering_department || panne.unite || null,
+        p_work_order_reference: panne.wo,
+        p_equipment_tag: equipment.equipment_tag || panne.machine,
+        p_priority: requestForm.priority,
+        p_required_date: requestForm.required_date || null,
+        p_justification: requestForm.justification.trim() || ("Demande de pièce pour le WO " + panne.wo),
+        p_site_id: equipment.site_id,
+        p_unit_id: equipment.unit_id,
+        p_service_id: equipment.service_id,
+        p_department_id: equipment.department_id,
+        p_equipment_id: equipment.id,
+        p_requested_for_user_id: user.id
+      });
+      if (requestError) throw requestError;
+      const { error: linkError } = await db.from("engineering_stock_work_order_links").insert({
+        company_id: COMPANY_ID, panne_id: panne.id, spare_part_request_id: requestId, created_by: user.id
+      });
+      if (linkError) throw new Error("Demande " + requestNumber + " créée dans le magasin, mais le lien WO n'a pas été enregistré : " + linkError.message);
+      setNotice("Demande " + requestNumber + " créée depuis le WO et transmise au module Magasin.");
+      setRequestForm({ panne_id: "", product_id: "", quantity: "1", priority: "normal", required_date: today(), justification: "" });
+      await load();
+    } catch (e: any) { setError(e?.message || "Impossible de créer la demande magasin."); }
+    finally { setBusy(false); }
+  }
+
   async function linkRequest(e: FormEvent) {
     e.preventDefault(); if (!db || !linkForm.panne_id || !linkForm.request_id) return;
     setBusy(true); setError(""); setNotice("");
@@ -240,7 +287,15 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         {tab==="pm"&&<><section className="eng-panel"><h2>Planifier une maintenance préventive</h2><form className="eng-form" onSubmit={createPM}><label>Équipement<select required value={pmForm.machine_tag} onChange={e=>setPmForm(v=>({...v,machine_tag:e.target.value}))}><option value="">Choisir un équipement</option>{machines.map(m=><option key={m.id} value={m.tag}>{m.tag} — {m.designation}</option>)}</select></label><label>Fréquence<select value={pmForm.frequence} onChange={e=>setPmForm(v=>({...v,frequence:e.target.value}))}>{["Quotidienne","Hebdomadaire","Mensuelle","Trimestrielle","Semestrielle","Annuelle"].map(x=><option key={x}>{x}</option>)}</select></label><label>Date prévue<input type="date" value={pmForm.date_prevue} onChange={e=>setPmForm(v=>({...v,date_prevue:e.target.value}))}/></label><label>Tolérance (jours)<input type="number" min="0" value={pmForm.tolerance_jours} onChange={e=>setPmForm(v=>({...v,tolerance_jours:e.target.value}))}/></label><button className="eng-primary" disabled={busy}><Plus size={15}/> Planifier PM</button></form></section><section className="eng-panel"><h2>Enregistrer une exécution PM</h2><form className="eng-form" onSubmit={completePM}><label>PM à exécuter<select required value={completeForm.pmId} onChange={e=>setCompleteForm(v=>({...v,pmId:e.target.value}))}><option value="">Sélectionner une PM planifiée</option>{planned.filter(x=>!["Réalisée","Annulée"].includes(x.statut)).map(x=><option key={x.id} value={x.id}>{x.machine_tag} · {x.frequence} · {x.date_prevue}</option>)}</select></label><label>Technicien<input value={completeForm.technicien} onChange={e=>setCompleteForm(v=>({...v,technicien:e.target.value}))} placeholder={user.email}/></label><label>Date début<input type="date" value={completeForm.date_debut} onChange={e=>setCompleteForm(v=>({...v,date_debut:e.target.value}))}/></label><label>Date fin<input type="date" value={completeForm.date_fin} onChange={e=>setCompleteForm(v=>({...v,date_fin:e.target.value}))}/></label><label>Downtime (min)<input type="number" min="0" value={completeForm.downtime} onChange={e=>setCompleteForm(v=>({...v,downtime:e.target.value}))}/></label><button className="eng-primary" disabled={busy}><CheckCircle2 size={15}/> Valider l'exécution</button></form></section><section className="eng-panel"><h2>Planning PM <span>{filteredPM.length} lignes</span></h2><DataTable headers={["Tag","Équipement","Unité","Fréquence","Date prévue","Tolérance","Statut"]} rows={filteredPM.slice(0,300).map(x=>[x.machine_tag,x.machine_designation,x.unite,x.frequence,x.date_prevue,x.tolerance_jours,x.statut])}/></section></>}
         {tab==="operating"&&<><section className="eng-panel"><h2>Saisie Operating Time</h2><form className="eng-form" onSubmit={createOperatingTime}><label>Équipement<select required value={timeForm.machine} onChange={e=>setTimeForm(v=>({...v,machine:e.target.value}))}><option value="">Choisir un équipement</option>{machines.map(m=><option key={m.id} value={m.tag}>{m.tag} — {m.designation}</option>)}</select></label><label>Date<input type="date" value={timeForm.date_jour} onChange={e=>setTimeForm(v=>({...v,date_jour:e.target.value}))}/></label><label>Heures planifiées<input type="number" min="0" max="24" step="0.25" value={timeForm.heures_planifiees} onChange={e=>setTimeForm(v=>({...v,heures_planifiees:e.target.value}))}/></label><label>Heures de marche<input type="number" min="0" max="24" step="0.25" value={timeForm.heures_marche} onChange={e=>setTimeForm(v=>({...v,heures_marche:e.target.value}))}/></label><label>Heures d'arrêt<input type="number" min="0" max="24" step="0.25" value={timeForm.heures_arret} onChange={e=>setTimeForm(v=>({...v,heures_arret:e.target.value}))}/></label><button className="eng-primary" disabled={busy}><Plus size={15}/> Enregistrer</button></form></section><section className="eng-panel"><h2>Historique Operating Time <span>{operating.length} lignes</span></h2><DataTable headers={["Date","Machine","Planifiées","Marche","Arrêt","Saisi par"]} rows={operating.slice(0,300).map(x=>[x.date_jour,x.machine,x.heures_planifiees,x.heures_marche,x.heures_arret,x.saisi_par])}/></section></>}
         {tab==="parts"&&<section className="eng-panel"><h2>Catalogue partagé des pièces <span>{parts.length} références</span></h2><p className="eng-help">Le catalogue de référence est celui de Gestion Stock Pro. Les anciennes références Engineering non rapprochées restent dans le registre historique, sans créer de doublon de stock.</p><DataTable headers={["SKU","Désignation","Unité","Prix d'achat","Stock minimum"]} rows={parts.map(x=>[x.sku,x.name,x.unit,x.purchase_price,x.min_stock])}/></section>}
-        {tab==="requests"&&<><section className="eng-panel"><h2>Lier une demande magasin à un WO</h2><form className="eng-form" onSubmit={linkRequest}><label>Ordre de travail<select required value={linkForm.panne_id} onChange={e=>setLinkForm(v=>({...v,panne_id:e.target.value}))}><option value="">Sélectionner un WO</option>{breakdowns.map(x=><option key={x.id} value={x.id}>{x.wo} · {x.machine}</option>)}</select></label><label>Demande de pièce<select required value={linkForm.request_id} onChange={e=>setLinkForm(v=>({...v,request_id:e.target.value}))}><option value="">Sélectionner une demande</option>{requests.map(x=><option key={x.id} value={x.id}>{x.request_number || x.id} · {x.status}</option>)}</select></label><button className="eng-primary" disabled={busy}><Boxes size={15}/> Lier au WO</button></form></section><section className="eng-panel"><h2>Demandes et liens existants</h2><DataTable headers={["N° demande","Statut","Date","WO lié"]} rows={requests.map(x=>[x.request_number || x.id,x.status,x.created_at?.slice(0,10),links.filter(l=>l.spare_part_request_id===x.id).map(l=>breakdowns.find(b=>b.id===l.panne_id)?.wo).filter(Boolean).join(", ")||"—"])}/></section></>}
+        {tab==="requests"&&<><section className="eng-panel"><h2>Créer une demande magasin depuis un WO <span>Demande intégrée au stock central</span></h2><form className="eng-form" onSubmit={createRequestFromWO}>
+          <label>Ordre de travail<select required value={requestForm.panne_id} onChange={e=>setRequestForm(v=>({...v,panne_id:e.target.value}))}><option value="">Sélectionner un WO</option>{breakdowns.filter(x=>!["clôturée","cloturee","closed","terminé","termine"].includes(String(x.statut||"").toLowerCase())).map(x=><option key={x.id} value={x.id}>{x.wo} · {x.machine} · {x.unite}</option>)}</select></label>
+          <label>Pièce de rechange<select required value={requestForm.product_id} onChange={e=>setRequestForm(v=>({...v,product_id:e.target.value}))}><option value="">Sélectionner une pièce du catalogue</option>{parts.map(x=><option key={x.id} value={x.id}>{x.sku} · {x.name}</option>)}</select></label>
+          <label>Quantité demandée<input type="number" min="0.001" step="0.001" required value={requestForm.quantity} onChange={e=>setRequestForm(v=>({...v,quantity:e.target.value}))}/></label>
+          <label>Priorité<select value={requestForm.priority} onChange={e=>setRequestForm(v=>({...v,priority:e.target.value}))}><option value="low">Basse</option><option value="normal">Normale</option><option value="high">Haute</option><option value="urgent">Urgente</option></select></label>
+          <label>Date souhaitée<input type="date" value={requestForm.required_date} onChange={e=>setRequestForm(v=>({...v,required_date:e.target.value}))}/></label>
+          <label className="wide">Justification / besoin technique<input value={requestForm.justification} onChange={e=>setRequestForm(v=>({...v,justification:e.target.value}))} placeholder="Motif de la demande pour ce WO"/></label>
+          <button className="eng-primary" disabled={busy||!requestForm.panne_id||!requestForm.product_id}><Boxes size={15}/> Créer et transmettre au Magasin</button>
+        </form><p className="eng-help">La demande est créée dans le workflow magasin central avec les contrôles d'accès, l'unité et l'équipement associés. La réservation et la sortie restent traitées par les responsables du magasin.</p></section><section className="eng-panel"><h2>Lier une demande magasin existante à un WO</h2><form className="eng-form" onSubmit={linkRequest}><label>Ordre de travail<select required value={linkForm.panne_id} onChange={e=>setLinkForm(v=>({...v,panne_id:e.target.value}))}><option value="">Sélectionner un WO</option>{breakdowns.map(x=><option key={x.id} value={x.id}>{x.wo} · {x.machine}</option>)}</select></label><label>Demande de pièce<select required value={linkForm.request_id} onChange={e=>setLinkForm(v=>({...v,request_id:e.target.value}))}><option value="">Sélectionner une demande</option>{requests.map(x=><option key={x.id} value={x.id}>{x.request_number || x.id} · {x.status}</option>)}</select></label><button className="eng-primary" disabled={busy}><Boxes size={15}/> Lier au WO</button></form></section><section className="eng-panel"><h2>Demandes et liens existants</h2><DataTable headers={["N° demande","Statut","Date","WO lié"]} rows={requests.map(x=>[x.request_number || x.id,x.status,x.created_at?.slice(0,10),links.filter(l=>l.spare_part_request_id===x.id).map(l=>breakdowns.find(b=>b.id===l.panne_id)?.wo).filter(Boolean).join(", ")||"—"])}/></section></>}
         {tab==="sop"&&<section className="eng-panel"><h2>Procédures et documentation <span>{sops.length} documents</span></h2><DataTable headers={["Code","Titre","Version","Machine","Unité","Actif"]} rows={sops.map(x=>[x.code,x.titre,x.version,x.machine,x.unite,x.actif])}/><p className="eng-help">Aucun fichier SOP n'a été transféré dans Storage à ce stade. Les métadonnées seront affichées ici dès leur présence dans la base centrale.</p></section>}
         <footer className="eng-footer"><span>SOPHAL GMAO · Maintenance Engineering</span><span>{busy?"Traitement…":"Connecté · données protégées par RLS"}</span></footer>
       </main>
