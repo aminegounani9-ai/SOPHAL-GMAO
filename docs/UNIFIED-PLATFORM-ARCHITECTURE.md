@@ -1,0 +1,144 @@
+# SOPHAL GMAO — Unified application and data architecture
+
+## Product decision
+
+SOPHAL GMAO is one application, not two applications embedded in one another.
+
+Engineering and Gestion Stock Pro are business modules in a single platform. They must share one navigation shell, one authenticated session, one authorization model, one design system, one API boundary, one audit trail, and one authoritative operational data store.
+
+The imported source applications are migration inputs and compatibility references only. They are not independent runtime products in the target architecture.
+
+## Target architecture
+
+```text
+SOPHAL GMAO Web / PWA
+  ├── Shared shell, navigation, notifications and search
+  ├── Shared sign-in, session and user profile
+  ├── Maintenance Engineering module
+  │     ├── Equipment / assets
+  │     ├── Work orders and breakdowns
+  │     ├── Preventive maintenance
+  │     ├── Operating time and downtime
+  │     ├── Reliability KPIs
+  │     └── Technical documents / SOP
+  ├── Stock & Warehouse module
+  │     ├── Parts and product catalogue
+  │     ├── Warehouses, bins and balances
+  │     ├── Requests and reservations
+  │     ├── Receipts, issues, transfers and returns
+  │     ├── Purchasing, suppliers and inventory
+  │     └── Mobile QR / barcode assistant
+  └── Shared services
+        ├── Organization / sites / units
+        ├── Identity, roles and permissions
+        ├── Equipment and part master references
+        ├── Workflow / notifications
+        ├── Audit log and attachments
+        └── Reporting and analytics
+
+             Single authenticated API boundary
+                         |
+             One canonical SOPHAL GMAO database
+```
+
+## Data ownership in the unified platform
+
+| Shared business object | Authoritative owner in SOPHAL GMAO |
+|---|---|
+| Company, site, department, unit | Shared organization module |
+| Users, roles, assignments and permissions | Shared identity / authorization |
+| Equipment and asset identity | Shared asset registry; maintenance owns technical lifecycle |
+| Spare parts / stock items | Shared item master; warehouse owns stock quantities |
+| Warehouse, location and stock balance | Warehouse module |
+| Work orders, breakdowns and PM plans | Engineering module |
+| Part request from a work order | Shared workflow linking Engineering and Warehouse |
+| Reservation, issue, return and stock movement | Warehouse module, transactionally linked to the request |
+| Actual part consumption and cost on a work order | Engineering consumption ledger referencing the warehouse issue |
+| Audit events and notifications | Shared platform services |
+
+A single physical part or equipment item must have one immutable platform ID. A tag, SKU, barcode or display name is not sufficient as a cross-module identity. Every operational record must be scoped by company and, where applicable, site, unit and warehouse.
+
+## Required end-to-end workflows
+
+### Maintenance requests a spare part
+
+1. Technician or supervisor creates a part request from a Work Order.
+2. The request carries the Work Order ID, equipment ID, company/site/unit, requested item, quantity, priority and requester.
+3. Warehouse sees the request in its queue without re-entering the data.
+4. Warehouse validates availability and reserves the requested quantity.
+5. Warehouse issues the part; the stock movement and issue document are committed together.
+6. The Work Order receives the issued quantity, item reference, issue ID and actual cost.
+7. Work Order closure reconciles requested, reserved, issued, returned and consumed quantities.
+
+### Equipment and stock traceability
+
+- The equipment registry is shared by both modules.
+- A QR scan resolves one platform equipment ID and opens the appropriate equipment view.
+- The equipment view shows maintenance history and the related part usage, subject to user permissions.
+- A part scan resolves one platform item ID and shows stock, reservations and authorized issue/return actions.
+
+### Transaction integrity
+
+- No direct browser writes to stock balances.
+- Every stock quantity change is represented by an immutable stock movement.
+- Reservation and issue operations must be atomic and concurrency-safe.
+- Each cross-module command carries an idempotency key to prevent duplicate requests or issues.
+- Failed events remain visible for retry and reconciliation; they must never silently disappear.
+- Audit events record actor, timestamp, source module, entity IDs, action and outcome.
+
+## Canonical data store strategy
+
+**Recommended target:** a dedicated non-production SOPHAL GMAO Supabase project as the canonical database and API backend, followed by a separately approved production environment.
+
+The existing Engineering and Stock Pro Supabase projects remain untouched during design and migration. They become read-only legacy sources during the controlled migration window, then are retired only after reconciliation and explicit sign-off. Do not operate two writable systems of record after cutover.
+
+This recommendation is not yet implemented. The canonical project, region, migration window and cutover approval remain decisions to confirm. No source data is copied and no database is modified by this architecture document.
+
+## Migration rules
+
+1. Inventory source schemas, constraints, RLS, RPCs, edge functions, files and record counts.
+2. Define canonical entities and explicit source-to-target mappings.
+3. Create a fresh non-production schema and security policies only after schema review.
+4. Import a controlled, validated dataset with source IDs preserved in mapping tables.
+5. Reconcile row counts, quantities, balances, foreign keys and totals before acceptance.
+6. Run both modules against the same non-production backend and test the complete request-to-issue-to-consumption workflow.
+7. Run tenant isolation, role, unit-scope, concurrency, idempotency, backup and restore tests.
+8. Freeze source writes only during an approved cutover window; perform final delta migration and reconciliation.
+9. Enable the unified production environment only after explicit approval and rollback readiness.
+
+Never use dual-write as the permanent synchronization design. During migration, any temporary change capture must be controlled, observable, replayable and reconciled.
+
+## Application experience requirements
+
+- One sign-in and one session; no nested Stock Pro login.
+- One global sidebar with grouped modules and a consistent page header.
+- Shared global search across equipment, work orders, parts and requests, filtered by permissions.
+- Contextual actions: create a part request directly from a Work Order; open the originating Work Order from a stock request.
+- Shared notification centre for pending approvals, reservations, low stock and overdue maintenance.
+- Responsive desktop and mobile layouts; mobile scanner opens the same unified equipment / item records.
+- One language and theme preference across all modules.
+- Module-level permissions are enforced by the API, not only hidden in the UI.
+
+## Release gates and non-negotiable controls
+
+- Keep the Engineering and Stock Pro source repositories unchanged.
+- Keep the two existing Supabase projects unchanged until an approved migration plan exists.
+- No Production migrations, RLS/grant/function/view changes, imports, writes or cutover without explicit approval.
+- Never put service-role or secret keys in the browser, public repository or CI.
+- Do not migrate password hashes. Use a controlled account invitation / password reset flow.
+- No cross-company, cross-site or cross-unit data leakage.
+- No fake operational records presented as real data.
+- Do not declare synchronization complete until automated end-to-end tests prove the full workflow and reconciliation.
+
+## Current implementation gap
+
+The current root app mounts the Stock Pro React application as a separate nested application, with its own authentication flow and styling. Engineering is represented by a placeholder module catalogue and its legacy backend is not active. The current Worker API is read-only. Therefore the deployed build is a unified shell prototype, not yet the unified operational system described here.
+
+## Next implementation sequence
+
+1. Replace the nested-app mounting pattern with shared application routing and shared session context.
+2. Define the canonical schema and API contracts for shared organization, identity, assets, parts, work orders, requests, reservations, issues, consumption and audit.
+3. Build shared authorization and API services before enabling operational writes.
+4. Refactor Stock Pro and Engineering screens into feature modules using shared services.
+5. Implement and test the maintenance-to-warehouse workflow in non-production.
+6. Migrate source data under an approved, reconciled plan.
