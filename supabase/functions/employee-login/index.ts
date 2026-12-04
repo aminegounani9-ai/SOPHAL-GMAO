@@ -34,7 +34,7 @@ Deno.serve(async (req: Request) => {
     const input = body as Record<string, unknown>;
     const username = typeof input.username === "string" ? input.username.trim() : "";
     const password = typeof input.password === "string" ? input.password : "";
-    if (!username || !password || username.length > 160 || password.length > 128 || /[%_\\\\]/.test(username)) {
+    if (!username || !password || username.length > 160 || password.length > 128 || ["%", "_", "\\"].some((c) => username.includes(c))) {
       return json({ error: "Nom utilisateur ou mot de passe invalide." }, 400);
     }
 
