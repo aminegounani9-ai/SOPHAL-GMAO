@@ -6298,7 +6298,7 @@ body,.app-shell{color:var(--ui-text)}
 .eng-embedded .eng-panel{background:#fff;border-color:#e2e8f0;box-shadow:0 3px 14px rgba(21,42,68,.035);border-radius:14px}
 .eng-embedded .eng-panel h2{color:#243851}
 .eng-embedded .eng-form input,.eng-embedded .eng-form select{background:#fbfcfe;border-color:#dfe6ef;color:#26384f}
-.eng-embedded .eng-primary{background:#315f8a;color:#fff}
+.eng-embedded .eng-primary{background:var(--eng-accent);color:#fff}
 .eng-embedded .eng-table-wrap{border-color:#e4eaf1}
 .eng-embedded .eng-table th{background:#f4f7fa;color:#718198}
 .eng-embedded .eng-table th,.eng-embedded .eng-table td{border-color:#e9eef3}
