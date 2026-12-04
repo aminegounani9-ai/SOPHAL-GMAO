@@ -6271,3 +6271,46 @@ body,.app-shell{color:var(--ui-text)}
   .request-tracking-table tbody tr { padding: 6px 8px 8px; }
   .request-action-group { grid-template-columns: 1fr 1fr; }
 }
+
+
+/* SOPHAL GMAO unified navigation and Engineering workspace polish */
+.sidebar{background:linear-gradient(180deg,#14243d 0%,#192e49 55%,#12233a 100%);border-right:1px solid #263a55;box-shadow:8px 0 28px rgba(17,35,58,.09)}
+.sidebar .brand{padding-bottom:22px}
+.sidebar .brand small{color:#9aacc4;letter-spacing:1.25px}
+.sidebar-navigation{gap:15px;padding:5px 9px 14px;overscroll-behavior:contain}
+.nav-group{gap:4px}
+.nav-group-title{display:flex;align-items:center;gap:8px;padding:8px 12px 6px;color:#91a5bf;font-size:8px;font-weight:850;letter-spacing:.13em}
+.sidebar .nav-item{min-height:42px;margin:0 0 2px;padding:0 12px;color:#c2cfe0;border:1px solid transparent;border-radius:10px;gap:11px;font-size:11px}
+.sidebar .nav-item svg{width:17px;height:17px;flex:0 0 17px;color:#9eb4d0}
+.sidebar .nav-item span{font-weight:650;color:inherit}
+.sidebar .nav-item:hover{background:#243b59;color:#fff;border-color:#47617f55}
+.sidebar .nav-item:hover svg{color:#d9e8fb}
+.sidebar .nav-item.active{background:linear-gradient(100deg,#355b83,#2b496c);border-color:#8eb0d433;color:#fff;box-shadow:inset 3px 0 #b5d1f5,0 4px 12px #07182a35}
+.sidebar .nav-item.active svg{color:#fff}
+.sidebar-navigation::-webkit-scrollbar{width:5px}
+.sidebar-navigation::-webkit-scrollbar-thumb{background:#405774;border-radius:8px}
+.page-heading-engineering{display:none!important}
+.engineering-app.eng-embedded{font-family:inherit}
+.eng-embedded .eng-heading{padding:0 0 17px;border-bottom:1px solid #e4eaf1}
+.eng-embedded .eng-heading h1{font-size:24px;letter-spacing:-.5px;color:#1b3048}
+.eng-embedded .eng-heading p{color:#7b899d}
+.eng-embedded .eng-kicker{color:#6f829a}
+.eng-embedded .eng-panel{background:#fff;border-color:#e2e8f0;box-shadow:0 3px 14px rgba(21,42,68,.035);border-radius:14px}
+.eng-embedded .eng-panel h2{color:#243851}
+.eng-embedded .eng-form input,.eng-embedded .eng-form select{background:#fbfcfe;border-color:#dfe6ef;color:#26384f}
+.eng-embedded .eng-primary{background:#315f8a;color:#fff}
+.eng-embedded .eng-table-wrap{border-color:#e4eaf1}
+.eng-embedded .eng-table th{background:#f4f7fa;color:#718198}
+.eng-embedded .eng-table th,.eng-embedded .eng-table td{border-color:#e9eef3}
+.eng-embedded .eng-table td{color:#34465c}
+@media(max-width:760px){
+ .sidebar-navigation{gap:5px;padding:0 2px}
+ .nav-group{display:contents}
+ .nav-group-title{display:none}
+ .sidebar .nav-item{min-width:66px;min-height:48px;flex:0 0 66px;flex-direction:column;justify-content:center;gap:3px;padding:4px 5px;font-size:8px}
+ .sidebar .nav-item span{display:block;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+ .sidebar .nav-item svg{width:17px;height:17px}
+ .sidebar .nav-item.active{box-shadow:inset 0 3px #b5d1f5}
+ .eng-embedded .eng-heading{gap:10px}
+ .eng-embedded .eng-heading h1{font-size:20px}
+}
