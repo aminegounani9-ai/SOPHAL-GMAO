@@ -73,7 +73,6 @@ export default function EquipmentManagement({companyId,lang,equipmentSeed,autoPr
    if(stock.error||warehouseRows.error){setError(stock.error?.message||warehouseRows.error?.message||t.error);return;}
    const whMap=new Map((warehouseRows.data||[]).map((w:any)=>[w.id,w]));
    setParts((links.data||[]).map((x:any)=>{
-   const partLots=(lots.data||[]).filter((l:any)=>l.product_id===x.product_id);
    const balanceRows=(stock.data||[]).filter((b:any)=>b.product_id===x.product_id);
    const locations=[...new Set(balanceRows.filter((b:any)=>b.quantity_on_hand>0).map((b:any)=>{const w=whMap.get(b.warehouse_id);return w?.name||"";}).filter(Boolean))];
    return {...x,product:products.find(p=>p.id===x.product_id),available:x.product_id?(stock.data||[]).filter((b:any)=>b.product_id===x.product_id).reduce((n:number,b:any)=>n+Number(b.quantity_on_hand||0),0):0,stockLocations:locations};
