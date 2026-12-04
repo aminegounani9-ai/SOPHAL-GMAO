@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import {
   Activity, AlertTriangle, ArrowLeft, Boxes, CalendarDays, CheckCircle2, Clock3, Gauge,
   LogIn, Plus, RefreshCw, ShieldCheck, Wrench, Save, Pencil, Search, Users, Package,
-  FileText, X, ClipboardList, ScanBarcode
+  X, ScanBarcode
 } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import "./engineering.css";
@@ -533,14 +533,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     </div>
   </div>;
 
-  const selectMachine = (value: string, setter: (value: any) => void) => {
-    const machine = machineByTag.get(value);
-    setter((current: any) => ({ ...current, machine: value, machine_tag: value, unite: machine?.unite || current.unite || "", groupe: machine?.groupe || current.groupe || "" }));
-  };
   const staffOptions = personnel.filter(x => x.actif !== false);
-  const siteLabel = (id: string) => sites.find(x => x.id === id)?.name || "";
-  const unitLabel = (id: string) => units.find(x => x.id === id)?.name || "";
-  const serviceLabel = (id: string) => services.find(x => x.id === id)?.name || "";
 
   return <div className={"engineering-app theme-" + theme + (embedded ? " eng-embedded" : "")} style={{ "--eng-accent": brandPrimary || "#087e78", "--eng-green": brandAccent || "#6f9f68" } as any}>
     {!embedded&&<header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES</span><div><span>{user.email}</span><button onClick={signOut}>Déconnexion</button></div></header>}
@@ -579,7 +572,6 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           <Field label="Modèle"><input value={machineForm.modele} onChange={e=>setMachineForm({...machineForm,modele:e.target.value})}/></Field>
           <Field label="Numéro de série"><input value={machineForm.numero_serie} onChange={e=>setMachineForm({...machineForm,numero_serie:e.target.value})}/></Field>
           <Field label="Date de mise en service"><input type="date" value={machineForm.date_mise_service} onChange={e=>setMachineForm({...machineForm,date_mise_service:e.target.value})}/></Field>
-          <Field label="Département"><input value={machineForm.department_id} onChange={e=>setMachineForm({...machineForm,department_id:e.target.value})} placeholder="ID département si applicable"/></Field>
           <Field label="Commentaire" wide><textarea rows={3} value={machineForm.commentaire} onChange={e=>setMachineForm({...machineForm,commentaire:e.target.value})}/></Field>
           <Field label="Actif"><input type="checkbox" checked={machineForm.actif} onChange={e=>setMachineForm({...machineForm,actif:e.target.checked})}/></Field>
           <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setMachineFormOpen(false)}>Annuler</button><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div>
