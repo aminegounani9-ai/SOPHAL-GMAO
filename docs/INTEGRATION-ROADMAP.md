@@ -14,6 +14,7 @@ Deliver one responsive SOPHAL GMAO workspace that preserves the existing Enginee
 - The legacy Engineering backend uses Express and SQL.js and must be redesigned for durable storage and security before any Production connection.
 - Stock Pro SQL migrations and Edge Functions are preserved as reference only; they have not been executed or deployed.
 - Current GitHub Actions run passed `npm install`, `npm run typecheck` and `npm run build`.
+- The root `xlsx` dependency is pinned to the official SheetJS 0.20.3 CDN tarball to replace the vulnerable npm 0.18.5 release. A new `main` push / pull-request workflow now runs dependency audit, TypeScript validation and production build; the first run after this change must pass before calling the remediation verified.
 - Cloudflare account connection and deployment have not been confirmed.
 
 ## Source systems (read-only reference)
