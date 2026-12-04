@@ -18,8 +18,17 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
   const t = (fr: string, english: string, arabic: string) => ar ? arabic : en ? english : fr;
 
   async function load() {
-    if (!supabase || !companyId) return;
     setLoading(true); setError("");
+    if (!companyId) {
+      setData({ equipment: [], breakdowns: [], pm: [], requests: [], products: [], balances: [], movements: [] });
+      setLoading(false);
+      return;
+    }
+    if (!supabase) {
+      setError(t("Connexion à la base de données indisponible.", "Database connection is unavailable.", "الاتصال بقاعدة البيانات غير متاح."));
+      setLoading(false);
+      return;
+    }
     try {
       const results = await Promise.all([
         supabase.from("org_equipment").select("id,status,is_active").eq("company_id", companyId),
