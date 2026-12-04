@@ -176,15 +176,22 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   useEffect(() => { void load(); }, [load]);
 
   const machineByTag = useMemo(() => new Map(machines.map(m => [m.tag, m])), [machines]);
-  const openBreakdowns = breakdowns.filter(x => !["closed", "clôturée", "cloturée", "terminé", "termine", "resolved", "done"].includes(String(x.statut || "").toLowerCase()));
+  const closedBreakdownStatuses = ["closed", "clôturée", "cloturée", "terminé", "termine", "resolved", "done"];
+  const openBreakdowns = breakdowns.filter(x => !closedBreakdownStatuses.includes(String(x.statut || "").toLowerCase()));
+  const closedBreakdowns = breakdowns.filter(x => closedBreakdownStatuses.includes(String(x.statut || "").toLowerCase()));
   const runHours = operating.reduce((s, x) => s + Number(x.heures_marche || 0), 0);
   const stopHours = operating.reduce((s, x) => s + Number(x.heures_arret || 0), 0);
   const plannedHours = operating.reduce((s, x) => s + Number(x.heures_planifiees || 0), 0);
   const totalDowntime = breakdowns.reduce((s, x) => s + Number(x.downtime || 0), 0);
-  const mttr = breakdowns.length ? totalDowntime / breakdowns.length : 0;
+  const closedDowntime = closedBreakdowns.reduce((s, x) => s + Number(x.downtime || 0), 0);
+  // MTTR is the average repair duration for closed failures only; open work orders
+  // are still in progress and must not artificially lower the observed repair time.
+  const mttr = closedBreakdowns.length ? closedDowntime / closedBreakdowns.length : 0;
   const mtbf = breakdowns.length ? runHours / breakdowns.length : 0;
   const availability = runHours + stopHours > 0 ? runHours / (runHours + stopHours) * 100 : 0;
-  const pmCompletionRate = planned.length + completed.length ? completed.length / (planned.length + completed.length) * 100 : 0;
+  // Each realized PM belongs to the scheduled PM population, so do not double-count
+  // executions by adding the separate history table to the scheduled denominator.
+  const pmCompletionRate = planned.length ? completed.length / planned.length * 100 : 0;
   const filteredBreakdowns = breakdowns.filter(x => {
     const text = [x.wo, x.machine, x.probleme, x.unite, x.service, x.area, x.technicien, x.statut].join(" ").toLowerCase();
     return text.includes(search.toLowerCase()) && (!unitFilter || x.unite === unitFilter) &&
