@@ -24,7 +24,7 @@ function handleApi(request: Request, url: URL): Response {
     return json({
       status: "ok",
       service: "sophal-gmao-web",
-      environment: "preview",
+      environment: "production",
       timestamp: new Date().toISOString()
     });
   }
