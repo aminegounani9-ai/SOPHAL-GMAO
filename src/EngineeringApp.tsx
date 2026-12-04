@@ -78,17 +78,21 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         db.from("products").select("id,sku,name,unit,purchase_price,min_stock").eq("company_id", COMPANY_ID).order("sku"),
         db.from("spare_part_requests").select("id,request_number,status,created_at,equipment_id,unit_id").eq("company_id", COMPANY_ID).order("created_at", { ascending: false }).limit(200),
         db.from("engineering_stock_work_order_links").select("id,panne_id,spare_part_request_id,created_at").eq("company_id", COMPANY_ID),
-        db.from("sop").select("*").eq("company_id", COMPANY_ID).order("code")
+        db.from("sop").select("*").eq("company_id", COMPANY_ID).order("code"),
+        db.from("org_units").select("id,code,name,site_id").eq("company_id", COMPANY_ID).eq("is_active", true).limit(1000),
+        db.from("org_sites").select("id,code,name").eq("company_id", COMPANY_ID).eq("is_active", true).limit(300)
       ]);
       const bad = queries.find(q => q.error);
       if (bad?.error) throw bad.error;
+      const unitNames = new Map((queries[10].data ?? []).map((unit: any) => [unit.id, [unit.code, unit.name].filter(Boolean).join(" · ")]));
+      const siteNames = new Map((queries[11].data ?? []).map((site: any) => [site.id, [site.code, site.name].filter(Boolean).join(" · ")]));
       setMachines((queries[0].data ?? []).map((equipment: any) => ({
         id: equipment.engineering_legacy_id ?? equipment.id,
         org_equipment_id: equipment.id,
         tag: equipment.equipment_tag,
         designation: equipment.name,
-        unite: equipment.source_unit || equipment.engineering_department || "",
-        site: equipment.source_site || "",
+        unite: equipment.source_unit || unitNames.get(equipment.unit_id) || "",
+        site: equipment.source_site || siteNames.get(equipment.site_id) || "",
         marque: equipment.manufacturer,
         modele: equipment.model,
         numero_serie: equipment.serial_number,
