@@ -6,20 +6,30 @@ Unified maintenance and stock-management platform for SOPHAL.
 
 - The active development branch is `main`.
 - All changes are committed directly to `main`; no feature branches are used.
-- The Engineering and Gestion Stock Pro source repositories remain unchanged.
-- The two Supabase projects remain separate.
-- No Production schema, RLS policy, grant, function or record has been modified by this repository work.
+- The Engineering and Gestion Stock Pro source repositories and source databases remain unchanged.
+- A dedicated target Supabase project, `SOPHAL-GMAO`, has been created and is healthy.
+- The target project is currently a clean foundation: no public business tables or operational records have been migrated.
+- No production cutover is authorized or performed.
 
 ## Current implementation
 
 - Professional SOPHAL GMAO shell with navigation for Vue générale, Maintenance Engineering, Gestion de stock and Sécurité.
 - Original Gestion Stock Pro React/TypeScript frontend and its business modules imported and mounted from the unified navigation.
 - Original Stock Pro CSS, scanner, mobile warehouse assistant, reports, project tools, equipment, spare-parts and stock workflows preserved.
-- Stock Pro Supabase client now requires explicit environment configuration; no default Production connection is made.
 - Original Engineering frontend, styles, i18n, assets and legacy backend source are preserved for controlled migration.
-- Engineering is not activated yet because its legacy Express + SQL.js runtime and access-control model require migration and security verification.
-- Original Stock Pro SQL migrations and Edge Functions are preserved as source references only; they are not automatically executed or deployed.
+- Engineering backend remains inactive pending migration from legacy Express/SQL.js, identity reconciliation and authorization tests.
+- Original Stock Pro SQL migrations and Edge Functions are preserved as source references; they are not automatically executed against the new target.
 - Cloudflare Worker exposes read-only `/api/health` and `/api/v1/system/status` routes.
+
+## Supabase environments
+
+- Target project: `hjuidamnavreywfguhww` — SOPHAL-GMAO, Europe (Ireland), PostgreSQL 17, ACTIVE_HEALTHY.
+- Engineering source: `ceetfduiikmnbahpmxbp` — read-only migration source.
+- Gestion Stock Pro source: `kguywkmfiddztkpotmbo` — read-only migration source.
+- The target currently has zero tables in the `public` schema. Supabase platform schemas (Auth, Storage, Realtime, etc.) are platform-managed and are not application tables.
+- Target security, performance and health checks returned no findings at the last verification.
+- Source projects have outstanding security findings. They must be assessed and their safe equivalents remediated in the target; source projects are not modified.
+- Do not place service-role or secret keys in browser variables, GitHub, or chat.
 
 ## Local development
 
@@ -29,30 +39,35 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Set only the Stock Pro Supabase URL and publishable key in `.env.local` after confirming the target environment. Never place service-role or secret keys in browser variables.
+The current browser configuration is intentionally not pointed at the new target until its reviewed schema, RLS policies and Auth flows are deployed. Use only publishable keys in browser variables.
 
-## Validation
+## Migration controls
 
-The current `main` commit passed GitHub Actions `npm install`, `npm run typecheck` and `npm run build`.
+The migration is governed by `docs/CONTROLLED-MIGRATION-RUNBOOK.md` and the structural baseline in `docs/schema-baseline.md`.
 
-## Cloudflare
+- Engineering owns maintenance history, PM, breakdowns, operating time, SOP references and employee directory data.
+- Stock Pro owns company memberships, warehouses, product catalogue, stock movements, reservations, purchasing and stock balances.
+- Password hashes, active sessions, refresh tokens and secrets are never migrated.
+- No stock issue is synthesized from a historical breakdown parts record without evidence of an actual warehouse issue.
+- Equipment and part mappings require stable source identifiers and company/site validation.
+- Acceptance requires exact row counts, FK checks, stock ledger reconciliation, PM/downtime reconciliation, Storage checksums, tenant-isolation tests and a full work-order-to-stock workflow test.
 
-- Worker: `sophal-gmao`
-- Production branch setting: `main`
-- Build: `npm run build`
-- Deploy: `npx wrangler deploy`
-- Node.js: 22
+## Validation and deployment
 
-Cloudflare Workers Builds is connected to this repository's `main` branch with automatic production builds enabled. The first production deployment of the unified app completed successfully on 2026-12-04. URL: https://sophal-gmao.aminegounani9.workers.dev
+- GitHub Actions workflow `Verify SOPHAL GMAO` runs typecheck and production build.
+- The last recorded run for the runbook commit succeeded.
+- Cloudflare Worker: `sophal-gmao`
+- URL: https://sophal-gmao.aminegounani9.workers.dev
+- The deployed app is an integration shell, not a completed unified production GMAO.
 
-The deployed shell and Stock Pro source assets are available. Stock Pro still requires approved Supabase environment configuration; Engineering backend and cross-system writes remain disabled pending security remediation.
+## Remaining release gates
 
-## Next integration gates
-
-1. Configure Stock Pro environment variables and verify login, company isolation, role permissions and mobile scanning in a non-production test.
-2. Migrate Engineering API routes from Express/SQL.js to a durable, reviewed backend.
-3. Close Engineering security findings and pass negative authorization tests before Production access.
-4. Implement equipment identity mapping and idempotent maintenance-to-warehouse workflows.
-5. Complete module parity, end-to-end tests, backup/restore and release approval.
+1. Obtain consistent, restricted exports of both source databases and Storage object manifests.
+2. Apply the reviewed target schema and RLS policies, then import business data in FK dependency order.
+3. Reconcile users through verified identities and issue new invitations/password resets.
+4. Transfer Storage binaries and validate checksums.
+5. Implement the unified authenticated API and atomic Work Order → request → reservation → issue → consumption workflow.
+6. Pass tenant-isolation, role/scope, reconciliation, backup/restore and end-to-end tests.
+7. Obtain explicit owner approval before production cutover.
 
 See `docs/` and `integrations/` for implementation notes.
