@@ -66,20 +66,16 @@ export default function EquipmentManagement({companyId,lang,equipmentSeed,autoPr
   const productMap=new Map((productResult.data||[]).map((p:any)=>[p.id,p]));
   const historyRows=requestRows.map((r:any)=>({...r,spare_part_request_items:itemRows.filter((i:any)=>i.request_id===r.id).map((i:any)=>({...i,products:productMap.get(i.product_id)||null}))}));
   const ids=(links.data||[]).map((x:any)=>x.product_id).filter(Boolean);
-  const [stock,lots,warehouseRows,locationRows]=await Promise.all([
-   ids.length?supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("product_id",ids):Promise.resolve({data:[],error:null}),
-   ids.length?supabase.from("stock_lots").select("product_id,warehouse_id,location_id,quantity_on_hand").eq("company_id",companyId).in("product_id",ids).gt("quantity_on_hand",0):Promise.resolve({data:[],error:null}),
-   supabase.from("warehouses").select("id,name,code").eq("company_id",companyId),
-   supabase.from("storage_locations").select("id,warehouse_id,parent_id,code,name,location_type").eq("company_id",companyId).eq("is_active",true)
-  ]);
-  if(stock.error||lots.error||warehouseRows.error||locationRows.error){setError(stock.error?.message||lots.error?.message||warehouseRows.error?.message||locationRows.error?.message||t.error);return;}
-  const whMap=new Map((warehouseRows.data||[]).map((w:any)=>[w.id,w]));
-  const locMap=new Map((locationRows.data||[]).map((l:any)=>[l.id,l]));
-  const locationLabel=(id:string|null)=>{if(!id)return t.notLocated;const names:string[]=[];let node=locMap.get(id);let guard=0;while(node&&guard++<12){names.unshift([node.code,node.name].filter(Boolean).join(" · "));node=node.parent_id?locMap.get(node.parent_id):null;}return names.join(" / ")||t.notLocated;};
-  setParts((links.data||[]).map((x:any)=>{
+  const [stock,warehouseRows]=await Promise.all([
+    ids.length?supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("product_id",ids):Promise.resolve({data:[],error:null}),
+    supabase.from("warehouses").select("id,name,code").eq("company_id",companyId)
+   ]);
+   if(stock.error||warehouseRows.error){setError(stock.error?.message||warehouseRows.error?.message||t.error);return;}
+   const whMap=new Map((warehouseRows.data||[]).map((w:any)=>[w.id,w]));
+   setParts((links.data||[]).map((x:any)=>{
    const partLots=(lots.data||[]).filter((l:any)=>l.product_id===x.product_id);
    const balanceRows=(stock.data||[]).filter((b:any)=>b.product_id===x.product_id);
-   const locations=[...new Set([...partLots.map((l:any)=>{const w=whMap.get(l.warehouse_id);return [w?.name,locationLabel(l.location_id)].filter(Boolean).join(" — ");}),...balanceRows.filter((b:any)=>b.quantity_on_hand>0).map((b:any)=>{const w=whMap.get(b.warehouse_id);return w?.name||"";})].filter(Boolean))];
+   const locations=[...new Set(balanceRows.filter((b:any)=>b.quantity_on_hand>0).map((b:any)=>{const w=whMap.get(b.warehouse_id);return w?.name||"";}).filter(Boolean))];
    return {...x,product:products.find(p=>p.id===x.product_id),available:x.product_id?(stock.data||[]).filter((b:any)=>b.product_id===x.product_id).reduce((n:number,b:any)=>n+Number(b.quantity_on_hand||0),0):0,stockLocations:locations};
   }));
   setHistory(historyRows);setDetailReady(id);
