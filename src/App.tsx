@@ -2,9 +2,9 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import EngineeringApp from "./EngineeringApp";
 import {
-  Activity, Boxes, ChevronRight, ClipboardList, Gauge, Layers3,
+  Boxes, ChevronRight, Gauge, Layers3,
   Menu, ShieldCheck, Wrench, X, ArrowUpRight, LockKeyhole,
-  Smartphone, Database, Clock3, Sun, Moon
+  Smartphone, Database, Sun, Moon
 } from "lucide-react";
 
 type Area = "overview" | "engineering" | "stock" | "security";
@@ -22,28 +22,12 @@ const navigation = [
   { id: "security" as const, label: "Sécurité & architecture", icon: ShieldCheck }
 ];
 
-const engineeringModules = [
-  { name: "Parc équipements", detail: "Machines, tags, unités et historique", icon: Wrench },
-  { name: "Gestion des pannes", detail: "Déclaration, suivi et clôture des WO", icon: Activity },
-  { name: "Maintenance préventive", detail: "Planification et exécution des PM", icon: ClipboardList },
-  { name: "Operating Time", detail: "Heures de marche et temps d'arrêt", icon: Clock3 },
-  { name: "KPI & fiabilité", detail: "MTBF, MTTR, disponibilité et tendances", icon: Gauge },
-  { name: "SOP & documentation", detail: "Procédures et traçabilité technique", icon: Layers3 }
-];
+
 
 
 
 function StatusPill({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "success" | "warning" }) {
   return <span className={`status-pill status-${tone}`}>{children}</span>;
-}
-
-function ModuleCard({ item, status }: { item: { name: string; detail: string; icon: any }; status: string }) {
-  const Icon = item.icon;
-  return <article className="module-card">
-    <div className="module-icon"><Icon size={19} /></div>
-    <div className="module-info"><h3>{item.name}</h3><small>{item.detail}</small><span className="module-state">{status}</span></div>
-    <ChevronRight className="module-arrow" size={17} />
-  </article>;
 }
 
 export default function App() {
