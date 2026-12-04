@@ -16,6 +16,8 @@ This directory contains the original Gestion Stock Pro React/TypeScript frontend
 
 Original CSS, component files and public assets are preserved. The application is mounted in SOPHAL GMAO under **Gestion de stock**.
 
+The Excel import/export module uses the official SheetJS 0.20.3 distribution (the npm registry's 0.18.5 release has known high-severity advisories). Spreadsheet imports are bounded to 10 MiB and 5,000 data rows per file; formula and HTML cell parsing are disabled for imports.
+
 ## Configuration
 
 The Supabase client requires explicit environment variables:
