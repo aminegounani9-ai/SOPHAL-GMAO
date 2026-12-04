@@ -15,7 +15,8 @@ Unified maintenance and stock-management platform for SOPHAL.
 
 - Professional SOPHAL GMAO shell with navigation for Vue générale, Maintenance Engineering, Gestion de stock and Sécurité.
 - Original Gestion Stock Pro React/TypeScript frontend and its business modules imported and mounted from the unified navigation.
-- Original Stock Pro CSS, scanner, mobile warehouse assistant, reports, project tools, equipment, spare-parts and stock workflows preserved.
+- Unified Warehouse workflows include catalogue, stock movements, warehouses, locations, transfers, inventory, spare parts, requests, equipment, scanner, mobile warehouse assistant and reports.
+- Retired modules removed from the active product and target database: Achats, Ventes, Dépenses, Paiements, Clients, Retours, Lots & péremption, Fournisseurs.
 - Original Engineering frontend, styles, i18n, assets and legacy backend source are preserved for controlled migration.
 - Engineering maintenance records are now read from the shared target database. The legacy Express/SQL.js backend remains inactive; source-to-target reconciliation, identity mapping and authorization acceptance tests are still release gates.
 - Original Stock Pro SQL migrations and Edge Functions are preserved as source references; they are not automatically executed against the new target.
@@ -26,7 +27,7 @@ Unified maintenance and stock-management platform for SOPHAL.
 - Target project: `hjuidamnavreywfguhww` — SOPHAL-GMAO, Europe (Ireland), PostgreSQL 17, ACTIVE_HEALTHY.
 - Engineering source: `ceetfduiikmnbahpmxbp` — read-only migration source.
 - Gestion Stock Pro source: `kguywkmfiddztkpotmbo` — read-only migration source.
-- The target `public` schema contains application tables and operational rows. Verified snapshot: 446 canonical equipment, 999 breakdowns, 1,356 planned PM, 1,331 completed PM, 2,598 operating-time rows, 41 spare-part detail records and 15 stock movements.
+- The target `public` schema contains application tables and operational rows. Verified snapshot: 446 canonical equipment, 999 breakdowns, 1,356 planned PM, 1,331 completed PM, 2,598 operating-time rows, 41 spare-part detail records, 15 stock movements and 6 stock balances.
 - Latest advisors reported security/performance items requiring review (SECURITY DEFINER RPC authorization, leaked-password protection disabled, unindexed foreign keys, duplicate indexes and multiple permissive policies). Do not describe the target as having zero findings.
 - Source projects have outstanding security findings. They must be assessed and their safe equivalents remediated in the target; source projects are not modified.
 - Do not place service-role or secret keys in browser variables, GitHub, or chat.
@@ -46,7 +47,7 @@ The deployed frontend is configured for the target Supabase project through `VIT
 The migration is governed by `docs/CONTROLLED-MIGRATION-RUNBOOK.md` and the structural baseline in `docs/schema-baseline.md`.
 
 - Engineering owns maintenance history, PM, breakdowns, operating time, SOP references and employee directory data.
-- Stock Pro owns company memberships, warehouses, product catalogue, stock movements, reservations, purchasing and stock balances.
+- Stock Pro owns company memberships, warehouses, product catalogue, stock movements, reservations, spare-part requests, inventory and stock balances. Retired commercial/return/lot/supplier modules are excluded from the active target.
 - Password hashes, active sessions, refresh tokens and secrets are never migrated.
 - No stock issue is synthesized from a historical breakdown parts record without evidence of an actual warehouse issue.
 - Equipment and part mappings require stable source identifiers and company/site validation.
