@@ -718,11 +718,15 @@ export default function App() {
     }
     setBusy(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+        data: { ...(session?.user?.user_metadata || {}), must_change_password: false }
+      });
       if (error) throw error;
       setRecoveryMode(false);
       setNewPassword("");
       setPassword("");
+      if (session?.user?.id) await loadCompanies(session.user.id);
       flash("success", "Mot de passe mis à jour. Vous pouvez continuer avec votre nouveau mot de passe.");
     } catch (e: any) {
       flash("error", e?.message || "La mise à jour du mot de passe a échoué.");
@@ -748,7 +752,11 @@ export default function App() {
           refresh_token: data.refresh_token
         });
         if (sessionError) throw sessionError;
-        if (sessionData.user) await loadCompanies(sessionData.user.id);
+        if (sessionData.user?.user_metadata?.must_change_password === true) {
+          setRecoveryMode(true);
+        } else if (sessionData.user) {
+          await loadCompanies(sessionData.user.id);
+        }
       } else {
         if (!inviteFlow) throw new Error("Les inscriptions sont sur invitation uniquement.");
         const result = await supabase.auth.signUp({email,password});
