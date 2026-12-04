@@ -25,4 +25,3 @@ export async function reportPlatformError(payload: ErrorPayload) {
     // Monitoring must never interrupt stock operations.
   }
 }
-\n
