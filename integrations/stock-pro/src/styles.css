@@ -7198,3 +7198,193 @@ body,.app-shell{color:var(--ui-text)}
   .app-shell.gmao-v2 .table-wrap table{min-width:680px}
   .app-shell.gmao-v2 .app-footer{padding:12px!important;flex-wrap:wrap!important;gap:7px!important}
 }
+
+
+/* =========================================================
+   SOPHAL GMAO — refreshed visual identity
+   Applied after legacy rules to ensure the redesign is visible.
+   ========================================================= */
+.app-shell.gmao-v2{
+  --gmao-canvas:#eef2f0!important;
+  --gmao-ink:#172f35!important;
+  --gmao-muted:#71838a!important;
+  --gmao-line:#dce5e2!important;
+  --gmao-teal:#087e78!important;
+  --gmao-deep:#102b36!important;
+  --gmao-lime:#c5df83!important;
+  --ui-surface:#ffffff!important;
+  --ui-surface-2:#f5f8f7!important;
+  --ui-line:#dce5e2!important;
+  --ui-muted:#71838a!important;
+  --ui-text:#172f35!important;
+  background:#eef2f0!important;
+  color:#172f35!important;
+}
+.app-shell.gmao-v2>.sidebar{
+  background:linear-gradient(160deg,#102631 0%,#153b45 52%,#0c2934 100%)!important;
+  border-right:1px solid rgba(191,222,213,.16)!important;
+  box-shadow:14px 0 38px rgba(12,37,44,.12)!important;
+}
+.app-shell.gmao-v2 .brand-mark{
+  background:linear-gradient(145deg,#d0e99b,#6dbb91)!important;
+  color:#102d35!important;
+  box-shadow:0 9px 24px rgba(117,190,145,.24)!important;
+}
+.app-shell.gmao-v2 .workspace-switch{
+  background:rgba(237,248,242,.07)!important;
+  border:1px solid rgba(205,232,218,.15)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035)!important;
+}
+.app-shell.gmao-v2 .nav-group-title,
+.app-shell.gmao-v2 .nav-label{
+  color:#8baea8!important;
+  letter-spacing:1.35px!important;
+}
+.app-shell.gmao-v2 .sidebar .nav-item{
+  min-height:44px!important;
+  border:1px solid transparent!important;
+  border-radius:12px!important;
+  color:#c0d1d0!important;
+  font-size:11.5px!important;
+}
+.app-shell.gmao-v2 .sidebar .nav-item svg{color:#91b3ad!important}
+.app-shell.gmao-v2 .sidebar .nav-item:hover{
+  background:rgba(230,248,238,.085)!important;
+  border-color:rgba(199,231,214,.12)!important;
+  color:#fff!important;
+}
+.app-shell.gmao-v2 .sidebar .nav-item.active{
+  background:linear-gradient(105deg,rgba(109,190,143,.25),rgba(26,126,119,.2))!important;
+  border:1px solid rgba(176,224,163,.28)!important;
+  box-shadow:inset 3px 0 #c5df83,0 8px 22px rgba(3,20,27,.2)!important;
+  color:#fff!important;
+}
+.app-shell.gmao-v2 .sidebar .nav-item.active svg{color:#d1eb9c!important}
+.app-shell.gmao-v2 .main-area{
+  background:radial-gradient(ellipse at 92% 0%,rgba(175,211,192,.16),transparent 34%),#eef2f0!important;
+}
+.app-shell.gmao-v2 .topbar{
+  background:rgba(249,251,250,.94)!important;
+  border-bottom:1px solid #dce5e2!important;
+  box-shadow:0 5px 24px rgba(20,54,49,.045)!important;
+  backdrop-filter:blur(18px)!important;
+}
+.app-shell.gmao-v2 .global-search{
+  background:#f0f5f2!important;
+  border:1px solid #dce7e1!important;
+  border-radius:13px!important;
+}
+.app-shell.gmao-v2 .page-content{padding:32px 36px 44px!important}
+.app-shell.gmao-v2 .page-heading{margin-bottom:28px!important}
+.app-shell.gmao-v2 .page-heading .eyebrow{
+  color:#4d8c7c!important;
+  font-size:9px!important;
+  font-weight:850!important;
+  letter-spacing:1.8px!important;
+}
+.app-shell.gmao-v2 .page-heading h1{
+  color:#142f36!important;
+  font-size:clamp(25px,2.25vw,32px)!important;
+  letter-spacing:-1.05px!important;
+  line-height:1.12!important;
+}
+.app-shell.gmao-v2 .page-heading p{
+  color:#71838a!important;
+  font-size:12.5px!important;
+}
+.app-shell.gmao-v2 .panel,
+.app-shell.gmao-v2 .stat-card{
+  border:1px solid #dce6e2!important;
+  border-radius:18px!important;
+  background:linear-gradient(180deg,#fff 0%,#fcfdfc 100%)!important;
+  box-shadow:0 7px 24px rgba(22,57,49,.055),0 1px 2px rgba(22,57,49,.025)!important;
+}
+.app-shell.gmao-v2 .panel{padding:23px 24px!important}
+.app-shell.gmao-v2 .stat-card{
+  position:relative!important;
+  overflow:hidden!important;
+  padding:21px!important;
+}
+.app-shell.gmao-v2 .stat-card:after{
+  content:""!important;
+  position:absolute!important;
+  inset:0 0 auto!important;
+  height:3px!important;
+  background:linear-gradient(90deg,#0d8078,#b8d982)!important;
+  opacity:.85!important;
+}
+.app-shell.gmao-v2 .stat-card:hover{
+  transform:translateY(-4px)!important;
+  border-color:#c6dcd2!important;
+  box-shadow:0 15px 32px rgba(22,57,49,.09)!important;
+}
+.app-shell.gmao-v2 .stat-value{color:#15383b!important}
+.app-shell.gmao-v2 .stat-icon{
+  border:1px solid #dcebe3!important;
+  background:#edf6ef!important;
+  color:#16806f!important;
+}
+.app-shell.gmao-v2 .panel-head h3{
+  color:#18383b!important;
+  font-size:14px!important;
+  font-weight:800!important;
+}
+.app-shell.gmao-v2 .table-wrap{
+  border:1px solid #dfe8e4!important;
+  border-radius:14px!important;
+  box-shadow:0 2px 8px rgba(20,54,49,.025)!important;
+}
+.app-shell.gmao-v2 th{
+  background:#f0f5f2!important;
+  color:#5e7772!important;
+  font-size:9px!important;
+  letter-spacing:.85px!important;
+}
+.app-shell.gmao-v2 td{
+  color:#536a68!important;
+  font-size:11.5px!important;
+}
+.app-shell.gmao-v2 tbody tr:hover{background:#f3f8f5!important}
+.app-shell.gmao-v2 .primary-btn{
+  background:linear-gradient(135deg,#0d8178,#09665f)!important;
+  border:1px solid #0c716a!important;
+  border-radius:12px!important;
+  box-shadow:0 7px 18px rgba(10,117,105,.19)!important;
+}
+.app-shell.gmao-v2 .secondary-btn{
+  background:#edf4f0!important;
+  border:1px solid #d9e6df!important;
+  color:#28675c!important;
+  border-radius:12px!important;
+}
+.app-shell.gmao-v2 input:not([type=checkbox]):not([type=radio]),
+.app-shell.gmao-v2 select,
+.app-shell.gmao-v2 textarea{
+  background:#f8fbf9!important;
+  border:1px solid #d9e5df!important;
+  border-radius:11px!important;
+}
+.app-shell.gmao-v2 input:focus,
+.app-shell.gmao-v2 select:focus,
+.app-shell.gmao-v2 textarea:focus{
+  border-color:#6eae92!important;
+  box-shadow:0 0 0 3px rgba(45,139,105,.12)!important;
+}
+.app-shell.gmao-v2 .modal-card{
+  border:1px solid #dce8e1!important;
+  border-radius:20px!important;
+  box-shadow:0 30px 90px rgba(9,34,37,.32)!important;
+}
+.app-shell.gmao-v2 .empty-icon{
+  background:linear-gradient(145deg,#eaf5ed,#e4f0ec)!important;
+  color:#16806f!important;
+}
+@media(max-width:1100px){
+  .app-shell.gmao-v2 .page-content{padding:25px 22px 34px!important}
+}
+@media(max-width:760px){
+  .app-shell.gmao-v2 .page-content{padding:18px 13px 30px!important}
+  .app-shell.gmao-v2 .topbar{background:rgba(249,251,250,.97)!important}
+  .app-shell.gmao-v2 .panel{padding:16px!important;border-radius:15px!important}
+  .app-shell.gmao-v2 .stat-card{padding:17px!important}
+}
