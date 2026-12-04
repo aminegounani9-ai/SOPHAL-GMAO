@@ -9,7 +9,8 @@ The owner authorized the transfer and target configuration. Keep both source pro
 
 ## Canonical ownership
 - Engineering owns machines' maintenance history: breakdowns, PM plans/execution, operating time, SOP references, employee directory and unit assignments.
-- Stock Pro owns companies, memberships, warehouses, locations, products, spare-part technical details, compatibility, purchasing, stock movements, reservations, requests, inventory and stock balances.
+- Stock Pro owns companies, memberships, warehouses, locations, products, spare-part technical details, compatibility, stock movements, reservations, requests, inventory and stock balances.
+- Achats, Ventes, Dépenses, Paiements, Clients, Retours, Lots & péremption and Fournisseurs are retired from the active target.
 - Stock balances are derived from stock movements; do not migrate balances as independent truth if movements are available.
 - Do not import the embedded `stock_pro` or `stock_pro_private` copies from Engineering as a second stock ledger.
 
@@ -56,16 +57,19 @@ Verified target counts:
 - `operating_time`: 2,598 operating-time records.
 - `spare_part_details`: 41 spare-part detail records.
 - `stock_movements`: 15 stock movements.
-- `suppliers`: 0 supplier records at this snapshot.
+- `stock_balances`: 6 derived stock-balance rows.
 
 Canonical equipment linking applied on the target:
 - Added nullable `equipment_id` references, composite company-scoped foreign keys and indexes to `pannes`, `pm_programmees`, `pm_realisees`, `operating_time`, `machine_pieces` and `panne_pieces`.
 - Exact tag matching linked 999/999 breakdowns, 1,353/1,356 planned PM, 1,328/1,331 completed PM, 2,598/2,598 operating-time rows, and all 6 machine/panne part rows.
 - The 6 unmatched PM history rows remain intact with `equipment_id IS NULL`; no approximate matching was used.
 - `complete_engineering_pm` now carries the planned PM's `equipment_id` into the completed PM record.
-- `spare_part_details.preferred_supplier_id` already has a valid FK to `suppliers`; no duplicate supplier relationship was added.
+- The supplier, return and lot module tables were verified empty before deletion. The `preferred_supplier_id`, `track_lots` and lot-link columns were also verified unused (zero non-null values) before removal.
+- Removed tables: `suppliers`, `spare_part_supplier_quotes`, `stock_lots`, `stock_returns`, `stock_return_items`.
+- Removed functions: `create_stock_return`, `register_stock_lot`, `validate_stock_lot_relations`, `private.can_access_stock_return`. The `private.can_access_notification` and `private.can_access_product` authorization functions were updated to remove references to the retired tables.
+- Preserved `stock_serial_numbers` as a separate serial-tracking feature; only its unused `lot_id` link was removed.
 
-The commercial/finance modules Achats, Ventes, Dépenses, Paiements and Clients were removed from the active UI and their seven dedicated tables/functions were dropped after confirming those module tables had zero rows. Existing stock movements, equipment, products, spare parts, warehouses, suppliers table, requests and returns were preserved.
+The commercial/finance modules Achats, Ventes, Dépenses, Paiements and Clients were removed from the active UI and their seven dedicated tables/functions were dropped after confirming those module tables had zero rows. Existing stock movements, stock balances, equipment, products, spare parts, warehouses, requests, reservations and serial tracking were preserved.
 
 Latest target advisor snapshot:
 - Security: one informational RLS-enabled table without policies (`engineering_equipment_sync_nonces`), nine SECURITY DEFINER RPCs available to authenticated users (authorization must be reviewed function by function), and leaked-password protection disabled.
