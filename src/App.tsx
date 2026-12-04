@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+import type { ReactNode } from "react";
 import {
   Activity, Boxes, Building2, ChevronRight, ClipboardList, Gauge, Layers3,
   Menu, PackageSearch, ShieldCheck, Wrench, X, ArrowUpRight, LockKeyhole,
@@ -40,7 +41,7 @@ const stockModules = [
   { name: "Utilisateurs & organisation", detail: "Rôles, sociétés et périmètres d'accès", icon: ShieldCheck }
 ];
 
-function StatusPill({ children, tone = "muted" }: { children: React.ReactNode; tone?: "muted" | "success" | "warning" }) {
+function StatusPill({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "success" | "warning" }) {
   return <span className={`status-pill status-${tone}`}>{children}</span>;
 }
 
