@@ -1,8 +1,8 @@
 import { lazy, Suspense, useState } from "react";
 import type { ReactNode } from "react";
 import {
-  Activity, Boxes, Building2, ChevronRight, ClipboardList, Gauge, Layers3,
-  Menu, PackageSearch, ShieldCheck, Wrench, X, ArrowUpRight, LockKeyhole,
+  Activity, Boxes, ChevronRight, ClipboardList, Gauge, Layers3,
+  Menu, ShieldCheck, Wrench, X, ArrowUpRight, LockKeyhole,
   Smartphone, Database, Clock3
 } from "lucide-react";
 
