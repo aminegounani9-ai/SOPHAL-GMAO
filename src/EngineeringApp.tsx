@@ -23,6 +23,8 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
   const [authReady, setAuthReady] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [tab, setTab] = useState<Tab>("dashboard");
   const [machines, setMachines] = useState<Row[]>([]);
@@ -47,7 +49,7 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
   useEffect(() => {
     if (!db) { setAuthReady(true); return; }
     db.auth.getSession().then(({ data }) => { setUser(data.session?.user ?? null); setAuthReady(true); });
-    const { data } = db.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    const { data } = db.auth.onAuthStateChange((event, session) => { if (event === "PASSWORD_RECOVERY") setRecoveryMode(true); setUser(session?.user ?? null); });
     return () => data.subscription.unsubscribe();
   }, [db]);
 
@@ -96,6 +98,25 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
   const filteredMachines = machines.filter(m => [m.tag,m.designation,m.unite,m.site].some(v => String(v ?? "").toLowerCase().includes(search.toLowerCase())));
   const filteredBreakdowns = breakdowns.filter(x => [x.wo,x.machine,x.probleme,x.unite,x.statut].some(v => String(v ?? "").toLowerCase().includes(search.toLowerCase())));
   const filteredPM = planned.filter(x => [x.machine_tag,x.machine_designation,x.unite,x.frequence,x.statut].some(v => String(v ?? "").toLowerCase().includes(search.toLowerCase())));
+
+  async function sendPasswordRecovery() {
+    if (!db || !email.trim()) { setAuthError("Saisissez votre adresse e-mail avant de demander la réinitialisation."); return; }
+    setBusy(true); setAuthError("");
+    const { error } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+    if (error) setAuthError(error.message);
+    else setAuthError("Si cette adresse correspond à un compte, un e-mail de réinitialisation va être envoyé.");
+    setBusy(false);
+  }
+
+  async function saveRecoveredPassword(e: FormEvent) {
+    e.preventDefault(); if (!db) return;
+    if (newPassword.length < 8) { setAuthError("Le nouveau mot de passe doit contenir au moins 8 caractères."); return; }
+    setBusy(true); setAuthError("");
+    const { error } = await db.auth.updateUser({ password: newPassword });
+    if (error) setAuthError(error.message);
+    else { setRecoveryMode(false); setNewPassword(""); setPassword(""); setAuthError("Mot de passe mis à jour avec succès."); }
+    setBusy(false);
+  }
 
   async function signIn(e: FormEvent) {
     e.preventDefault(); if (!db) return;
@@ -175,10 +196,17 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
 
   if (!db) return <div className={`engineering-app theme-${theme}`}><div className="eng-empty">Configuration Supabase manquante.</div></div>;
   if (!authReady) return <div className={`engineering-app theme-${theme}`}><div className="eng-empty">Vérification de la session…</div></div>;
+  if (recoveryMode && user) return <div className={`engineering-app theme-${theme}`}>
+    <header className="eng-top"><span>SOPHAL GMAO · SÉCURITÉ DU COMPTE</span></header>
+    <div className="eng-login"><div className="eng-login-icon"><ShieldCheck/></div><h1>Nouveau mot de passe</h1><p>Choisissez un mot de passe sécurisé de 8 caractères minimum.</p>
+      <form onSubmit={saveRecoveredPassword}><label>Nouveau mot de passe<input type="password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></label>{authError&&<p className="eng-error">{authError}</p>}<button className="eng-primary" disabled={busy}>Enregistrer le mot de passe</button></form>
+      <small>Réinitialisation sécurisée via Supabase Auth.</small>
+    </div>
+  </div>;
   if (!user) return <div className={`engineering-app theme-${theme}`}>
     <header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING</span></header>
     <div className="eng-login"><div className="eng-login-icon"><Wrench/></div><h1>Maintenance Engineering</h1><p>Connexion sécurisée à l'espace SOPHAL GMAO partagé avec Gestion Stock Pro.</p>
-      <form onSubmit={signIn}><label>Adresse e-mail<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} /></label><label>Mot de passe<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} /></label>{authError&&<p className="eng-error">{authError}</p>}<button className="eng-primary" disabled={busy}><LogIn size={16}/> Se connecter</button></form>
+      <form onSubmit={signIn}><label>Adresse e-mail<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} /></label><label>Mot de passe<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} /></label><button type="button" className="eng-link" onClick={()=>void sendPasswordRecovery()} disabled={busy}>Mot de passe oublié ?</button>{authError&&<p className="eng-error">{authError}</p>}<button className="eng-primary" disabled={busy}><LogIn size={16}/> Se connecter</button></form>
       <small>Les comptes utilisateurs doivent être réinvités sur la nouvelle base centrale. Aucun ancien mot de passe n'a été transféré.</small>
     </div>
   </div>;
