@@ -12,6 +12,7 @@ import { resolveAssignedContext, applyAssignedScopeFilter } from "./lib/assignme
 import { reportPlatformError } from "./lib/platformTelemetry";
 import type { Company, Product } from "./lib/supabase";
 import EngineeringApp from "../../../src/EngineeringApp";
+import SophalDashboard from "../../../src/SophalDashboard";
 
 type Page = "engDashboard" | "engPeople" | "engBreakdowns" | "engPm" | "engOperating" | "engParts" | "engRequests" | "engSop" | "dashboard" | "projects" | "requests" | "products" | "categories" | "stock" | "warehouses" | "suppliers" | "customers" | "purchases" | "sales" | "transfers" | "inventory" | "locations" | "lots" | "spareParts" | "returns" | "expenses" | "payments" | "reports" | "users" | "settings" | "organization" | "equipment" | "warehouseMap" | "mobileAssistant" | "controlCenter" | "ownerCenter";
 type Lang = "fr" | "en" | "ar";
@@ -1186,7 +1187,7 @@ export default function App() {
             <button type="button" className="secondary-btn" onClick={()=>setPage("requests")}>{lang==="ar"?"متابعة طلبات المخزن":lang==="en"?"Warehouse requests":"Suivi des demandes magasin"}</button>
           </div>
         </section>}
-        {page==="dashboard"&&<SparePartsDashboard companyId={company.id} currency={company.currency_code||"DZD"} lang={lang} warehouses={warehouses} myScopes={myScopeAssignments} isAdmin={isAdmin} onNavigate={setPage}/> }
+        {page==="dashboard"&&<SophalDashboard companyId={company.id} currency={company.currency_code||"DZD"} lang={lang} onNavigate={setPage}/> }
         {page==="warehouseMap"&&<WarehouseMap companyId={company.id} warehouses={warehouses} lang={lang} access={accessFor("locations")}/>}
          {page==="controlCenter"&&<ControlCenter companyId={company.id} lang={lang} onNavigate={setPage}/>}
          {page==="projects"&&<ProjectManagement companyId={company.id} companyName={company.name} currentUserId={session.user.id} currentRole={currentRole} members={members} myScopes={myScopeAssignments} sites={orgSites} services={orgServices} units={orgUnits} equipment={orgEquipment} access={accessFor("projects")} lang={lang} currency={company.currency_code||"DZD"}/> }
