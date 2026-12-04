@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowRight, Boxes, CalendarClock, CheckCircle2, ClipboardList, Clock3, Package, RefreshCw, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, ArrowRight, Boxes, CalendarClock, ClipboardList, Clock3, Package, RefreshCw, Wrench } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import "./sophal-dashboard.css";
 
