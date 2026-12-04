@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   Activity, AlertTriangle, ArrowLeft, Boxes, CalendarDays, CheckCircle2, Clock3, Gauge,
-  LogIn, Plus, RefreshCw, ShieldCheck, Wrench, Save, Pencil, Search, Users, Package,
+  LogIn, Plus, RefreshCw, ShieldCheck, Wrench, Save, Pencil, Users, Package,
   X, ScanBarcode
 } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
@@ -35,7 +35,7 @@ const durationMinutes = (start: string, end: string) => {
   const a = new Date(start).getTime(), b = new Date(end).getTime();
   return Number.isFinite(a) && Number.isFinite(b) && b >= a ? String(Math.round((b - a) / 60000)) : "";
 };
-const blankMachine = () => ({ id: "", tag: "", designation: "", site_id: "", unit_id: "", service_id: "", department_id: "", groupe: "", zone: "", marque: "", modele: "", numero_serie: "", date_mise_service: "", commentaire: "", actif: true });
+const blankMachine = () => ({ id: "", source_system: "", tag: "", designation: "", site_id: "", unit_id: "", service_id: "", department_id: "", groupe: "", zone: "", marque: "", modele: "", numero_serie: "", date_mise_service: "", commentaire: "", actif: true });
 const blankPerson = () => ({ id: "", matricule: "", nom: "", prenom: "", service: "", fonction: "", role: "technicien", username: "", email: "", telephone: "", site: "", type_contrat: "", date_recrutement: "", date_depart: "", date_debut_contrat: "", date_fin_contrat: "", commentaire_depart: "", initiale: "", actif: true, toutes_unites: false, units: [] as string[] });
 const blankWO = () => ({ wo: "", date_panne: localDateTime(), unite: "", machine: "", area: "", probleme: "", commentaire: "", service: "", technicien: "", date_debut: "", date_fin: "", downtime: "0", statut: "Open" });
 const blankPM = () => ({ machine_tag: "", unite: "", groupe: "", frequence: "Mensuelle", date_prevue: today(), tolerance_jours: "7", responsable: "", service_intervenant: "", commentaire: "", motif_report: "", id_sop: "" });
@@ -99,8 +99,10 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [statusFilter, setStatusFilter] = useState("");
   const [monthFilter, setMonthFilter] = useState("");
 
-  const canManage = ["owner", "admin", "director", "manager", "supervisor", "shift_leader", "superviseur"].includes(membershipRole);
-  const canAdmin = ["owner", "admin", "director"].includes(membershipRole);
+  const canManage = ["owner", "admin", "director", "manager", "supervisor"].includes(membershipRole);
+  const canPlanPM = canManage || membershipRole === "shift_leader";
+  const canCreateStaff = ["owner", "admin"].includes(membershipRole);
+  const canEditStaff = canManage;
 
   useEffect(() => {
     if (!db) { setAuthReady(true); return; }
@@ -119,7 +121,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (!membership?.is_active) throw new Error("Compte authentifié, mais aucun accès actif à SOPHAL SPA n'est attribué.");
       setMembershipRole(String(membership.role || ""));
       const results = await Promise.all([
-        db.from("org_equipment").select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag").limit(1500),
+        db.from("org_equipment").select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag").limit(1500),
         db.from("effectif").select("*").eq("company_id", COMPANY_ID).order("nom").limit(1500),
         db.from("effectif_unites").select("company_id,effectif_id,unite").eq("company_id", COMPANY_ID).limit(3000),
         db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(2000),
@@ -145,7 +147,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       const staffUnits = new Map<string, string[]>();
       staffUnitRows.forEach((x: any) => staffUnits.set(x.effectif_id, [...(staffUnits.get(x.effectif_id) || []), x.unite]));
       setMachines(equipmentRows.map((x: any) => ({
-        id: x.engineering_legacy_id ?? x.id, org_equipment_id: x.id, tag: x.equipment_tag, designation: x.name,
+        id: x.engineering_legacy_id ?? x.id, org_equipment_id: x.id, source_system: x.source_system, tag: x.equipment_tag, designation: x.name,
         unite: x.source_unit || unitNames.get(x.unit_id) || "", site: x.source_site || siteNames.get(x.site_id) || "",
         marque: x.manufacturer, modele: x.model, numero_serie: x.serial_number,
         groupe: x.source_group || "", zone: x.source_zone || x.location || "",
@@ -223,7 +225,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   function openMachine(row?: Row) {
     if (!row) { setMachineForm(blankMachine()); setMachineFormOpen(true); return; }
     setMachineForm({
-      id: row.org_equipment_id, tag: row.tag || "", designation: row.designation || "",
+      id: row.org_equipment_id, source_system: row.raw?.source_system || row.source_system || "", tag: row.tag || "", designation: row.designation || "",
       site_id: row.site_id || "", unit_id: row.unit_id || "", service_id: row.service_id || "",
       department_id: row.department_id || "", groupe: row.groupe || "", zone: row.zone || "",
       marque: row.marque || "", modele: row.modele || "", numero_serie: row.numero_serie || "",
@@ -236,6 +238,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     const site = sites.find(x => x.id === machineForm.site_id);
     const unit = units.find(x => x.id === machineForm.unit_id);
     const service = services.find(x => x.id === machineForm.service_id);
+    if (machineForm.id && machineForm.source_system === "engineering") { setError("Cet équipement est synchronisé depuis la source Engineering et protégé contre les modifications directes. Modifiez-le dans la source, puis relancez la synchronisation."); return; }
     if (!site || !machineForm.tag.trim() || !machineForm.designation.trim()) { setError("Renseignez le tag, la désignation et le site de l'équipement."); return; }
     const payload = {
       company_id: COMPANY_ID, site_id: machineForm.site_id, unit_id: machineForm.unit_id || null,
@@ -244,7 +247,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       manufacturer: machineForm.marque || null, model: machineForm.modele || null,
       serial_number: machineForm.numero_serie || null, location: machineForm.zone || null,
       status: machineForm.actif ? "active" : "inactive", is_active: !!machineForm.actif,
-      notes: machineForm.commentaire || null, source_system: "engineering",
+      notes: machineForm.commentaire || null, source_system: machineForm.id ? (machineForm.source_system || "sophal-gmao") : "sophal-gmao",
       source_unit: unit ? [unit.code, unit.name].filter(Boolean).join(" · ") : "",
       source_site: site ? [site.code, site.name].filter(Boolean).join(" · ") : "",
       source_group: machineForm.groupe || null, source_zone: machineForm.zone || null,
@@ -296,7 +299,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       const { error } = await db.from("effectif").update(payload).eq("id", savedId).eq("company_id", COMPANY_ID);
       if (error) { setError(error.message); setBusy(false); return; }
     } else {
-      const { data, error } = await db.from("effectif").insert(payload).select("id").single();
+      const { data, error } = await db.from("effectif").insert({ ...payload, id: uid() }).select("id").single();
       if (error) { setError(error.message); setBusy(false); return; }
       savedId = data.id;
     }
@@ -558,9 +561,9 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         </div><div className="eng-columns"><section className="eng-panel"><PanelTitle title="Dernières pannes" meta={breakdowns.length+" enregistrements"}/><DataTable headers={["WO","Équipement","Unité","Problème","Statut"]} rows={breakdowns.slice(0,8).map(x=>[x.wo,x.machine,x.unite,x.probleme,x.statut])}/></section><section className="eng-panel"><PanelTitle title="Prochaines PM" meta={planned.length+" programmées"}/><DataTable headers={["Équipement","Fréquence","Échéance","Responsable"]} rows={planned.slice(0,8).map(x=>[x.machine_tag,x.frequence,x.date_prevue,x.responsable])}/></section></div></>}
 
         {tab==="equipment"&&<><section className="eng-panel"><PanelTitle title="Parc machines Engineering" meta={machines.length+" équipements"} action={canManage?<button className="eng-primary" onClick={()=>openMachine()}><Plus size={15}/> Ajouter une machine</button>:null}/><p className="eng-help">Référentiel commun utilisé par Engineering et Gestion Stock Pro. Les équipements ne sont jamais supprimés depuis cet écran.</p>
-          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Tag","Désignation","Unité","Groupe","Zone","Marque","Modèle","N° série","Mise en service","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{machines.filter(x=>[x.tag,x.designation,x.unite,x.groupe,x.zone,x.marque,x.modele].some(v=>String(v||"").toLowerCase().includes(search.toLowerCase()))).map(x=><tr key={x.org_equipment_id}><td><strong>{x.tag}</strong></td><td>{x.designation}</td><td>{x.unite}</td><td>{x.groupe||"—"}</td><td>{x.zone||"—"}</td><td>{x.marque||"—"}</td><td>{x.modele||"—"}</td><td>{x.numero_serie||"—"}</td><td>{x.date_mise_service||"—"}</td><td><StatusPill value={x.actif?"Actif":"Inactif"}/></td><td>{canManage&&<button className="eng-icon-btn" onClick={()=>openMachine(x)} title="Modifier"><Pencil size={14}/></button>}</td></tr>)}</tbody></table>{!machines.length&&<Empty text="Aucun équipement dans le référentiel."/>}</div>
+          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Tag","Désignation","Unité","Groupe","Zone","Marque","Modèle","N° série","Mise en service","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{machines.filter(x=>[x.tag,x.designation,x.unite,x.groupe,x.zone,x.marque,x.modele].some(v=>String(v||"").toLowerCase().includes(search.toLowerCase()))).map(x=><tr key={x.org_equipment_id}><td><strong>{x.tag}</strong></td><td>{x.designation}</td><td>{x.unite}</td><td>{x.groupe||"—"}</td><td>{x.zone||"—"}</td><td>{x.marque||"—"}</td><td>{x.modele||"—"}</td><td>{x.numero_serie||"—"}</td><td>{x.date_mise_service||"—"}</td><td><StatusPill value={x.actif?"Actif":"Inactif"}/></td><td>{canManage&&x.raw?.source_system!=="engineering"&&<button className="eng-icon-btn" onClick={()=>openMachine(x)} title="Modifier"><Pencil size={14}/></button>}{x.raw?.source_system==="engineering"&&<span className="eng-status neutral">Source Engineering</span>}</td></tr>)}</tbody></table>{!machines.length&&<Empty text="Aucun équipement dans le référentiel."/>}</div>
         </section>
-        {machineFormOpen&&<section className="eng-panel"><PanelTitle title={machineForm.id?"Modifier une fiche machine":"Nouvelle fiche machine"} meta="Tous les champs du référentiel Engineering"/><form className="eng-form" onSubmit={saveMachine}>
+        {machineFormOpen&&<section className="eng-panel"><PanelTitle title={machineForm.id?"Modifier une fiche machine":"Nouvelle fiche machine"} meta="Tous les champs du référentiel Engineering"/>{machineForm.id&&machineForm.source_system==="engineering"&&<div className="eng-alert error">Cette fiche est synchronisée depuis la source Engineering. Elle reste consultable ici, mais sa modification directe est bloquée pour protéger la synchronisation.</div>}<form className="eng-form" onSubmit={saveMachine}>
           <Field label="Tag *"><input required value={machineForm.tag} onChange={e=>setMachineForm({...machineForm,tag:e.target.value})}/></Field>
           <Field label="Désignation *"><input required value={machineForm.designation} onChange={e=>setMachineForm({...machineForm,designation:e.target.value})}/></Field>
           <Field label="Site *"><select required value={machineForm.site_id} onChange={e=>setMachineForm({...machineForm,site_id:e.target.value})}><option value="">Sélectionner...</option>{sites.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></Field>
@@ -577,8 +580,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setMachineFormOpen(false)}>Annuler</button><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div>
         </form></section>}</>}
 
-        {tab==="people"&&<><section className="eng-panel"><PanelTitle title="Registre du personnel Engineering" meta={personnel.length+" personnes · "+personnel.filter(x=>x.actif).length+" actives"} action={canAdmin?<button className="eng-primary" onClick={()=>openPerson()}><Plus size={15}/> Ajouter un membre</button>:null}/><p className="eng-help">Les unités attribuées sont conservées dans le registre d'affectation. Les comptes de connexion et les fiches RH restent deux objets distincts.</p>
-          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Matricule","Nom","Prénom","Fonction","Département","Rôle","Téléphone","E-mail","Site","Contrat","Unités","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{personnel.filter(x=>[x.matricule,x.nom,x.prenom,x.fonction,x.service,x.role,x.email,x.telephone,x.site].some(v=>String(v??"").toLowerCase().includes(search.toLowerCase()))).map(x=><tr key={x.id}><td><strong>{x.matricule}</strong></td><td>{x.nom}</td><td>{x.prenom}</td><td>{x.fonction}</td><td>{x.service}</td><td>{x.role}</td><td>{x.telephone||"—"}</td><td>{x.email||"—"}</td><td>{x.site||"—"}</td><td>{x.type_contrat||"—"}</td><td>{x.toutes_unites?"Toutes":(x.units||[]).join(", ")||"—"}</td><td><StatusPill value={x.actif?"Actif":"Inactif"}/></td><td>{canAdmin&&<button className="eng-icon-btn" onClick={()=>openPerson(x)} title="Modifier"><Pencil size={14}/></button>}</td></tr>)}</tbody></table></div>
+        {tab==="people"&&<><section className="eng-panel"><PanelTitle title="Registre du personnel Engineering" meta={personnel.length+" personnes · "+personnel.filter(x=>x.actif).length+" actives"} action={canCreateStaff?<button className="eng-primary" onClick={()=>openPerson()}><Plus size={15}/> Ajouter un membre</button>:null}/><p className="eng-help">Les unités attribuées sont conservées dans le registre d'affectation. Les comptes de connexion et les fiches RH restent deux objets distincts.</p>
+          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Matricule","Nom","Prénom","Fonction","Département","Rôle","Téléphone","E-mail","Site","Contrat","Unités","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{personnel.filter(x=>[x.matricule,x.nom,x.prenom,x.fonction,x.service,x.role,x.email,x.telephone,x.site].some(v=>String(v??"").toLowerCase().includes(search.toLowerCase()))).map(x=><tr key={x.id}><td><strong>{x.matricule}</strong></td><td>{x.nom}</td><td>{x.prenom}</td><td>{x.fonction}</td><td>{x.service}</td><td>{x.role}</td><td>{x.telephone||"—"}</td><td>{x.email||"—"}</td><td>{x.site||"—"}</td><td>{x.type_contrat||"—"}</td><td>{x.toutes_unites?"Toutes":(x.units||[]).join(", ")||"—"}</td><td><StatusPill value={x.actif?"Actif":"Inactif"}/></td><td>{canEditStaff&&<button className="eng-icon-btn" onClick={()=>openPerson(x)} title="Modifier"><Pencil size={14}/></button>}</td></tr>)}</tbody></table></div>
         </section>
         {personFormOpen&&<section className="eng-panel"><PanelTitle title={personForm.id?"Modifier la fiche personnel":"Nouvelle fiche personnel"} meta="Identité, contrat, coordonnées et affectations"/><form className="eng-form" onSubmit={savePerson}>
           <Field label="Matricule *"><input required value={personForm.matricule} onChange={e=>setPersonForm({...personForm,matricule:e.target.value})}/></Field>
@@ -645,7 +648,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <Field label="SOP associée"><select value={pmForm.id_sop} onChange={e=>setPmForm({...pmForm,id_sop:e.target.value})}><option value="">Aucune</option>{sops.map(x=><option key={x.id} value={x.id}>{x.code} · {x.titre}</option>)}</select></Field>
             <Field label="Commentaire" wide><textarea rows={2} value={pmForm.commentaire} onChange={e=>setPmForm({...pmForm,commentaire:e.target.value})}/></Field>
             <Field label="Motif de report" wide><textarea rows={2} value={pmForm.motif_report} onChange={e=>setPmForm({...pmForm,motif_report:e.target.value})}/></Field>
-            <div className="eng-form-actions">{editingPmId&&<button type="button" className="eng-secondary" onClick={()=>openPM()}>Annuler modification</button>}<button className="eng-primary" disabled={busy}><Save size={15}/> {editingPmId?"Mettre à jour la PM":"Planifier PM"}</button></div>
+            <div className="eng-form-actions">{editingPmId&&<button type="button" className="eng-secondary" onClick={()=>openPM()}>Annuler modification</button>}<button className="eng-primary" disabled={busy||!canPlanPM}><Save size={15}/> {editingPmId?"Mettre à jour la PM":"Planifier PM"}</button></div>
           </form>
         </section><section className="eng-panel"><PanelTitle title="Enregistrer une exécution PM" meta="Technicien · dates · downtime · commentaire"/>
           <form className="eng-form" onSubmit={completePM}>
