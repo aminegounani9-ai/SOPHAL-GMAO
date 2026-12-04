@@ -153,6 +153,8 @@ export default function App() {
   const [authMode, setAuthMode] = useState<"login"|"signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [companies, setCompanies] = useState<Company[]>([]);
   const [company, setCompany] = useState<Company|null>(null);
@@ -593,7 +595,8 @@ export default function App() {
       }
       setLoading(false);
     });
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,next) => {
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((event,next) => {
+      if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
       setSession(next);
       if (!next) { setCompanies([]); setCompany(null); setProducts([]); setModulePermissions({});setHasProjectAccess(false); }
     });
@@ -676,6 +679,47 @@ export default function App() {
     const csv=rows.map(row=>row.map(value=>String.fromCharCode(34)+String(value??"").replace(/"/g,String.fromCharCode(34)+String.fromCharCode(34))+String.fromCharCode(34)).join(";")).join(String.fromCharCode(13,10));
     const blob=new Blob([String.fromCharCode(65279)+csv],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="mouvements-stock-"+new Date().toISOString().slice(0,10)+".csv";link.click();URL.revokeObjectURL(url);
+  }
+
+  async function sendPasswordRecovery() {
+    if (!supabase || !email.trim()) {
+      flash("error", "Saisissez votre adresse e-mail avant de demander la réinitialisation.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin
+      });
+      if (error) throw error;
+      flash("success", "Si cette adresse correspond à un compte, un e-mail de réinitialisation va être envoyé.");
+    } catch (e: any) {
+      flash("error", e?.message || "Impossible d'envoyer l'e-mail de réinitialisation.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveRecoveredPassword(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase) return;
+    if (newPassword.length < 8) {
+      flash("error", "Le nouveau mot de passe doit contenir au moins 8 caractères.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setRecoveryMode(false);
+      setNewPassword("");
+      setPassword("");
+      flash("success", "Mot de passe mis à jour. Vous pouvez continuer avec votre nouveau mot de passe.");
+    } catch (e: any) {
+      flash("error", e?.message || "La mise à jour du mot de passe a échoué.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submitAuth(e: FormEvent) {
@@ -1001,9 +1045,15 @@ export default function App() {
   if (!isSupabaseConfigured) return <div className="config-screen"><div className="auth-card"><div className="brand-mark"><Boxes size={26}/></div><h1>Stock & Project Management</h1><p>{t.configError}</p><code>VITE_SUPABASE_URL<br/>VITE_SUPABASE_PUBLISHABLE_KEY</code></div></div>;
   if (loading) return <div className="loading-screen"><div className="spinner"/><span>{t.loading}</span></div>;
 
+  if (recoveryMode && session) return <div className="auth-screen" dir={rtl?"rtl":"ltr"}>
+    <div className="auth-visual"><div className="auth-brand"><span className="brand-mark app-brand-mark"><img className="app-brand-image" src="/brand-mark.svg" alt="SOPHAL GMAO" /></span><b>SOPHAL GMAO</b></div><div className="visual-copy"><span className="eyebrow">SÉCURITÉ DU COMPTE</span><h1>Réinitialisez votre mot de passe.</h1><p>Choisissez un nouveau mot de passe sécurisé pour votre accès SOPHAL GMAO.</p></div></div>
+    <div className="auth-panel"><form className="auth-form" onSubmit={saveRecoveredPassword}><span className="eyebrow">RÉINITIALISATION</span><h2>Nouveau mot de passe</h2><p>Utilisez au moins 8 caractères.</p><label>Nouveau mot de passe<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required minLength={8} autoComplete="new-password"/></label><button className="primary-btn full" disabled={busy}>{busy?"Mise à jour…":"Enregistrer le nouveau mot de passe"}</button><button type="button" className="text-btn" onClick={()=>void signOut()}>Annuler et se déconnecter</button><div className="secure-note"><ShieldCheck size={15}/> Réinitialisation sécurisée · Supabase Auth</div></form></div>
+    {notice&&<div className={"toast "+notice.type}>{notice.text}</div>}
+  </div>;
+
   if (!session) return <div className="auth-screen" dir={rtl?"rtl":"ltr"}>
-    <div className="auth-visual"><div className="auth-brand"><span className="brand-mark app-brand-mark"><img className="app-brand-image" src="/brand-mark.svg" alt="Stock & Project Management" /></span><b>Stock & Project Management</b></div><div className="visual-copy"><span className="eyebrow">{lang==="ar"?"الصيانة · قطع الغيار · مراقبة المخزون":"MAINTENANCE · SPARE PARTS · STOCK CONTROL"}</span><h1>{lang==="ar"?"تحكم أفضل في مخزونك.":"Votre stock, enfin sous contrôle."}</h1><p>{lang==="ar"?"منصة لإدارة مخزون قطع غيار الصيانة والمعدات.":"Une plateforme dédiée au stock des pièces de rechange de maintenance."}</p><div className="visual-stats"><div><b>01</b><span>{lang==="ar"?"مساحة العمل":lang==="en"?"Workspace":"Espace"}</span></div><div><b>02</b><span>{lang==="ar"?"المخزون":lang==="en"?"Inventory":"Stock"}</span></div><div><b>03</b><span>{lang==="ar"?"التحليلات":lang==="en"?"Insights":"Analyses"}</span></div></div></div><div className="visual-footer">Stock & Project Management · {new Date().getFullYear()}</div></div>
-    <div className="auth-panel"><div className="lang-switch"><Languages size={16}/><select value={lang} onChange={e=>setLang(e.target.value as Lang)}><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select></div><form className="auth-form" onSubmit={submitAuth}><span className="eyebrow">{authMode==="login"?"ESPACE SÉCURISÉ":"NOUVEAU COMPTE"}</span><h2>{authMode==="login"?t.login:t.signup}</h2><p>{t.authSubtitle}</p><label>{t.email}<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label><label>{t.password}<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} autoComplete={authMode==="login"?"current-password":"new-password"}/></label><button className="primary-btn full" disabled={busy}>{busy?t.loading:authMode==="login"?t.login:t.signup}</button>{authMode==="login"&&<button type="button" className="demo-access-btn" onClick={()=>void startDemoAccess()} disabled={busy}><PlayCircle size={17}/><span>{busy?(lang==="ar"?"جارٍ التحضير...":lang==="en"?"Preparing demo...":"Préparation de la démo..."):(lang==="ar"?"جرّب النسخة التجريبية":lang==="en"?"Try the demo version":"Essayer la version démo")}</span><small>{lang==="ar"?"دخول مباشر دون حساب":lang==="en"?"Instant access · No account":"Accès direct · Sans compte"}</small></button>}{inviteFlow&&<div className="auth-toggle">{authMode==="login"?t.haveAccount:t.login} <button type="button" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?t.signup:t.login}</button></div>}
+    <div className="auth-visual"><div className="auth-brand"><span className="brand-mark app-brand-mark"><img className="app-brand-image" src="/brand-mark.svg" alt="SOPHAL GMAO" /></span><b>SOPHAL GMAO</b></div><div className="visual-copy"><span className="eyebrow">{lang==="ar"?"الصيانة · قطع الغيار · مراقبة المخزون":"MAINTENANCE · ENGINEERING · STOCK CONTROL"}</span><h1>{lang==="ar"?"تحكم موحّد في الصيانة والمخزون.":"Toute votre maintenance, dans un seul espace."}</h1><p>{lang==="ar"?"منصة موحدة لإدارة الصيانة والمعدات وقطع الغيار.":"La plateforme intégrée pour l'Engineering, les équipements et les pièces de rechange."}</p><div className="visual-stats"><div><b>01</b><span>Engineering</span></div><div><b>02</b><span>Équipements</span></div><div><b>03</b><span>Magasin</span></div></div></div><div className="visual-footer">SOPHAL GMAO · {new Date().getFullYear()}</div></div>
+    <div className="auth-panel"><div className="lang-switch"><Languages size={16}/><select value={lang} onChange={e=>setLang(e.target.value as Lang)}><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select></div><form className="auth-form" onSubmit={submitAuth}><span className="eyebrow">{authMode==="login"?"ESPACE SÉCURISÉ":"NOUVEAU COMPTE"}</span><h2>{authMode==="login"?"Connexion SOPHAL GMAO":t.signup}</h2><p>Connectez-vous à votre espace de travail unifié.</p><label>{t.email}<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label><label>{t.password}<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} autoComplete={authMode==="login"?"current-password":"new-password"}/></label>{authMode==="login"&&<button type="button" className="text-btn recovery-link" onClick={()=>void sendPasswordRecovery()} disabled={busy}>Mot de passe oublié ?</button>}<button className="primary-btn full" disabled={busy}>{busy?t.loading:authMode==="login"?"Se connecter":t.signup}</button>{authMode==="login"&&<button type="button" className="demo-access-btn" onClick={()=>void startDemoAccess()} disabled={busy}><PlayCircle size={17}/><span>{busy?(lang==="ar"?"جارٍ التحضير...":lang==="en"?"Preparing demo...":"Préparation de la démo..."):(lang==="ar"?"جرّب النسخة التجريبية":lang==="en"?"Try the demo version":"Essayer la version démo")}</span><small>{lang==="ar"?"دخول مباشر دون حساب":lang==="en"?"Instant access · No account":"Accès direct · Sans compte"}</small></button>}{inviteFlow&&<div className="auth-toggle">{authMode==="login"?t.haveAccount:t.login} <button type="button" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?t.signup:t.login}</button></div>}
       {!inviteFlow&&<div className="auth-toggle">Accès réservé aux utilisateurs invités par l’administrateur.</div>}<div className="secure-note"><ShieldCheck size={15}/> Connexion sécurisée · Supabase Auth</div></form></div>
     {notice&&<div className={"toast "+notice.type}>{notice.text}</div>}
   </div>;
