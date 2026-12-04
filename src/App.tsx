@@ -1,51 +1,132 @@
-import { useState } from "react";
-import { Activity, Boxes, Building2, ChevronRight, ClipboardList, Gauge, Layers3, Menu, PackageSearch, ShieldCheck, Wrench, X } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import {
+  Activity, Boxes, Building2, ChevronRight, ClipboardList, Gauge, Layers3,
+  Menu, PackageSearch, ShieldCheck, Wrench, X, ArrowUpRight, LockKeyhole,
+  Smartphone, Database, CheckCircle2, Clock3
+} from "lucide-react";
 
 type Area = "overview" | "engineering" | "stock" | "security";
-const modules = [
-  { name: "Équipements", group: "Engineering", icon: Wrench },
-  { name: "Gestion des pannes", group: "Engineering", icon: Activity },
-  { name: "Maintenance préventive", group: "Engineering", icon: ClipboardList },
-  { name: "Exécution PM", group: "Engineering", icon: ClipboardList },
-  { name: "Operating Time & KPI", group: "Engineering", icon: Gauge },
-  { name: "SOP & documentation", group: "Engineering", icon: Layers3 },
-  { name: "Organisation", group: "Stock Pro", icon: Building2 },
-  { name: "Magasins & emplacements", group: "Stock Pro", icon: Boxes },
-  { name: "Catalogue des pièces", group: "Stock Pro", icon: PackageSearch },
-  { name: "Stock & mouvements", group: "Stock Pro", icon: Boxes },
-  { name: "Demandes & réservations", group: "Stock Pro", icon: ClipboardList },
-  { name: "Achats & fournisseurs", group: "Stock Pro", icon: Building2 },
-  { name: "Inventaire & retours", group: "Stock Pro", icon: PackageSearch },
-  { name: "Projets & suivi", group: "Stock Pro", icon: Layers3 }
-];
-const nav = [
+
+const StockProApp = lazy(async () => {
+  await import("./integrations/stock-pro/src/styles.css");
+  await import("./integrations/stock-pro/src/project-gantt.css");
+  return import("./integrations/stock-pro/src/App");
+});
+
+const navigation = [
   { id: "overview" as const, label: "Vue générale", icon: Gauge },
   { id: "engineering" as const, label: "Maintenance Engineering", icon: Wrench },
   { id: "stock" as const, label: "Gestion de stock", icon: Boxes },
   { id: "security" as const, label: "Sécurité & architecture", icon: ShieldCheck }
 ];
+
+const engineeringModules = [
+  { name: "Parc équipements", detail: "Machines, tags, unités et historique", icon: Wrench },
+  { name: "Gestion des pannes", detail: "Déclaration, suivi et clôture des WO", icon: Activity },
+  { name: "Maintenance préventive", detail: "Planification et exécution des PM", icon: ClipboardList },
+  { name: "Operating Time", detail: "Heures de marche et temps d'arrêt", icon: Clock3 },
+  { name: "KPI & fiabilité", detail: "MTBF, MTTR, disponibilité et tendances", icon: Gauge },
+  { name: "SOP & documentation", detail: "Procédures et traçabilité technique", icon: Layers3 }
+];
+
+const stockModules = [
+  { name: "Pièces de rechange", detail: "Catalogue, références, seuils et compatibilités", icon: PackageSearch },
+  { name: "Magasins & emplacements", detail: "Entrepôts, affectations et cartographie", icon: Boxes },
+  { name: "Demandes & réservations", detail: "Workflow de demande et mise à disposition", icon: ClipboardList },
+  { name: "Achats & fournisseurs", detail: "Commandes, réceptions et fournisseurs", icon: Building2 },
+  { name: "Inventaire & mouvements", detail: "Entrées, sorties, transferts et retours", icon: Activity },
+  { name: "Assistant magasin mobile", detail: "Scan QR / code-barres sur smartphone", icon: Smartphone },
+  { name: "Projets & rapports", detail: "Suivi des projets et rapports professionnels", icon: Layers3 },
+  { name: "Utilisateurs & organisation", detail: "Rôles, sociétés et périmètres d'accès", icon: ShieldCheck }
+];
+
+function StatusPill({ children, tone = "muted" }: { children: React.ReactNode; tone?: "muted" | "success" | "warning" }) {
+  return <span className={`status-pill status-${tone}`}>{children}</span>;
+}
+
+function ModuleCard({ item, status }: { item: { name: string; detail: string; icon: any }; status: string }) {
+  const Icon = item.icon;
+  return <article className="module-card">
+    <div className="module-icon"><Icon size={19} /></div>
+    <div className="module-info"><h3>{item.name}</h3><small>{item.detail}</small><span className="module-state">{status}</span></div>
+    <ChevronRight className="module-arrow" size={17} />
+  </article>;
+}
+
 export default function App() {
   const [area, setArea] = useState<Area>("overview");
   const [menuOpen, setMenuOpen] = useState(false);
-  const visibleModules = modules.filter(m => area === "engineering" ? m.group === "Engineering" : area === "stock" ? m.group === "Stock Pro" : true);
+  const current = navigation.find(item => item.id === area)!;
+
+  if (area === "stock") {
+    return <div className="stock-workspace">
+      <div className="stock-return"><button onClick={() => setArea("overview")}><ArrowUpRight size={16} /> Retour à SOPHAL GMAO</button><span>MODULE GESTION DE STOCK · SOURCE STOCK PRO</span></div>
+      <Suspense fallback={<div className="module-loading"><div className="loading-spinner" />Chargement des modules Gestion Stock Pro…</div>}>
+        <StockProApp />
+      </Suspense>
+    </div>;
+  }
+
   return <div className="app-shell">
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
-      <div className="brand"><div className="brand-mark"><Wrench size={21}/></div><div><strong>SOPHAL GMAO</strong><span>MAINTENANCE & STOCK</span></div><button className="icon-button mobile-close" onClick={() => setMenuOpen(false)} aria-label="Fermer"><X/></button></div>
+      <div className="brand">
+        <div className="brand-mark"><Wrench size={21} /></div>
+        <div><strong>SOPHAL GMAO</strong><span>MAINTENANCE & STOCK</span></div>
+        <button className="icon-button mobile-close" onClick={() => setMenuOpen(false)} aria-label="Fermer"><X /></button>
+      </div>
       <div className="workspace-label">ESPACE DE TRAVAIL</div>
-      <nav>{nav.map(item => { const Icon = item.icon; return <button key={item.id} className={`nav-item ${area === item.id ? "active" : ""}`} onClick={() => {setArea(item.id);setMenuOpen(false);}}><Icon size={18}/><span>{item.label}</span><ChevronRight size={15}/></button>; })}</nav>
-      <div className="sidebar-bottom"><div className="environment"><span className="status-dot"/> PREVIEW ENVIRONMENT</div><div className="sidebar-foot"><ShieldCheck size={15}/> Données de production non connectées</div></div>
+      <nav>{navigation.map(item => {
+        const Icon = item.icon;
+        return <button key={item.id} className={`nav-item ${area === item.id ? "active" : ""}`} onClick={() => { setArea(item.id); setMenuOpen(false); }}>
+          <Icon size={18} /><span>{item.label}</span><ChevronRight size={15} />
+        </button>;
+      })}</nav>
+      <div className="sidebar-bottom">
+        <div className="environment"><span className="status-dot" /> ENVIRONNEMENT DE PRÉPARATION</div>
+        <div className="sidebar-foot"><ShieldCheck size={15} /> Connexions Production contrôlées</div>
+      </div>
     </aside>
-    {menuOpen && <button className="scrim" onClick={() => setMenuOpen(false)} aria-label="Fermer le menu"/>}
+    {menuOpen && <button className="scrim" onClick={() => setMenuOpen(false)} aria-label="Fermer le menu" />}
     <main className="main">
-      <header className="topbar"><button className="icon-button mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu"><Menu/></button><div className="breadcrumb">SOPHAL <span>/</span> {nav.find(n => n.id === area)?.label}</div><div className="topbar-right"><span className="preview-pill">PREVIEW</span><div className="avatar">GM</div></div></header>
-      <section className="content"><div className="eyebrow">PLATEFORME UNIFIÉE · SOPHAL</div>
-        <div className="hero-row"><div><h1>{area === "overview" ? "Vue générale" : nav.find(n => n.id === area)?.label}</h1><p className="subtitle">Un espace central pour la maintenance industrielle et la gestion des pièces de rechange.</p></div><div className="hero-symbol"><Layers3 size={28}/></div></div>
-        {area === "security" ? <div className="security-panel"><div className="panel-icon"><ShieldCheck/></div><div><h2>Architecture en mode sécurisé</h2><p>Les connexions aux bases Engineering et Stock Pro sont volontairement désactivées dans cette version Preview.</p><ul><li>Deux projets Supabase indépendants</li><li>Aucune clé privée dans le navigateur</li><li>Vérification des autorisations avant activation des modules</li><li>Aucune migration ni suppression de données</li></ul></div></div> : <>
-          <div className="notice"><div className="notice-icon"><ShieldCheck size={19}/></div><div><strong>Version de préparation — données réelles non connectées</strong><p>Cette interface valide le déploiement Cloudflare et la navigation. Les modules seront activés après intégration et validation des contrôles d'accès.</p></div></div>
-          <div className="section-heading"><div><h2>{area === "overview" ? "Domaines fonctionnels" : "Modules"}</h2><p>{visibleModules.length} domaines recensés dans le périmètre</p></div><span className="count">{visibleModules.length} MODULES</span></div>
-          <div className="module-grid">{visibleModules.map(module => {const Icon = module.icon;return <article className="module-card" key={module.name}><div className="module-icon"><Icon size={19}/></div><div className="module-info"><span>{module.group}</span><h3>{module.name}</h3><small>Intégration à valider</small></div><ChevronRight className="module-arrow" size={17}/></article>;})}</div>
+      <header className="topbar">
+        <button className="icon-button mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu"><Menu /></button>
+        <div className="breadcrumb">SOPHAL <span>/</span> {current.label}</div>
+        <div className="topbar-right"><span className="preview-pill">INTÉGRATION</span><div className="avatar">SG</div></div>
+      </header>
+      <section className="content">
+        <div className="eyebrow">PLATEFORME UNIFIÉE · SOPHAL</div>
+        <div className="hero-row">
+          <div><h1>{area === "overview" ? "Centre de pilotage" : current.label}</h1>
+            <p className="subtitle">Une plateforme professionnelle pour la maintenance industrielle et la gestion des pièces de rechange.</p></div>
+          <div className="hero-symbol"><Layers3 size={28} /></div>
+        </div>
+
+        {area === "overview" && <>
+          <div className="dashboard-hero">
+            <div><span className="eyebrow">SOPHAL MAINTENANCE & RELIABILITY</span><h2>Un seul espace. Deux domaines métiers.</h2>
+              <p>Centralisation des opérations Engineering et Gestion de stock, avec conservation des systèmes sources et de leurs périmètres de sécurité.</p></div>
+            <div className="dashboard-hero-mark"><Wrench size={28} /><span>GMAO</span></div>
+          </div>
+          <div className="section-heading"><div><h2>État des intégrations</h2><p>État technique réel du projet — sans données opérationnelles fictives</p></div><span className="count">2 DOMAINES</span></div>
+          <div className="integration-grid">
+            <article className="integration-card"><div className="integration-card-top"><span className="module-icon"><Wrench size={20}/></span><StatusPill tone="warning">À sécuriser</StatusPill></div><h3>Maintenance Engineering</h3><p>Interface source importée. Migration de l'API et sécurisation des accès avant activation des données.</p><div className="integration-meta"><span><Database size={14}/> Source SQL.js / Supabase</span><span><LockKeyhole size={14}/> Accès Production désactivé</span></div><button onClick={() => setArea("engineering")}>Voir le périmètre <ArrowUpRight size={15}/></button></article>
+            <article className="integration-card"><div className="integration-card-top"><span className="module-icon"><Boxes size={20}/></span><StatusPill tone="success">Code importé</StatusPill></div><h3>Gestion Stock Pro</h3><p>Modules métier et assistant mobile importés. Connexion Supabase activable par configuration et validation des autorisations.</p><div className="integration-meta"><span><Database size={14}/> Supabase séparé</span><span><Smartphone size={14}/> Scan mobile conservé</span></div><button onClick={() => setArea("stock")}>Ouvrir Gestion de stock <ArrowUpRight size={15}/></button></article>
+          </div>
+          <div className="notice"><div className="notice-icon"><ShieldCheck size={19}/></div><div><strong>Protection des données en place</strong><p>Aucune migration, suppression ou modification des bases Production n'a été exécutée. Les deux projets Supabase restent séparés.</p></div></div>
         </>}
-        <footer><span>© SOPHAL GMAO</span><span>Architecture preview · Build foundation</span></footer>
+
+        {area === "engineering" && <>
+          <div className="notice"><div className="notice-icon"><LockKeyhole size={19}/></div><div><strong>Interface source préservée — activation métier en attente</strong><p>Le frontend Engineering est importé. Son backend Express + SQL.js doit être adapté à un stockage durable et les contrôles d'accès doivent être corrigés et testés avant toute connexion Production.</p></div></div>
+          <div className="section-heading"><div><h2>Modules Maintenance Engineering</h2><p>Fonctionnalités conservées dans le périmètre d'intégration</p></div><span className="count">6 MODULES</span></div>
+          <div className="module-grid">{engineeringModules.map(item => <ModuleCard key={item.name} item={item} status="Importé · API à finaliser" />)}</div>
+        </>}
+
+        {area === "security" && <div className="security-panel">
+          <div className="panel-icon"><ShieldCheck /></div><div><h2>Architecture et sécurité</h2><p>La plateforme conserve deux systèmes de données indépendants derrière une interface unifiée.</p>
+            <ul><li>Stock Pro : Supabase séparé, clé publishable uniquement côté navigateur.</li><li>Engineering : backend à migrer et sécuriser avant activation.</li><li>Cloudflare Worker : couche API, sans accès Production activé pour le moment.</li><li>Synchronisation : idempotence, journal d'audit et contrôle des périmètres requis.</li><li>Aucune migration SQL ou écriture Production automatique.</li></ul>
+          </div>
+        </div>}
+        <footer><span>© SOPHAL GMAO</span><span>Engineering · Stock Pro · Architecture unifiée</span></footer>
       </section>
     </main>
   </div>;
