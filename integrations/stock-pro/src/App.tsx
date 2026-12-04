@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import {
   Activity, Bell, Boxes, Building2, CheckCheck, ChevronDown, CircleHelp, FileSpreadsheet, Download, FolderKanban, Map as MapIcon, Gauge,
   LayoutDashboard, LogOut, Package, Plus, Search, Settings,
-  Truck, Users, Warehouse, Smartphone, X, Languages, ShieldCheck, ArrowLeftRight, ClipboardCheck, BarChart3,, ScanBarcode, Wrench, Trash2, PlayCircle, Menu
+  Truck, Users, Warehouse, Smartphone, X, Languages, ShieldCheck, ArrowLeftRight, ClipboardCheck, BarChart3, ScanBarcode, Wrench, Trash2, PlayCircle, Menu
 } from "lucide-react";
 import ModuleErrorBoundary from "./ModuleErrorBoundary";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
