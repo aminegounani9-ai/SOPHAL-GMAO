@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowLeft, Boxes, CalendarDays, CheckCircle2, Clock3, Gauge, LogIn, Package, Plus, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, ArrowLeft, Boxes, CalendarDays, CheckCircle2, Clock3, Gauge, LogIn, Plus, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import "./engineering.css";
 
@@ -54,6 +54,13 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
     if (!db || !user) return;
     setBusy(true); setError("");
     try {
+      const { data: membership, error: membershipError } = await db.from("company_members").select("role,is_active").eq("company_id", COMPANY_ID).eq("user_id", user.id).maybeSingle();
+      if (membershipError) throw membershipError;
+      if (!membership?.is_active) {
+        setError("Compte authentifié, mais aucun accès à SOPHAL SPA n'est encore attribué. Le compte doit être réinvité et associé à l'entreprise.");
+        setBusy(false);
+        return;
+      }
       const queries = await Promise.all([
         db.from("machines").select("*").eq("company_id", COMPANY_ID).order("tag"),
         db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(500),
