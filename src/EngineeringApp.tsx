@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Activity, AlertTriangle, ArrowLeft, Boxes, CalendarDays, CheckCircle2, Clock3, Gauge, LogIn, Plus, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import "./engineering.css";
@@ -96,7 +97,7 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
   const filteredBreakdowns = breakdowns.filter(x => [x.wo,x.machine,x.probleme,x.unite,x.statut].some(v => String(v ?? "").toLowerCase().includes(search.toLowerCase())));
   const filteredPM = planned.filter(x => [x.machine_tag,x.machine_designation,x.unite,x.frequence,x.statut].some(v => String(v ?? "").toLowerCase().includes(search.toLowerCase())));
 
-  async function signIn(e: React.FormEvent) {
+  async function signIn(e: FormEvent) {
     e.preventDefault(); if (!db) return;
     setBusy(true); setAuthError("");
     const { error } = await db.auth.signInWithPassword({ email: email.trim(), password });
@@ -105,7 +106,7 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
   }
   async function signOut() { if (db) await db.auth.signOut(); setUser(null); }
 
-  async function createBreakdown(e: React.FormEvent) {
+  async function createBreakdown(e: FormEvent) {
     e.preventDefault(); if (!db) return;
     const machine = machineByTag.get(woForm.machine);
     if (!machine || !woForm.problem.trim()) return;
@@ -121,7 +122,7 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
     setBusy(false);
   }
 
-  async function createPM(e: React.FormEvent) {
+  async function createPM(e: FormEvent) {
     e.preventDefault(); if (!db) return;
     const machine = machineByTag.get(pmForm.machine_tag); if (!machine) return;
     setBusy(true); setError(""); setNotice("");
@@ -135,7 +136,7 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
     setBusy(false);
   }
 
-  async function completePM(e: React.FormEvent) {
+  async function completePM(e: FormEvent) {
     e.preventDefault(); if (!db || !completeForm.pmId) return;
     setBusy(true); setError(""); setNotice("");
     const { error } = await db.rpc("complete_engineering_pm", {
@@ -147,7 +148,7 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
     setBusy(false);
   }
 
-  async function createOperatingTime(e: React.FormEvent) {
+  async function createOperatingTime(e: FormEvent) {
     e.preventDefault(); if (!db) return;
     const machine = machineByTag.get(timeForm.machine); if (!machine) return;
     setBusy(true); setError(""); setNotice("");
@@ -161,7 +162,7 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
     setBusy(false);
   }
 
-  async function linkRequest(e: React.FormEvent) {
+  async function linkRequest(e: FormEvent) {
     e.preventDefault(); if (!db || !linkForm.panne_id || !linkForm.request_id) return;
     setBusy(true); setError(""); setNotice("");
     const { error } = await db.from("engineering_stock_work_order_links").insert({
@@ -215,7 +216,7 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
   </div>;
 }
 
-function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function Kpi({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return <article className="eng-kpi"><span>{icon}</span><small>{label}</small><strong>{value}</strong></article>;
 }
 function DataTable({ headers, rows }: { headers: string[]; rows: any[][] }) {
