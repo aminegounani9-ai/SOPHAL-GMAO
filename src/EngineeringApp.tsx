@@ -18,7 +18,7 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "requests", label: "Demandes magasin" }, { id: "sop", label: "SOP" },
   { id: "settings", label: "Paramètres / Référentiels" }, { id: "stats", label: "Statistiques & fiabilité" }
 ];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const d = new Date(); const p = (n: number) => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); };
 const localDateTime = () => {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
@@ -333,7 +333,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       date_fin: row.date_fin ? String(row.date_fin).replace(" ", "T").slice(0, 16) : "",
       downtime: String(row.downtime || 0), statut: row.statut || "Open"
     });
-    setWoPieces(panneParts.filter(x => x.panne_id === row.id).map(x => ({ piece_id: String(x.piece_id || ""), quantity: String(x.quantite || 1), nom: x.nom, reference: x.reference, existing: true })));
+    setWoPieces(panneParts.filter(x => x.panne_id === row.id).map(x => ({ id: x.id, piece_id: String(x.piece_id || ""), quantity: String(x.quantite || 1), nom: x.nom, reference: x.reference, existing: true })));
     setTab("breakdowns");
   }
   async function saveBreakdown(e: FormEvent) {
@@ -363,6 +363,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (error) { setError(error.message); setBusy(false); return; }
       panneId = data.id;
     }
+    const existingPartRows = woPieces.filter(x => x.existing && x.id);
     const partRows = woPieces.filter(x => x.piece_id && !x.existing).map(x => {
       const ref = partRefs.find(p => String(p.id) === String(x.piece_id));
       return {
@@ -372,9 +373,25 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         technicien: woForm.technicien || null, equipment_id: machine.org_equipment_id
       };
     });
+    // Persist quantity and WO metadata edits for parts already linked to this breakdown.
+    // Existing associations are updated in place; this flow never deletes historical rows.
+    const existingPartResults = await Promise.all(existingPartRows.map(async (x: Row) => {
+      const ref = partRefs.find(p => String(p.id) === String(x.piece_id));
+      return db.from("panne_pieces").update({
+        quantite: Math.max(1, Number(x.quantity || 1)), machine: machine.tag, wo,
+        reference: ref?.reference || x.reference || null, nom: ref?.nom || x.nom || "Pièce",
+        date_utilisation: datePart(woForm.date_panne) || today(),
+        technicien: woForm.technicien || null, equipment_id: machine.org_equipment_id
+      }).eq("id", x.id).eq("company_id", COMPANY_ID).eq("panne_id", panneId);
+    }));
+    const existingPartError = existingPartResults.find((result: any) => result.error)?.error;
+    if (existingPartError) {
+      setError("WO enregistré, mais la mise à jour des pièces déjà liées a échoué : " + existingPartError.message);
+      setBusy(false); await load(); return;
+    }
     if (partRows.length) {
       const { error } = await db.from("panne_pieces").insert(partRows);
-      if (error) { setError("WO enregistré, mais les pièces consommées n'ont pas été liées : " + error.message); setBusy(false); await load(); return; }
+      if (error) { setError("WO enregistré, mais les nouvelles pièces consommées n'ont pas été liées : " + error.message); setBusy(false); await load(); return; }
     }
     setNotice(editingBreakdownId ? "Ordre de travail mis à jour." : "Ordre de travail " + wo + " créé.");
     setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); await load(); setBusy(false);
