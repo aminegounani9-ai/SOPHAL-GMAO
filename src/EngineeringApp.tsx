@@ -25,7 +25,8 @@ const localDateTime = () => {
   return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
 };
 const stamp = () => new Date().toISOString().replace("T", " ").slice(0, 19);
-const uid = () => globalThis.crypto?.randomUUID?.() ?? ("gmao-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+const normalizeUnitCode = (v: any) => String(v || "").replace(/^U3\/1$/, "U3-1").replace(/^U3\/2$/, "U3-2");
+const uid = () => globalThis.crypto?.randomUUID?.() ?? "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === "x" ? r : (r & 3 | 8)).toString(16); });
 const datePart = (v: string) => v ? v.slice(0, 10) : "";
 const timePart = (v: string) => v && v.includes("T") ? v.slice(11, 16) : "";
 const dbDateTime = (v: string) => v ? v.replace("T", " ") : "";
@@ -98,6 +99,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [unitFilter, setUnitFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [monthFilter, setMonthFilter] = useState("");
+  const [timeUnitFilter, setTimeUnitFilter] = useState("");
 
   const canManage = ["owner", "admin", "director", "manager", "supervisor"].includes(membershipRole);
   const canPlanPM = canManage || membershipRole === "shift_leader";
@@ -142,7 +144,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       const badIndex = results.findIndex((q: any) => q.error);
       if (badIndex >= 0) throw new Error("Chargement Engineering — requête " + (badIndex + 1) + " : " + results[badIndex].error.message);
       const [equipmentRows, staffRows, staffUnitRows, panneRows, pmRows, realizedRows, timeRows, productRows, partRows, machinePartRows, pannePartRows, requestRows, linkRows, sopRows, unitRows, siteRows, serviceRows] = results.map((q: any) => q.data || []);
-      const unitNames = new Map(unitRows.map((x: any) => [x.id, [x.code, x.name].filter(Boolean).join(" · ")]));
+      const unitNames = new Map(unitRows.map((x: any) => [x.id, normalizeUnitCode(x.code || x.name)]));
       const siteNames = new Map(siteRows.map((x: any) => [x.id, [x.code, x.name].filter(Boolean).join(" · ")]));
       const staffUnits = new Map<string, string[]>();
       staffUnitRows.forEach((x: any) => staffUnits.set(x.effectif_id, [...(staffUnits.get(x.effectif_id) || []), x.unite]));
@@ -248,7 +250,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       serial_number: machineForm.numero_serie || null, location: machineForm.zone || null,
       status: machineForm.actif ? "active" : "inactive", is_active: !!machineForm.actif,
       notes: machineForm.commentaire || null, source_system: machineForm.id ? (machineForm.source_system || "sophal-gmao") : "sophal-gmao",
-      source_unit: unit ? [unit.code, unit.name].filter(Boolean).join(" · ") : "",
+      source_unit: unit ? normalizeUnitCode(unit.code || unit.name) : "",
       source_site: site ? [site.code, site.name].filter(Boolean).join(" · ") : "",
       source_group: machineForm.groupe || null, source_zone: machineForm.zone || null,
       commissioned_at: machineForm.date_mise_service || null,
@@ -537,6 +539,12 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   </div>;
 
   const staffOptions = personnel.filter(x => x.actif !== false);
+  const engineeringUnits = [...new Set([
+    ...units.map(x => normalizeUnitCode(x.code || x.name)),
+    ...machines.map(x => x.unite),
+    ...breakdowns.map(x => x.unite),
+    ...personnel.flatMap(x => x.units || [])
+  ].filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), "fr"));
 
   return <div className={"engineering-app theme-" + theme + (embedded ? " eng-embedded" : "")} style={{ "--eng-accent": brandPrimary || "#087e78", "--eng-green": brandAccent || "#6f9f68" } as any}>
     {!embedded&&<header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES</span><div><span>{user.email}</span><button onClick={signOut}>Déconnexion</button></div></header>}
@@ -603,7 +611,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           <Field label="Commentaire départ" wide><textarea rows={2} value={personForm.commentaire_depart} onChange={e=>setPersonForm({...personForm,commentaire_depart:e.target.value})}/></Field>
           <Field label="Toutes les unités"><input type="checkbox" checked={personForm.toutes_unites} onChange={e=>setPersonForm({...personForm,toutes_unites:e.target.checked})}/></Field>
           <Field label="Actif"><input type="checkbox" checked={personForm.actif} onChange={e=>setPersonForm({...personForm,actif:e.target.checked})}/></Field>
-          <div className="eng-field eng-field-wide"><span>Unités affectées</span><div className="eng-check-grid">{units.map(x=><label key={x.id}><input type="checkbox" checked={personForm.units.includes(x.name)} onChange={e=>setPersonForm(v=>({...v,units:e.target.checked?[...v.units,x.name]:v.units.filter((n:string)=>n!==x.name)}))}/>{x.code} · {x.name}</label>)}</div><small>Les affectations sélectionnées sont ajoutées sans effacer les affectations historiques.</small></div>
+          <div className="eng-field eng-field-wide"><span>Unités affectées</span><div className="eng-check-grid">{engineeringUnits.map(x=><label key={x}><input type="checkbox" checked={personForm.units.includes(x)} onChange={e=>setPersonForm(v=>({...v,units:e.target.checked?[...v.units,x]:v.units.filter((n:string)=>n!==x)}))}/>{x}</label>)}</div><small>Les affectations sélectionnées sont ajoutées sans effacer les affectations historiques.</small></div>
           <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setPersonFormOpen(false)}>Annuler</button><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div>
         </form></section>}</>}
 
@@ -611,7 +619,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           <form className="eng-form" onSubmit={saveBreakdown}>
             <Field label="N° WO / Référence"><input value={woForm.wo} onChange={e=>setWoForm({...woForm,wo:e.target.value})} placeholder="Généré automatiquement si vide"/></Field>
             <Field label="Date et heure de la panne *"><input type="datetime-local" required value={woForm.date_panne} onChange={e=>setWoForm({...woForm,date_panne:e.target.value})}/></Field>
-            <Field label="Unité *"><select required value={woForm.unite} onChange={e=>setWoForm({...woForm,unite:e.target.value,machine:""})}><option value="">Sélectionner...</option>{units.map(x=><option key={x.id} value={x.name}>{x.code} · {x.name}</option>)}</select></Field>
+            <Field label="Unité *"><select required value={woForm.unite} onChange={e=>setWoForm({...woForm,unite:e.target.value,machine:""})}><option value="">Sélectionner...</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field>
             <Field label="Machine *"><select required value={woForm.machine} onChange={e=>{const m=machineByTag.get(e.target.value);setWoForm(v=>({...v,machine:e.target.value,area:m?.zone||v.area,unite:m?.unite||v.unite}));}}><option value="">Sélectionner...</option>{machines.filter(x=>!woForm.unite||x.unite===woForm.unite).map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field>
             <Field label="Scanner QR / code-barres"><button type="button" className="eng-secondary" onClick={()=>setNotice("Utilisez le module Mobile Warehouse pour scanner un équipement, puis revenez à cette saisie.")}><ScanBarcode size={15}/> Ouvrir l'assistant de scan</button></Field>
             <Field label="Zone / Area"><input list="eng-zones" value={woForm.area} onChange={e=>setWoForm({...woForm,area:e.target.value})}/><datalist id="eng-zones">{machines.map(x=>x.zone).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).map(x=><option key={x} value={x}/>)}</datalist></Field>
@@ -631,13 +639,13 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         </section>}
 
         {tab==="breakdownList"&&<section className="eng-panel"><PanelTitle title="Historique des pannes & ordres de travail" meta={filteredBreakdowns.length+" affichées / "+breakdowns.length+" total"}/>
-          <div className="eng-filter-row"><Field label="Unité"><select value={unitFilter} onChange={e=>setUnitFilter(e.target.value)}><option value="">Toutes les unités</option>{units.map(x=><option key={x.id} value={x.name}>{x.name}</option>)}</select></Field><Field label="Statut"><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">Tous les statuts</option><option>Open</option><option>In progress</option><option>Close</option><option>Resolved</option></select></Field><Field label="Mois"><input type="month" value={monthFilter} onChange={e=>setMonthFilter(e.target.value)}/></Field><button className="eng-secondary" onClick={()=>{setUnitFilter("");setStatusFilter("");setMonthFilter("");setSearch("")}}>Réinitialiser</button></div>
+          <div className="eng-filter-row"><Field label="Unité"><select value={unitFilter} onChange={e=>setUnitFilter(e.target.value)}><option value="">Toutes les unités</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field><Field label="Statut"><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">Tous les statuts</option><option>Open</option><option>In progress</option><option>Close</option><option>Resolved</option></select></Field><Field label="Mois"><input type="month" value={monthFilter} onChange={e=>setMonthFilter(e.target.value)}/></Field><button className="eng-secondary" onClick={()=>{setUnitFilter("");setStatusFilter("");setMonthFilter("");setSearch("")}}>Réinitialiser</button></div>
           <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["WO","Date","Unité","Machine","Area","Problème","Service","Technicien","Downtime","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredBreakdowns.map(x=><tr key={x.id}><td><strong>{x.wo}</strong></td><td>{x.date_panne} {x.heure_panne}</td><td>{x.unite}</td><td>{x.machine}</td><td>{x.area||"—"}</td><td className="eng-cell-long">{x.probleme}</td><td>{x.service||"—"}</td><td>{x.technicien||"—"}</td><td>{x.downtime||0} min</td><td><StatusPill value={x.statut}/></td><td><button className="eng-icon-btn" onClick={()=>openBreakdown(x)} title="Modifier"><Pencil size={14}/></button></td></tr>)}</tbody></table>{!filteredBreakdowns.length&&<Empty text="Aucune panne ne correspond aux filtres."/ >}</div>
         </section>}
 
         {tab==="pm"&&<><section className="eng-panel"><PanelTitle title={editingPmId?"Modifier le planning PM":"Planifier une maintenance préventive"} meta="Machine · fréquence · tolérance · responsable · service · SOP"/>
           <form className="eng-form" onSubmit={savePM}>
-            <Field label="Unité"><select value={pmForm.unite} onChange={e=>setPmForm({...pmForm,unite:e.target.value,machine_tag:""})}><option value="">Sélectionner...</option>{units.map(x=><option key={x.id} value={x.name}>{x.code} · {x.name}</option>)}</select></Field>
+            <Field label="Unité"><select value={pmForm.unite} onChange={e=>setPmForm({...pmForm,unite:e.target.value,machine_tag:""})}><option value="">Sélectionner...</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field>
             <Field label="Machine *"><select required value={pmForm.machine_tag} onChange={e=>{const m=machineByTag.get(e.target.value);setPmForm(v=>({...v,machine_tag:e.target.value,unite:m?.unite||v.unite,groupe:m?.groupe||v.groupe}));}}><option value="">Sélectionner...</option>{machines.filter(x=>!pmForm.unite||x.unite===pmForm.unite).map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field>
             <Field label="Groupe"><input value={pmForm.groupe} onChange={e=>setPmForm({...pmForm,groupe:e.target.value})}/></Field>
             <Field label="Date prévue *"><input type="date" required value={pmForm.date_prevue} onChange={e=>setPmForm({...pmForm,date_prevue:e.target.value})}/></Field>
@@ -666,8 +674,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
 
         {tab==="operating"&&<><section className="eng-panel"><PanelTitle title="Saisie Operating Time" meta="Temps planifié · marche · arrêt · commentaire"/>
           <form className="eng-form" onSubmit={saveOperatingTime}>
-            <Field label="Unité"><select value={timeForm.machine?machineByTag.get(timeForm.machine)?.unite||"":""} onChange={e=>setTimeForm({...timeForm,machine:""})}><option value="">Toutes les unités</option>{units.map(x=><option key={x.id} value={x.name}>{x.name}</option>)}</select></Field>
-            <Field label="Machine *"><select required value={timeForm.machine} onChange={e=>setTimeForm({...timeForm,machine:e.target.value})}><option value="">Sélectionner...</option>{machines.map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field>
+            <Field label="Unité"><select value={timeForm.machine?machineByTag.get(timeForm.machine)?.unite||"":""} onChange={e=>setTimeForm({...timeForm,machine:""})}><option value="">Toutes les unités</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field>
+            <Field label="Machine *"><select required value={timeForm.machine} onChange={e=>setTimeForm({...timeForm,machine:e.target.value})}><option value="">Sélectionner...</option>{machines.filter(x=>!timeUnitFilter||x.unite===timeUnitFilter).map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field>
             <Field label="Date *"><input type="date" required value={timeForm.date_jour} onChange={e=>setTimeForm({...timeForm,date_jour:e.target.value})}/></Field>
             <Field label="Heures planifiées"><input type="number" min="0" max="24" step="0.25" value={timeForm.heures_planifiees} onChange={e=>setTimeForm({...timeForm,heures_planifiees:e.target.value})}/></Field>
             <Field label="Heures de marche"><input type="number" min="0" max="24" value={timeForm.run_hours} onChange={e=>setTimeForm({...timeForm,run_hours:e.target.value})}/></Field>
