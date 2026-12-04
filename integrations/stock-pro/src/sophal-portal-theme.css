@@ -78,3 +78,37 @@ html[data-theme="dark"] .gsp-modal-portal-root :is(button,a,input,select,textare
     max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto
   }
 }
+
+/* Portals are siblings of .app-shell: explicitly mirror the light theme here too. */
+html[data-theme="light"] .gsp-modal-portal-root :is(.modal-backdrop,.dialog-backdrop,.drawer-backdrop,.overlay){
+  background:rgba(24,42,66,.34)!important;backdrop-filter:blur(5px)!important
+}
+html[data-theme="light"] .gsp-modal-portal-root :is(
+  .modal-card,.modal,.modal-content,.dialog,.dialog-content,.drawer,.drawer-panel,
+  .gsp-modal,.gsp-modal-card,.gsp-spare-form-dialog,.confirm-dialog,.confirmation-dialog,
+  .equipment-modal,.equipment-detail-modal,.mwa-equipment-detail-modal,.project-modal,.owner-modal
+){
+  background:#fffefa!important;border-color:#dce5dd!important;color:#18343a!important;
+  box-shadow:0 22px 65px rgba(23,55,49,.16)!important
+}
+html[data-theme="light"] .gsp-modal-portal-root :is(
+  .modal-head,.modal-header,.modal-footer,.dialog-header,.dialog-footer,.drawer-header,.drawer-footer,
+  .modal-actions,.gsp-modal-header,.gsp-modal-footer
+){background:transparent!important;border-color:#e4ebe5!important;color:#18343a!important}
+html[data-theme="light"] .gsp-modal-portal-root :is(
+  h1,h2,h3,h4,strong,b,.modal-title,.dialog-title,.form-title,.section-title,label,.field-label,.form-label
+){color:#18343a!important}
+html[data-theme="light"] .gsp-modal-portal-root :is(
+  p,small,.muted,.text-muted,.helper-text,.form-hint,.field-hint,.description,.secondary-text,.meta,.subtext
+){color:#71858a}
+html[data-theme="light"] .gsp-modal-portal-root :is(
+  input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,
+  .form-control,.search-input,.filter-input,.date-input,.time-input
+){background:#fbfcf9!important;border:1px solid #d9e4dc!important;color:#203c3b!important}
+html[data-theme="light"] .gsp-modal-portal-root select option{background:#fffefa!important;color:#203c3b!important}
+html[data-theme="light"] .gsp-modal-portal-root :is(.panel,.scan-choice-card .panel){
+  background:#f4f7f2!important;border-color:#dce5dd!important;color:#18343a!important
+}
+html[data-theme="light"] .gsp-modal-portal-root :is(.secondary-btn,.btn-secondary,button.secondary,.eng-secondary){
+  background:#edf4ee!important;border-color:#d7e4da!important;color:#28685d!important
+}
