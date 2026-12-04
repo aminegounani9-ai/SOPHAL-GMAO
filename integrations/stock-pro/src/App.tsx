@@ -9,7 +9,7 @@ import {
 import ModuleErrorBoundary from "./ModuleErrorBoundary";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { resolveAssignedContext, applyAssignedScopeFilter } from "./lib/assignmentScope";
-import { reportFailedLogin, reportPlatformError } from "./lib/platformTelemetry";
+import { reportPlatformError } from "./lib/platformTelemetry";
 import type { Company, Product } from "./lib/supabase";
 import EngineeringApp from "../../../src/EngineeringApp";
 
@@ -749,7 +749,6 @@ export default function App() {
         }
       }
     } catch (e:any) {
-      if (authMode === "login") void reportFailedLogin();
       flash("error",e.message);
     }
     finally { setBusy(false); }
