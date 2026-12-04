@@ -50,6 +50,8 @@ const fileName=(s:string)=>s.toLowerCase().replace(/[^a-z0-9_-]+/g,"_");
 const boolFields=new Set(["is_active","is_default","track_lots","track_serial_numbers","is_repairable","shelf_life_control"]);
 const numericFields=new Set(["purchase_price","sale_price","min_stock","max_stock","reorder_quantity","lead_time_days","weight","volume","shelf_life_months","safety_stock","reorder_point","purchase_pack_quantity","warranty_months" ,"capacity"]);
 const normalize=(v:any)=>String(v??"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\s-]+/g,"_");
+const MAX_IMPORT_FILE_BYTES=10*1024*1024;
+const MAX_IMPORT_ROWS=5000;
 
 export default function ImportExportCenter({companyId,lang,canImport,onClose,onDone}:{companyId:string;lang:Lang;canImport:boolean;onClose:()=>void;onDone:()=>Promise<void>}){
  const t=words[lang],rtl=lang==="ar",fileRef=useRef<HTMLInputElement>(null);
@@ -105,8 +107,10 @@ export default function ImportExportCenter({companyId,lang,canImport,onClose,onD
   if(!supabase||!canImport){setMessage(t.noAccess);return}setBusy(true);setMessage("");setErrors([]);
   const issues:string[]=[];let success=0;
   try{
-   const wb=XLSX.read(await file.arrayBuffer(),{type:"array"}),sheet=wb.Sheets.Data||wb.Sheets[wb.SheetNames[0]];if(!sheet)throw new Error("Feuille Data introuvable");
+   if(file.size>MAX_IMPORT_FILE_BYTES)throw new Error("Fichier trop volumineux : limite de 10 Mo.");
+   const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellFormula:false,cellHTML:false,sheetRows:MAX_IMPORT_ROWS+2,WTF:false}),sheet=wb.Sheets.Data||wb.Sheets[wb.SheetNames[0]];if(!sheet)throw new Error("Feuille Data introuvable");
    const raw=XLSX.utils.sheet_to_json<Record<string,any>>(sheet,{defval:"",raw:false});if(!raw.length)throw new Error("Aucune ligne à importer");
+   if(raw.length>MAX_IMPORT_ROWS)throw new Error("Import limité à 5 000 lignes par fichier.");
    const rows=raw.map(row=>Object.fromEntries(Object.entries(row).map(([k,v])=>[normalize(k),v])));
    const allowed=new Set(ds.fields.map(f=>f.key));const headers=Object.keys(rows[0]||{});const unknown=headers.filter(h=>!allowed.has(h));if(unknown.length)throw new Error(t.invalid+" : "+unknown.join(", "));
    const refs=await refsFor();
