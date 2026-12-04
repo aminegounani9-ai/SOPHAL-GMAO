@@ -17,7 +17,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const stamp = () => new Date().toISOString().replace("T", " ").slice(0, 19);
 const uid = () => globalThis.crypto?.randomUUID?.() ?? `gmao-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "dark" | "light"; onBack?: () => void }) {
+export default function EngineeringApp({ theme = "dark", onBack, embedded = false, initialTab = "dashboard" }: { theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab }) {
   const db = supabase;
   const [user, setUser] = useState<any>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -26,7 +26,8 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [authError, setAuthError] = useState("");
-  const [tab, setTab] = useState<Tab>("dashboard");
+  const [tab, setTab] = useState<Tab>(initialTab);
+  useEffect(() => { setTab(initialTab); }, [initialTab]);
   const [machines, setMachines] = useState<Row[]>([]);
   const [breakdowns, setBreakdowns] = useState<Row[]>([]);
   const [planned, setPlanned] = useState<Row[]>([]);
@@ -211,8 +212,8 @@ export default function EngineeringApp({ theme = "dark", onBack }: { theme?: "da
     </div>
   </div>;
 
-  return <div className={`engineering-app theme-${theme}`}>
-    <header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES</span><div><span>{user.email}</span><button onClick={signOut}>Déconnexion</button></div></header>
+  return <div className={`engineering-app theme-${theme} ${embedded ? "eng-embedded" : ""}`}>
+    {!embedded&&<header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES</span><div><span>{user.email}</span><button onClick={signOut}>Déconnexion</button></div></header>}
     <div className="eng-layout">
       <aside className="eng-nav"><div className="eng-brand"><Wrench/><div><strong>Engineering</strong><small>Maintenance & Reliability</small></div></div>
         {tabs.map(t=><button key={t.id} className={tab===t.id?"active":""} onClick={()=>setTab(t.id)}>{t.label}</button>)}
