@@ -84,8 +84,8 @@ export default function EquipmentManagement({companyId,lang,equipmentSeed,autoPr
  useEffect(()=>{if(equipmentSeed&&equipment.some(e=>e.id===equipmentSeed))setSelected(equipmentSeed);},[equipmentSeed,equipment]);
  useEffect(()=>{if(current&&equipment.length)void loadDetail(current.id);},[current?.id,equipment,products]);
  const consumed=history.reduce((n:number,r:any)=>n+(r.spare_part_request_items||[]).reduce((s:number,i:any)=>s+Number(i.issued_quantity||0),0),0);
- const qrUrl=current?.equipment_tag||selected;
- const qrImage="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=1&ecc=M&data="+encodeURIComponent(qrUrl);
+ const qrUrl=current ? new URL("/?equipment="+encodeURIComponent(current.id),window.location.origin).toString() : "";
+ const qrImage="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=1&ecc=H&data="+encodeURIComponent(qrUrl);
  async function createEquipment(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!supabase)return;
   const tag=newEquipment.equipment_tag.trim();const name=newEquipment.name.trim();
