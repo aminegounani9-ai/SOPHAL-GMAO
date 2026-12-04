@@ -1,9 +1,9 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Activity, Boxes, ChevronRight, ClipboardList, Gauge, Layers3,
   Menu, ShieldCheck, Wrench, X, ArrowUpRight, LockKeyhole,
-  Smartphone, Database, Clock3
+  Smartphone, Database, Clock3, Sun, Moon
 } from "lucide-react";
 
 type Area = "overview" | "engineering" | "stock" | "security";
@@ -47,7 +47,7 @@ function ModuleCard({ item, status }: { item: { name: string; detail: string; ic
 
 export default function App() {
   const [area, setArea] = useState<Area>("overview");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);\n  const [theme, setTheme] = useState<"dark" | "light">(() => {\n    try { return localStorage.getItem("sophal-gmao-theme") === "light" ? "light" : "dark"; } catch { return "dark"; }\n  });\n  useEffect(() => {\n    try { localStorage.setItem("sophal-gmao-theme", theme); } catch { /* storage may be unavailable */ }\n    document.documentElement.dataset.theme = theme;\n  }, [theme]);\n  const toggleTheme = () => setTheme(value => value === "dark" ? "light" : "dark");
   const current = navigation.find(item => item.id === area)!;
 
   if (area === "stock") {
@@ -59,7 +59,7 @@ export default function App() {
     </div>;
   }
 
-  return <div className="app-shell">
+  return <div className={`app-shell ${theme === "light" ? "theme-light" : "theme-dark"}`}>
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
       <div className="brand">
         <div className="brand-mark"><Wrench size={21} /></div>
@@ -83,7 +83,7 @@ export default function App() {
       <header className="topbar">
         <button className="icon-button mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu"><Menu /></button>
         <div className="breadcrumb">SOPHAL <span>/</span> {current.label}</div>
-        <div className="topbar-right"><span className="preview-pill">INTÉGRATION</span><div className="avatar">SG</div></div>
+        <div className="topbar-right"><button className="theme-switch" onClick={toggleTheme} aria-label={theme === "dark" ? "Activer le mode clair" : "Activer le mode sombre"}>{theme === "dark" ? <Sun size={15}/> : <Moon size={15}/>}<span>{theme === "dark" ? "Mode clair" : "Mode sombre"}</span></button><span className="preview-pill">INTÉGRATION</span><div className="avatar">SG</div></div>
       </header>
       <section className="content">
         <div className="eyebrow">PLATEFORME UNIFIÉE · SOPHAL</div>
