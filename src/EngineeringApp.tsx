@@ -8,7 +8,7 @@ import {
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import "./engineering.css";
 
-type Tab = "dashboard" | "equipment" | "people" | "breakdowns" | "breakdownList" | "pm" | "operating" | "parts" | "requests" | "sop" | "stats";
+type Tab = "dashboard" | "equipment" | "people" | "breakdowns" | "breakdownList" | "pm" | "operating" | "parts" | "requests" | "sop" | "settings" | "stats";
 type Row = Record<string, any>;
 const tabs: { id: Tab; label: string }[] = [
   { id: "dashboard", label: "Vue générale" }, { id: "equipment", label: "Parc machines" },
@@ -16,7 +16,7 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "breakdownList", label: "Liste des pannes" }, { id: "pm", label: "Maintenance préventive" },
   { id: "operating", label: "Operating Time" }, { id: "parts", label: "Pièces de rechange" },
   { id: "requests", label: "Demandes magasin" }, { id: "sop", label: "SOP" },
-  { id: "stats", label: "Statistiques & fiabilité" }
+  { id: "settings", label: "Paramètres / Référentiels" }, { id: "stats", label: "Statistiques & fiabilité" }
 ];
 const today = () => new Date().toISOString().slice(0, 10);
 const localDateTime = () => {
@@ -72,6 +72,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [requests, setRequests] = useState<Row[]>([]);
   const [links, setLinks] = useState<Row[]>([]);
   const [sops, setSops] = useState<Row[]>([]);
+  const [referenceLists, setReferenceLists] = useState<Row[]>([]);
   const [sites, setSites] = useState<Row[]>([]);
   const [units, setUnits] = useState<Row[]>([]);
   const [services, setServices] = useState<Row[]>([]);
@@ -95,6 +96,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [partFormOpen, setPartFormOpen] = useState(false);
   const [partForm, setPartForm] = useState({ reference: "", nom: "", description: "", product_id: "", actif: true });
   const [sopFormOpen, setSopFormOpen] = useState(false);
+  const [refFormOpen, setRefFormOpen] = useState(false);
+  const [refForm, setRefForm] = useState({ id: "", type_liste: "", valeur: "", parent: "", ordre: "0", actif: true });
   const [sopForm, setSopForm] = useState(blankSOP());
   const [linkForm, setLinkForm] = useState({ panne_id: "", request_id: "" });
   const [requestForm, setRequestForm] = useState({ panne_id: "", product_id: "", quantity: "1", priority: "normal", required_date: today(), justification: "" });
@@ -142,11 +145,12 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         db.from("sop").select("*").eq("company_id", COMPANY_ID).order("code").limit(1000),
         db.from("org_units").select("id,code,name,site_id,service_id,department_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").limit(1000),
         db.from("org_sites").select("id,code,name").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").limit(300),
-        db.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").limit(500)
+        db.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").limit(500),
+        db.from("ref_listes").select("*").eq("company_id", COMPANY_ID).order("type_liste").order("ordre").limit(2000)
       ]);
       const badIndex = results.findIndex((q: any) => q.error);
       if (badIndex >= 0) throw new Error("Chargement Engineering — requête " + (badIndex + 1) + " : " + results[badIndex].error.message);
-      const [equipmentRows, staffRows, staffUnitRows, panneRows, pmRows, realizedRows, timeRows, productRows, partRows, machinePartRows, pannePartRows, requestRows, linkRows, sopRows, unitRows, siteRows, serviceRows] = results.map((q: any) => q.data || []);
+      const [equipmentRows, staffRows, staffUnitRows, panneRows, pmRows, realizedRows, timeRows, productRows, partRows, machinePartRows, pannePartRows, requestRows, linkRows, sopRows, unitRows, siteRows, serviceRows, refRows] = results.map((q: any) => q.data || []);
       const unitNames = new Map(unitRows.map((x: any) => [x.id, normalizeUnitCode(x.code || x.name)]));
       const siteNames = new Map(siteRows.map((x: any) => [x.id, [x.code, x.name].filter(Boolean).join(" · ")]));
       const staffUnits = new Map<string, string[]>();
@@ -164,7 +168,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       setPersonnel(staffRows.map((x: any) => ({ ...x, units: staffUnits.get(x.id) || [] })));
       setBreakdowns(panneRows); setPlanned(pmRows); setCompleted(realizedRows); setOperating(timeRows);
       setParts(productRows); setPartRefs(partRows); setMachineParts(machinePartRows); setPanneParts(pannePartRows);
-      setRequests(requestRows); setLinks(linkRows); setSops(sopRows); setUnits(unitRows); setSites(siteRows); setServices(serviceRows);
+      setRequests(requestRows); setLinks(linkRows); setSops(sopRows); setUnits(unitRows); setSites(siteRows); setServices(serviceRows); setReferenceLists(refRows);
     } catch (e: any) { setError(e?.message ?? "Erreur de chargement des données Engineering."); }
     finally { setBusy(false); }
   }, [db, user, COMPANY_ID]);
@@ -527,6 +531,22 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     setSopForm(row ? { id: String(row.id), code: row.code || "", titre: row.titre || "", version: row.version || "", machine: row.machine || "", unite: row.unite || "", date_application: row.date_application || "", date_revision: row.date_revision || "", validateur: row.validateur || "", chemin_fichier: row.chemin_fichier || "", commentaire: row.commentaire || "", actif: !!row.actif } : blankSOP());
     setSopFormOpen(true);
   }
+  function openReferenceList(row?: Row) {
+    setRefForm(row ? { id: String(row.id), type_liste: row.type_liste || "", valeur: row.valeur || "", parent: row.parent || "", ordre: String(row.ordre ?? 0), actif: Number(row.actif) !== 0 } : { id: "", type_liste: "", valeur: "", parent: "", ordre: "0", actif: true });
+    setRefFormOpen(true);
+  }
+  async function saveReferenceList(e: FormEvent) {
+    e.preventDefault(); if (!db || !refForm.type_liste.trim() || !refForm.valeur.trim()) return;
+    setBusy(true); setError(""); setNotice("");
+    const payload = { company_id: COMPANY_ID, type_liste: refForm.type_liste.trim(), valeur: refForm.valeur.trim(), parent: refForm.parent || null, ordre: Number(refForm.ordre || 0), actif: refForm.actif ? 1 : 0, date_modification: stamp() };
+    const result = refForm.id
+      ? await db.from("ref_listes").update(payload).eq("id", Number(refForm.id)).eq("company_id", COMPANY_ID)
+      : await db.from("ref_listes").insert({ ...payload, date_creation: stamp() });
+    if (result.error) setError(result.error.message);
+    else { setNotice(refForm.id ? "Valeur de référence mise à jour." : "Valeur de référence ajoutée."); setRefFormOpen(false); await load(); }
+    setBusy(false);
+  }
+
   async function saveSOP(e: FormEvent) {
     e.preventDefault(); if (!db || !sopForm.code.trim() || !sopForm.titre.trim()) return;
     setBusy(true); setError(""); setNotice("");
@@ -730,6 +750,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         {tab==="sop"&&<><section className="eng-panel"><PanelTitle title="Procédures et documentation" meta={sops.length+" documents"} action={canManage?<button className="eng-primary" onClick={()=>openSOP()}><Plus size={15}/> Ajouter une SOP</button>:null}/><div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Code","Titre","Version","Machine","Unité","Application","Révision","Validateur","Actif","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{sops.map(x=><tr key={x.id}><td><strong>{x.code}</strong></td><td>{x.titre}</td><td>{x.version||"—"}</td><td>{x.machine||"—"}</td><td>{x.unite||"—"}</td><td>{x.date_application||"—"}</td><td>{x.date_revision||"—"}</td><td>{x.validateur||"—"}</td><td><StatusPill value={x.actif?"Actif":"Inactif"}/></td><td>{canManage&&<button className="eng-icon-btn" onClick={()=>openSOP(x)}><Pencil size={14}/></button>}</td></tr>)}</tbody></table></div><p className="eng-help">Les métadonnées sont gérées ici. Les fichiers restent accessibles via le chemin documentaire renseigné, sans déplacer ni supprimer les documents existants.</p></section>
           {sopFormOpen&&<section className="eng-panel"><PanelTitle title={sopForm.id?"Modifier la fiche SOP":"Nouvelle fiche SOP"}/><form className="eng-form" onSubmit={saveSOP}><Field label="Code SOP *"><input required value={sopForm.code} onChange={e=>setSopForm({...sopForm,code:e.target.value})}/></Field><Field label="Titre *"><input required value={sopForm.titre} onChange={e=>setSopForm({...sopForm,titre:e.target.value})}/></Field><Field label="Version"><input value={sopForm.version} onChange={e=>setSopForm({...sopForm,version:e.target.value})}/></Field><Field label="Machine"><select value={sopForm.machine} onChange={e=>setSopForm({...sopForm,machine:e.target.value})}><option value="">Toutes / non définie</option>{machines.map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field><Field label="Unité"><select value={sopForm.unite} onChange={e=>setSopForm({...sopForm,unite:e.target.value})}><option value="">Sélectionner...</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field><Field label="Date d'application"><input type="date" value={sopForm.date_application} onChange={e=>setSopForm({...sopForm,date_application:e.target.value})}/></Field><Field label="Date de révision"><input type="date" value={sopForm.date_revision} onChange={e=>setSopForm({...sopForm,date_revision:e.target.value})}/></Field><Field label="Validateur"><input value={sopForm.validateur} onChange={e=>setSopForm({...sopForm,validateur:e.target.value})}/></Field><Field label="Chemin / lien documentaire" wide><input value={sopForm.chemin_fichier} onChange={e=>setSopForm({...sopForm,chemin_fichier:e.target.value})}/></Field><Field label="Commentaire" wide><textarea rows={2} value={sopForm.commentaire} onChange={e=>setSopForm({...sopForm,commentaire:e.target.value})}/></Field><Field label="Actif"><input type="checkbox" checked={sopForm.actif} onChange={e=>setSopForm({...sopForm,actif:e.target.checked})}/></Field><div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setSopFormOpen(false)}>Annuler</button><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div></form></section>}</>}
 
+        {tab==="settings"&&<><section className="eng-panel"><PanelTitle title="Paramètres / Référentiels Engineering" meta={referenceLists.length+" valeurs configurées"} action={canCreateStaff?<button className="eng-primary" onClick={()=>openReferenceList()}><Plus size={15}/> Ajouter une valeur</button>:null}/><p className="eng-help">Référentiels partagés par type, valeur, parent et ordre d'affichage. La gestion est réservée aux administrateurs SOPHAL.</p><DataTable headers={["Type de liste","Valeur","Parent","Ordre","Statut","Actions"]} rows={referenceLists.map(x=>[x.type_liste,x.valeur,x.parent||"—",x.ordre,x.actif?"Actif":"Inactif",canCreateStaff?<button className="eng-icon-btn" onClick={()=>openReferenceList(x)} title="Modifier"><Pencil size={14}/></button>:"—"])}/></section>
+          {refFormOpen&&<section className="eng-panel"><PanelTitle title={refForm.id?"Modifier une valeur de référence":"Nouvelle valeur de référence"}/><form className="eng-form" onSubmit={saveReferenceList}><Field label="Type de liste *"><input required value={refForm.type_liste} onChange={e=>setRefForm({...refForm,type_liste:e.target.value})} placeholder="Ex. FREQUENCE_PM, ZONE, SERVICE"/></Field><Field label="Valeur *"><input required value={refForm.valeur} onChange={e=>setRefForm({...refForm,valeur:e.target.value})}/></Field><Field label="Parent"><input value={refForm.parent} onChange={e=>setRefForm({...refForm,parent:e.target.value})}/></Field><Field label="Ordre"><input type="number" value={refForm.ordre} onChange={e=>setRefForm({...refForm,ordre:e.target.value})}/></Field><Field label="Actif"><input type="checkbox" checked={refForm.actif} onChange={e=>setRefForm({...refForm,actif:e.target.checked})}/></Field><div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setRefFormOpen(false)}>Annuler</button><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div></form></section>}</>}
         {tab==="stats"&&<><div className="eng-kpis"><Kpi icon={<Wrench/>} label="Équipements" value={machines.length.toLocaleString("fr-FR")}/><Kpi icon={<AlertTriangle/>} label="Pannes ouvertes" value={openBreakdowns.length.toLocaleString("fr-FR")}/><Kpi icon={<Gauge/>} label="MTBF observé" value={mtbf.toFixed(1)+" h"}/><Kpi icon={<Activity/>} label="MTTR observé" value={mttr.toFixed(1)+" min"}/><Kpi icon={<Clock3/>} label="Disponibilité observée" value={availability.toFixed(1)+" %"}/><Kpi icon={<CalendarDays/>} label="Taux PM réalisées" value={pmCompletionRate.toFixed(1)+" %"}/></div><section className="eng-panel"><PanelTitle title="Répartition des pannes par unité"/><DataTable headers={["Unité","Nombre de pannes","Pannes ouvertes","Downtime cumulé (min)"]} rows={unitBreakdownSummary.map(([unit,v])=>[unit,v.total,v.open,v.downtime.toLocaleString("fr-FR")])}/></section><section className="eng-panel"><PanelTitle title="Indicateurs de maintenance"/><DataTable headers={["Indicateur","Valeur"]} rows={[["PM programmées",planned.length],["PM réalisées",completed.length],["Taux de réalisation",pmCompletionRate.toFixed(1)+" %"],["Heures planifiées",plannedHours.toFixed(1)+" h"],["Heures de marche",runHours.toFixed(1)+" h"],["Heures d'arrêt",stopHours.toFixed(1)+" h"],["Downtime pannes",totalDowntime.toFixed(1)+" min"],["Effectif actif",personnel.filter(x=>x.actif).length]]}/></section></>}
         <footer className="eng-footer"><span>SOPHAL GMAO · Maintenance Engineering</span><span>{busy?"Traitement…":"Connecté · données protégées par RLS"}</span></footer>
       </main>
