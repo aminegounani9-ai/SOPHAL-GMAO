@@ -720,14 +720,15 @@ export default function App() {
 
   useEffect(() => {
     const prefix = email.trim();
-    if (!supabase || session || authMode !== "login" || !prefix || prefix.includes("@")) {
+    const client = supabase;
+    if (!client || session || authMode !== "login" || !prefix || prefix.includes("@")) {
       setEmployeeSuggestions([]);
       setSuggestionsOpen(false);
       return;
     }
     const timer = window.setTimeout(async () => {
       try {
-        const { data, error } = await supabase.functions.invoke("employee-suggest", {
+        const { data, error } = await client.functions.invoke("employee-suggest", {
           body: { prefix }
         });
         if (error) throw error;
