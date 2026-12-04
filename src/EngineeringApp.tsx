@@ -7,7 +7,7 @@ import "./engineering.css";
 type Tab = "dashboard" | "equipment" | "people" | "breakdowns" | "breakdownList" | "pm" | "operating" | "parts" | "requests" | "sop" | "stats";
 type Row = Record<string, any>;
 const tabs: { id: Tab; label: string }[] = [
-  { id: "dashboard", label: "Vue générale" }, { id: "equipment", label: "Parc équipements" }, { id: "people", label: "Effectif" },
+  { id: "dashboard", label: "Vue générale" }, { id: "people", label: "Effectif" },
   { id: "breakdowns", label: "Saisie panne / WO" }, { id: "breakdownList", label: "Liste des pannes" }, { id: "pm", label: "Maintenance préventive" },
   { id: "operating", label: "Operating Time" }, { id: "parts", label: "Catalogue pièces" },
   { id: "requests", label: "Demandes magasin" }, { id: "sop", label: "SOP" }, { id: "stats", label: "Statistiques & fiabilité" }
@@ -69,7 +69,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         return;
       }
       const queries = await Promise.all([
-        db.from("machines").select("*").eq("company_id", COMPANY_ID).order("tag"),
+        db.from("org_equipment").select("id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_unit,source_site,engineering_department,unit_id,site_id,service_id,department_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag"),
         db.from("effectif").select("id,matricule,nom,prenom,service,fonction,role,actif,username,email,telephone,site,type_contrat,date_recrutement,date_depart").eq("company_id", COMPANY_ID).order("nom").limit(1000),
         db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(500),
         db.from("pm_programmees").select("*").eq("company_id", COMPANY_ID).order("date_prevue").limit(1000),
@@ -82,7 +82,23 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       ]);
       const bad = queries.find(q => q.error);
       if (bad?.error) throw bad.error;
-      setMachines(queries[0].data ?? []); setPersonnel(queries[1].data ?? []); setBreakdowns(queries[2].data ?? []);
+      setMachines((queries[0].data ?? []).map((equipment: any) => ({
+        id: equipment.engineering_legacy_id ?? equipment.id,
+        org_equipment_id: equipment.id,
+        tag: equipment.equipment_tag,
+        designation: equipment.name,
+        unite: equipment.source_unit || equipment.engineering_department || "",
+        site: equipment.source_site || "",
+        marque: equipment.manufacturer,
+        modele: equipment.model,
+        numero_serie: equipment.serial_number,
+        unit_id: equipment.unit_id,
+        site_id: equipment.site_id,
+        service_id: equipment.service_id,
+        department_id: equipment.department_id,
+        status: equipment.status,
+        actif: equipment.is_active
+      }))); setPersonnel(queries[1].data ?? []); setBreakdowns(queries[2].data ?? []);
       setPlanned(queries[3].data ?? []); setCompleted(queries[4].data ?? []);
       setOperating(queries[5].data ?? []); setParts(queries[6].data ?? []);
       setRequests(queries[7].data ?? []); setLinks(queries[8].data ?? []); setSops(queries[9].data ?? []);
@@ -214,7 +230,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       const { data: equipment, error: equipmentError } = await db.from("org_equipment")
         .select("id,site_id,unit_id,service_id,department_id,equipment_tag,engineering_department")
         .eq("company_id", COMPANY_ID)
-        .eq("engineering_legacy_id", Number(machine.id))
+        .eq("id", machine.org_equipment_id)
         .maybeSingle();
       if (equipmentError) throw equipmentError;
       if (!equipment?.id || !equipment.unit_id) throw new Error("Cet équipement n'est pas encore rattaché à une unité dans le référentiel commun. Le rattachement doit être corrigé avant de créer une demande magasin.");
@@ -298,7 +314,6 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           <Kpi icon={<Clock3/>} label="Disponibilité observée" value={`${availability.toFixed(1)} %`}/>
           <Kpi icon={<Clock3/>} label="Heures de marche" value={`${runHours.toFixed(1)} h`}/>
         </div><div className="eng-columns"><section className="eng-panel"><h2>Dernières pannes</h2><DataTable headers={["WO","Équipement","Unité","Statut"]} rows={breakdowns.slice(0,8).map(x=>[x.wo,x.machine,x.unite,x.statut])}/></section><section className="eng-panel"><h2>Prochaines PM</h2><DataTable headers={["Équipement","Fréquence","Échéance","Statut"]} rows={planned.slice(0,8).map(x=>[x.machine_tag,x.frequence,x.date_prevue,x.statut])}/></section></div></>}
-        {tab==="equipment"&&<section className="eng-panel"><h2>Parc équipements <span>{filteredMachines.length} équipements</span></h2><DataTable headers={["Tag","Désignation","Unité","Site","Marque","Modèle"]} rows={filteredMachines.slice(0,300).map(x=>[x.tag,x.designation,x.unite,x.site,x.marque,x.modele])}/></section>}
         {tab==="breakdowns"&&<><section className="eng-panel"><h2>Nouvel ordre de travail</h2><form className="eng-form" onSubmit={createBreakdown}><label>Équipement<select required value={woForm.machine} onChange={e=>{const m=machineByTag.get(e.target.value);setWoForm(v=>({...v,machine:e.target.value,unit:m?.unite||""}));}}><option value="">Choisir un équipement</option>{machines.map(m=><option key={m.id} value={m.tag}>{m.tag} — {m.designation}</option>)}</select></label><label>Date<input type="date" value={woForm.date} onChange={e=>setWoForm(v=>({...v,date:e.target.value}))}/></label><label>Unité<input value={woForm.unit} onChange={e=>setWoForm(v=>({...v,unit:e.target.value}))}/></label><label className="wide">Description de la panne<input required value={woForm.problem} onChange={e=>setWoForm(v=>({...v,problem:e.target.value}))}/></label><button className="eng-primary" disabled={busy}><Plus size={15}/> Créer le WO</button></form></section><section className="eng-panel"><h2>Historique des pannes <span>{filteredBreakdowns.length} lignes</span></h2><DataTable headers={["WO","Date","Tag","Unité","Problème","Downtime","Statut"]} rows={filteredBreakdowns.slice(0,300).map(x=>[x.wo,x.date_panne,x.machine,x.unite,x.probleme,x.downtime,x.statut])}/></section></>}
         {tab==="breakdownList"&&<section className="eng-panel"><h2>Historique des pannes & ordres de travail <span>{filteredBreakdowns.length} lignes</span></h2><DataTable headers={["WO","Date","Tag","Unité","Problème","Technicien","Downtime (min)","Statut"]} rows={filteredBreakdowns.slice(0,500).map(x=>[x.wo,x.date_panne,x.machine,x.unite,x.probleme,x.technicien,x.downtime,x.statut])}/></section>}
         {tab==="stats"&&<><div className="eng-kpis">
