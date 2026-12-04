@@ -8,7 +8,7 @@ Unified maintenance and stock-management platform for SOPHAL.
 - All changes are committed directly to `main`; no feature branches are used.
 - The Engineering and Gestion Stock Pro source repositories and source databases remain unchanged.
 - A dedicated target Supabase project, `SOPHAL-GMAO`, has been created and is healthy.
-- The target project is currently a clean foundation: no public business tables or operational records have been migrated.
+- The target now contains the integrated application schema and a partial operational dataset. It is not yet certified as a complete, reconciled migration from both source systems.
 - No production cutover is authorized or performed.
 
 ## Current implementation
@@ -17,7 +17,7 @@ Unified maintenance and stock-management platform for SOPHAL.
 - Original Gestion Stock Pro React/TypeScript frontend and its business modules imported and mounted from the unified navigation.
 - Original Stock Pro CSS, scanner, mobile warehouse assistant, reports, project tools, equipment, spare-parts and stock workflows preserved.
 - Original Engineering frontend, styles, i18n, assets and legacy backend source are preserved for controlled migration.
-- Engineering backend remains inactive pending migration from legacy Express/SQL.js, identity reconciliation and authorization tests.
+- Engineering maintenance records are now read from the shared target database. The legacy Express/SQL.js backend remains inactive; source-to-target reconciliation, identity mapping and authorization acceptance tests are still release gates.
 - Original Stock Pro SQL migrations and Edge Functions are preserved as source references; they are not automatically executed against the new target.
 - Cloudflare Worker exposes read-only `/api/health` and `/api/v1/system/status` routes.
 
@@ -26,8 +26,8 @@ Unified maintenance and stock-management platform for SOPHAL.
 - Target project: `hjuidamnavreywfguhww` — SOPHAL-GMAO, Europe (Ireland), PostgreSQL 17, ACTIVE_HEALTHY.
 - Engineering source: `ceetfduiikmnbahpmxbp` — read-only migration source.
 - Gestion Stock Pro source: `kguywkmfiddztkpotmbo` — read-only migration source.
-- The target currently has zero tables in the `public` schema. Supabase platform schemas (Auth, Storage, Realtime, etc.) are platform-managed and are not application tables.
-- Target security, performance and health checks returned no findings at the last verification.
+- The target `public` schema contains application tables and operational rows. Verified snapshot: 446 canonical equipment, 999 breakdowns, 1,356 planned PM, 1,331 completed PM, 2,598 operating-time rows, 41 spare-part detail records and 15 stock movements.
+- Latest advisors reported security/performance items requiring review (SECURITY DEFINER RPC authorization, leaked-password protection disabled, unindexed foreign keys, duplicate indexes and multiple permissive policies). Do not describe the target as having zero findings.
 - Source projects have outstanding security findings. They must be assessed and their safe equivalents remediated in the target; source projects are not modified.
 - Do not place service-role or secret keys in browser variables, GitHub, or chat.
 
@@ -39,7 +39,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-The current browser configuration is intentionally not pointed at the new target until its reviewed schema, RLS policies and Auth flows are deployed. Use only publishable keys in browser variables.
+The deployed frontend is configured for the target Supabase project through `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Use only publishable keys in browser variables; never expose service-role or secret keys.
 
 ## Migration controls
 
@@ -58,7 +58,7 @@ The migration is governed by `docs/CONTROLLED-MIGRATION-RUNBOOK.md` and the stru
 - The last recorded run for the runbook commit succeeded.
 - Cloudflare Worker: `sophal-gmao`
 - URL: https://sophal-gmao.aminegounani9.workers.dev
-- The deployed app is an integration shell, not a completed unified production GMAO.
+- The deployed app is an operational integration build, but it is not yet an accepted production cutover: source reconciliation, identity/role validation, Storage transfer and end-to-end acceptance remain open.
 
 ## Remaining release gates
 
