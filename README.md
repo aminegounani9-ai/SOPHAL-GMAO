@@ -82,3 +82,8 @@ The production application is hosted on Cloudflare Pages from the `main` branch 
 - Output directory: `dist`
 - Required build environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
 - Production URL: https://sophal-gmao.pages.dev
+
+
+## Module catalogue
+
+The active Engineering, Warehouse, Project Management and Administration modules are documented in [docs/MODULE-CATALOG.md](docs/MODULE-CATALOG.md), including their workflows and the latest read-only data-coverage snapshot. The dashboard exposes a permission-filtered directory of all active modules. Empty operational registers are left empty until real SOPHAL records are entered; no sample records are presented as production data.
