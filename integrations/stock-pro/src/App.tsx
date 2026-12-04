@@ -726,7 +726,19 @@ export default function App() {
         const { data, error } = await supabase.functions.invoke("employee-login", {
           body: { username: email.trim().toLowerCase(), password }
         });
-        if (error) throw error;
+        if (error) {
+          let functionMessage = "";
+          try {
+            const response = (error as any).context;
+            if (response && typeof response.json === "function") {
+              const payload = await response.json();
+              functionMessage = typeof payload?.error === "string" ? payload.error : "";
+            }
+          } catch {
+            // Keep the SDK error as fallback when the response body is not JSON.
+          }
+          throw new Error(functionMessage || error.message || "Le service de connexion a refusé la demande.");
+        }
         if (!data?.access_token || !data?.refresh_token) throw new Error(data?.error || "Connexion impossible.");
         const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
           access_token: data.access_token,
