@@ -3,15 +3,15 @@ import type { ReactNode } from "react";
 import {
   Activity, Boxes, Building2, ChevronRight, ClipboardList, Gauge, Layers3,
   Menu, PackageSearch, ShieldCheck, Wrench, X, ArrowUpRight, LockKeyhole,
-  Smartphone, Database, CheckCircle2, Clock3
+  Smartphone, Database, Clock3
 } from "lucide-react";
 
 type Area = "overview" | "engineering" | "stock" | "security";
 
 const StockProApp = lazy(async () => {
-  await import("./integrations/stock-pro/src/styles.css");
-  await import("./integrations/stock-pro/src/project-gantt.css");
-  return import("./integrations/stock-pro/src/App");
+  await import("../integrations/stock-pro/src/styles.css");
+  await import("../integrations/stock-pro/src/project-gantt.css");
+  return import("../integrations/stock-pro/src/App");
 });
 
 const navigation = [
@@ -30,16 +30,7 @@ const engineeringModules = [
   { name: "SOP & documentation", detail: "Procédures et traçabilité technique", icon: Layers3 }
 ];
 
-const stockModules = [
-  { name: "Pièces de rechange", detail: "Catalogue, références, seuils et compatibilités", icon: PackageSearch },
-  { name: "Magasins & emplacements", detail: "Entrepôts, affectations et cartographie", icon: Boxes },
-  { name: "Demandes & réservations", detail: "Workflow de demande et mise à disposition", icon: ClipboardList },
-  { name: "Achats & fournisseurs", detail: "Commandes, réceptions et fournisseurs", icon: Building2 },
-  { name: "Inventaire & mouvements", detail: "Entrées, sorties, transferts et retours", icon: Activity },
-  { name: "Assistant magasin mobile", detail: "Scan QR / code-barres sur smartphone", icon: Smartphone },
-  { name: "Projets & rapports", detail: "Suivi des projets et rapports professionnels", icon: Layers3 },
-  { name: "Utilisateurs & organisation", detail: "Rôles, sociétés et périmètres d'accès", icon: ShieldCheck }
-];
+
 
 function StatusPill({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "success" | "warning" }) {
   return <span className={`status-pill status-${tone}`}>{children}</span>;
