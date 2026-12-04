@@ -1,19 +1,34 @@
 # Stock Pro source integration
 
-This directory contains the original Gestion Stock Pro React/TypeScript frontend source imported from `aminegounani9-ai/gestion-stock-pro`.
+This directory contains the original Gestion Stock Pro React/TypeScript frontend imported from `aminegounani9-ai/gestion-stock-pro`.
 
-- Source snapshot: `main` at import time.
-- Original modules and their CSS are retained under `src/`.
-- Public assets are retained under `public/stock-pro/`.
-- Original dependency manifest is preserved as `source-package.json`.
+## Imported and mounted modules
 
-## Activation status
+- Main Stock Pro application and navigation
+- Spare parts catalogue and dashboard
+- Equipment management and equipment-to-parts workflows
+- Mobile Warehouse Assistant and QR/barcode scanner
+- Stock operations, warehouses and warehouse map
+- Organization and assignments
+- User management and control centres
+- Purchases, sales, inventory, transfers, returns, reports and projects
+- Import/export tools and supporting libraries
 
-The source is preserved, but it is not yet mounted as the active SOPHAL GMAO route. Before activation:
-1. Merge and lock compatible dependencies in the root package.
-2. Configure the Stock Pro Supabase URL and publishable key using environment variables only.
-3. Validate login, company isolation, role scopes and negative authorization tests.
-4. Verify the mobile scanner on HTTPS and real devices.
-5. Confirm all required database schema/functions already exist; do not apply source migrations automatically.
+Original CSS, component files and public assets are preserved. The application is mounted in SOPHAL GMAO under **Gestion de stock**.
 
-No Supabase migrations or production data changes are executed by importing these files.
+## Configuration
+
+The Supabase client requires explicit environment variables:
+
+```env
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
+```
+
+Use the publishable key only. Never place `service_role` or `sb_secret` keys in browser variables.
+
+Without configuration, the Stock Pro data connection remains unavailable. Configure a non-production environment first and validate authentication, company isolation, role permissions, stock transaction rules and mobile scanning over HTTPS.
+
+## Database scripts
+
+The original Supabase migrations and Edge Functions are kept under `source-reference/` for traceability. They are **reference files only** and are not executed or deployed automatically. Compare them with the live schema and deployed functions before any separately approved change.
