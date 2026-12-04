@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowLeftRight, ArrowRight, BarChart3, Boxes, Building2, CalendarCheck, CalendarClock, ClipboardCheck, ClipboardList, Clock3, FileText, FolderKanban, Gauge, Map, Package, RefreshCw, ScanBarcode, Settings, ShieldCheck, Smartphone, Users, Warehouse, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, ArrowLeftRight, ArrowRight, BarChart3, Boxes, Building2, CalendarCheck, CalendarClock, ClipboardCheck, ClipboardList, Clock3, FileText, FolderKanban, Gauge, Map as MapIcon, Package, RefreshCw, ScanBarcode, Settings, ShieldCheck, Smartphone, Users, Warehouse, Wrench } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import "./sophal-dashboard.css";
 
@@ -82,7 +82,7 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
       {page:"requests",title:t("Demandes de pièces","Spare-part requests","طلبات قطع الغيار"),description:t("Validation, réservation et délivrance","Approval, reservation and issue","المصادقة والحجز والصرف"),icon:ClipboardCheck},
       {page:"stock",title:t("Mouvements de stock","Stock movements","حركات المخزون"),description:t("Entrées, sorties et ajustements","Receipts, issues and adjustments","الإدخال والإخراج والتسويات"),icon:Activity},
       {page:"warehouses",title:t("Entrepôts","Warehouses","المخازن"),description:t("Magasins, affectations et accès","Warehouses, assignments and access","المخازن والتعيينات والصلاحيات"),icon:Warehouse},
-      {page:"locations",title:t("Emplacements","Storage locations","مواقع التخزين"),description:t("Zones, racks, étagères et bacs","Zones, racks, shelves and bins","المناطق والرفوف والخانات"),icon:Map},
+      {page:"locations",title:t("Emplacements","Storage locations","مواقع التخزين"),description:t("Zones, racks, étagères et bacs","Zones, racks, shelves and bins","المناطق والرفوف والخانات"),icon:MapIcon},
       {page:"warehouseMap",title:t("Cartographie des magasins","Warehouse map","خريطة المخازن"),description:t("Visualisation des espaces de stockage","Visualize warehouse spaces","عرض فضاءات التخزين"),icon:Map},
       {page:"mobileAssistant",title:t("Assistant magasin mobile","Mobile warehouse assistant","مساعد المخزن للهاتف"),description:t("Scan et opérations terrain","Scanning and field operations","المسح والعمليات الميدانية"),icon:Smartphone},
       {page:"transfers",title:t("Transferts","Transfers","التحويلات"),description:t("Transfert entre entrepôts et emplacements","Transfers between warehouses and locations","التحويل بين المخازن والمواقع"),icon:ArrowLeftRight},
