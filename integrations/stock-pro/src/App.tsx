@@ -690,25 +690,6 @@ export default function App() {
     const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="mouvements-stock-"+new Date().toISOString().slice(0,10)+".csv";link.click();URL.revokeObjectURL(url);
   }
 
-  async function sendPasswordRecovery() {
-    if (!supabase || !email.trim()) {
-      flash("error", "Saisissez votre adresse e-mail avant de demander la réinitialisation.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: window.location.origin
-      });
-      if (error) throw error;
-      flash("success", "Si cette adresse correspond à un compte, un e-mail de réinitialisation va être envoyé.");
-    } catch (e: any) {
-      flash("error", e?.message || "Impossible d'envoyer l'e-mail de réinitialisation.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function saveRecoveredPassword(e: FormEvent) {
     e.preventDefault();
     if (!supabase) return;
