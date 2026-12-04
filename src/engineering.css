@@ -48,3 +48,33 @@
 
 /* Embedded Engineering workspace: parent SOPHAL shell owns navigation and session. */
 .eng-embedded{width:100%;min-height:0;background:transparent;color:inherit}.eng-embedded .eng-top,.eng-embedded .eng-nav{display:none!important}.eng-embedded .eng-layout{display:block;min-height:0;height:auto;background:transparent}.eng-embedded .eng-main{width:100%;min-width:0;padding:0;background:transparent}.eng-embedded .eng-heading{margin:0 0 18px}.eng-embedded .eng-footer{display:none}
+
+
+/* SOPHAL GMAO — unified Engineering form and panel language */
+.engineering-app.eng-embedded{--eng-panel:var(--ui-surface,#fff);--eng-panel-2:var(--ui-surface-2,#f7f9fc);--eng-border:var(--ui-line,#dce3ec);--eng-muted:var(--ui-muted,#66778d);--eng-text:var(--ui-text,#17263a);--eng-accent:var(--ui-accent,#a87528);--eng-green:#16836f;--eng-red:#c54b4b;color:var(--ui-text,#17263a);font-family:inherit}
+.eng-embedded .eng-main{max-width:none;padding:0;background:transparent}
+.eng-embedded .eng-heading{padding:0 0 18px;border-bottom:1px solid var(--ui-line,#dce3ec);margin-bottom:20px}
+.eng-embedded .eng-heading h1{font:750 clamp(21px,2vw,27px)/1.2 inherit;color:var(--ui-text,#17263a);letter-spacing:-.4px}
+.eng-embedded .eng-heading p{color:var(--ui-muted,#66778d)}
+.eng-embedded .eng-kicker{color:var(--ui-accent,#a87528);letter-spacing:.12em}
+.eng-embedded .eng-panel{background:var(--ui-surface,#fff);border:1px solid var(--ui-line,#dce3ec);border-radius:14px;padding:20px;box-shadow:0 5px 18px rgba(20,35,55,.045)}
+.eng-embedded .eng-panel h2{font:700 14px inherit;color:var(--ui-text,#17263a);padding-bottom:12px;border-bottom:1px solid var(--ui-line,#dce3ec)}
+.eng-embedded .eng-panel h2 span,.eng-embedded .eng-help{color:var(--ui-muted,#66778d)}
+.eng-embedded .eng-form{gap:14px}
+.eng-embedded .eng-form label{font:600 11px inherit;color:var(--ui-muted,#66778d);gap:7px}
+.eng-embedded .eng-form input,.eng-embedded .eng-form select,.eng-embedded .eng-form textarea,.eng-embedded .eng-actions input{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--ui-line,#dce3ec);border-radius:9px;background:var(--ui-surface-2,#f7f9fc);color:var(--ui-text,#17263a);font:500 12px inherit;outline:none;transition:border-color .16s,box-shadow .16s}
+.eng-embedded .eng-form textarea{resize:vertical;min-height:90px}
+.eng-embedded .eng-form input:focus,.eng-embedded .eng-form select:focus,.eng-embedded .eng-form textarea:focus,.eng-embedded .eng-actions input:focus{border-color:var(--ui-accent,#a87528);box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-accent,#a87528) 14%,transparent)}
+.eng-embedded .eng-form button,.eng-embedded .eng-actions button{min-height:40px;border-radius:9px;background:var(--company-primary,#315f8a);color:white;border:1px solid transparent;padding:9px 14px;font:650 11px inherit}
+.eng-embedded .eng-form button:hover,.eng-embedded .eng-actions button:hover{filter:brightness(1.06)}
+.eng-embedded .eng-table-wrap{border-color:var(--ui-line,#dce3ec);border-radius:10px}
+.eng-embedded .eng-table{font-size:11px}
+.eng-embedded .eng-table th{background:var(--ui-surface-2,#f7f9fc);color:var(--ui-muted,#66778d)}
+.eng-embedded .eng-table th,.eng-embedded .eng-table td{padding:11px 12px;border-color:var(--ui-line,#dce3ec)}
+.eng-embedded .eng-table td{color:var(--ui-text,#17263a)}
+.eng-embedded .eng-table tbody tr:hover{background:var(--ui-surface-2,#f7f9fc)}
+.eng-embedded .eng-alert{border-radius:10px}
+.eng-embedded .eng-kpi{background:var(--ui-surface,#fff);border:1px solid var(--ui-line,#dce3ec);border-radius:13px;box-shadow:0 5px 18px rgba(20,35,55,.04)}
+.eng-embedded .eng-kpi strong{color:var(--ui-text,#17263a)}
+.eng-embedded .eng-kpi small{color:var(--ui-muted,#66778d)}
+@media(max-width:720px){.eng-embedded .eng-main{padding:0}.eng-embedded .eng-panel{padding:14px;border-radius:12px}.eng-embedded .eng-form{grid-template-columns:1fr}.eng-embedded .eng-form .wide{grid-column:auto}.eng-embedded .eng-heading{gap:12px}.eng-embedded .eng-actions{flex-wrap:wrap}.eng-embedded .eng-actions input{min-width:0;flex:1}}
