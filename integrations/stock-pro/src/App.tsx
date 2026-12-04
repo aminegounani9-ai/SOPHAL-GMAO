@@ -1146,23 +1146,52 @@ function BarcodeScanner({onDetected,onClose,lang}:{onDetected:(code:string)=>voi
   const [error,setError]=useState("");
   const [manualCode,setManualCode]=useState("");
   useEffect(()=>{
-    let stopped=false;
+    let disposed=false;
     let controls:{stop:()=>void}|undefined;
+    const stopCamera=()=>{
+      controls?.stop();
+      const video=videoRef.current;
+      const stream=video?.srcObject as MediaStream|null;
+      stream?.getTracks().forEach(track=>track.stop());
+      if(video){video.pause();video.srcObject=null;}
+    };
     const start=async()=>{
-      if(!navigator.mediaDevices?.getUserMedia){setError(tr(lang,"Caméra indisponible. Ouvrez le site en HTTPS et autorisez la caméra.","Camera unavailable. Open the site over HTTPS and allow camera access.","الكاميرا غير متاحة. افتح الموقع عبر HTTPS واسمح باستخدام الكاميرا."));return;}
-      if(!videoRef.current)return;
+      setError("");
+      if(!navigator.mediaDevices?.getUserMedia){
+        if(!disposed)setError(tr(lang,"Caméra indisponible. Ouvrez le site en HTTPS et autorisez l'accès à la caméra.","Camera unavailable. Open the site over HTTPS and allow camera access.","الكاميرا غير متاحة. افتح الموقع عبر HTTPS واسمح باستخدام الكاميرا."));
+        return;
+      }
+      const video=videoRef.current;
+      if(!video)return;
       try{
-        const { BrowserMultiFormatReader } = await import("@zxing/browser");
-        const reader = new BrowserMultiFormatReader();
-        controls=await reader.decodeFromVideoDevice(undefined,videoRef.current,(result)=>{
-          if(result&&!stopped){stopped=true;controls?.stop();void callbackRef.current(result.getText());}
-        });
+        const {BrowserMultiFormatReader}=await import("@zxing/browser");
+        if(disposed)return;
+        const reader=new BrowserMultiFormatReader();
+        const startedControls=await reader.decodeFromConstraints(
+          {audio:false,video:{facingMode:{ideal:"environment"}}},
+          video,
+          (result)=>{
+            if(result&&!disposed){
+              disposed=true;
+              stopCamera();
+              void callbackRef.current(result.getText());
+            }
+          }
+        );
+        controls=startedControls;
+        // The dialog may have closed while the camera permission prompt was open.
+        if(disposed)stopCamera();
       }catch(e:any){
-        setError(e?.name==="NotAllowedError"?tr(lang,"Autorisez l’accès à la caméra pour ce site.","Allow camera access for this site.","اسمح بالوصول إلى الكاميرا لهذا الموقع."):e?.name==="NotFoundError"?tr(lang,"Aucune caméra détectée sur cet appareil.","No camera detected on this device.","لم يتم العثور على كاميرا في هذا الجهاز."):e?.message||tr(lang,"Impossible d'ouvrir la caméra.","Unable to open the camera.","تعذر فتح الكاميرا."));
+        if(disposed)return;
+        setError(e?.name==="NotAllowedError"
+          ?tr(lang,"Autorisez l’accès à la caméra pour ce site.","Allow camera access for this site.","اسمح بالوصول إلى الكاميرا لهذا الموقع.")
+          :e?.name==="NotFoundError"
+            ?tr(lang,"Aucune caméra détectée sur cet appareil.","No camera detected on this device.","لم يتم العثور على كاميرا في هذا الجهاز.")
+            :e?.message||tr(lang,"Impossible d'ouvrir la caméra.","Unable to open the camera.","تعذر فتح الكاميرا."));
       }
     };
     void start();
-    return()=>{stopped=true;controls?.stop();};
-  },[]);
-  return <ModalPortal><div className="modal-backdrop scanner-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section className="modal-card scanner-card"><div className="modal-head"><div><span className="eyebrow">{tr(lang,"SCAN QR / CODE-BARRES","QR / BARCODE SCAN","مسح QR / الباركود")}</span><h2>{tr(lang,"Scanner un équipement ou un article","Scan equipment or an item","مسح معدة أو منتج")}</h2></div><button className="icon-btn" onClick={onClose}><X size={18}/></button></div><video ref={videoRef} autoPlay muted playsInline className="scanner-video"/>{error&&<p className="scanner-error">{error}</p>}<p className="scanner-hint">{tr(lang,"Placez le QR de l’équipement ou le code-barres de l’article devant la caméra arrière. Vérifiez l’autorisation du navigateur et l’accès HTTPS.","Place the equipment QR code or item barcode in front of the rear camera. Check browser permission and HTTPS access.","ضع رمز QR للمعدة أو الباركود أمام الكاميرا الخلفية. تحقق من إذن المتصفح واتصال HTTPS.")}</p><form className="scanner-manual" onSubmit={e=>{e.preventDefault();if(manualCode.trim())void callbackRef.current(manualCode.trim())}}><label>{tr(lang,"Ou saisir le code / tag équipement","Or enter an equipment code / tag","أو أدخل رمز / معرف المعدة")}<input autoFocus value={manualCode} onChange={e=>setManualCode(e.target.value)} placeholder={tr(lang,"Tag équipement, QR ou code-barres","Equipment tag, QR or barcode","معرف المعدة أو QR أو الباركود")}/></label><button className="primary-btn" type="submit" disabled={!manualCode.trim()}>{tr(lang,"Ouvrir / rechercher","Open / search","فتح / بحث")}</button></form><div className="modal-actions"><button className="secondary-btn" onClick={onClose}>{tr(lang,"Fermer","Close","إغلاق")}</button></div></section></div></ModalPortal>;
+    return()=>{disposed=true;stopCamera();};
+  },[lang]);
+  return <ModalPortal><div className="modal-backdrop scanner-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section className="modal-card scanner-card"><div className="modal-head"><div><span className="eyebrow">{tr(lang,"SCAN QR / CODE-BARRES","QR / BARCODE SCAN","مسح QR / الباركود")}</span><h2>{tr(lang,"Scanner un équipement ou un article","Scan equipment or an item","مسح معدة أو منتج")}</h2></div><button className="icon-btn" onClick={onClose}><X size={18}/></button></div><video ref={videoRef} autoPlay muted playsInline className="scanner-video"/>{error&&<p className="scanner-error" role="alert">{error}</p>}<p className="scanner-hint">{tr(lang,"Placez le QR de l’équipement ou le code-barres de l’article devant la caméra arrière. Vérifiez l’autorisation du navigateur et l’accès HTTPS.","Place the equipment QR code or item barcode in front of the rear camera. Check browser permission and HTTPS access.","ضع رمز QR للمعدة أو الباركود أمام الكاميرا الخلفية. تحقق من إذن المتصفح واتصال HTTPS.")}</p><form className="scanner-manual" onSubmit={e=>{e.preventDefault();if(manualCode.trim())void callbackRef.current(manualCode.trim())}}><label>{tr(lang,"Ou saisir le code / tag équipement","Or enter an equipment code / tag","أو أدخل رمز / معرف المعدة")}<input autoFocus value={manualCode} onChange={e=>setManualCode(e.target.value)} placeholder={tr(lang,"Tag équipement, QR ou code-barres","Equipment tag, QR or barcode","معرف المعدة أو QR أو الباركود")}/></label><button className="primary-btn" type="submit" disabled={!manualCode.trim()}>{tr(lang,"Ouvrir / rechercher","Open / search","فتح / بحث")}</button></form><div className="modal-actions"><button className="secondary-btn" onClick={onClose}>{tr(lang,"Fermer","Close","إغلاق")}</button></div></section></div></ModalPortal>;
 }
