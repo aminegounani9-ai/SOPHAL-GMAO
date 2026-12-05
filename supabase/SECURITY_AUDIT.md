@@ -93,15 +93,30 @@ Nine historic movements with `reference_type='spare_part_request'` have null `un
 
 `engineering_stock_work_order_links` has both simple cascade foreign keys and composite company-scoped restrictive foreign keys to `pannes` and `spare_part_requests`. The composite constraints are validated and protect tenant consistency. The older simple cascade constraints are redundant and may create confusing delete semantics alongside the composite RESTRICT constraints. No constraint was dropped or changed; review separately before any cleanup.
 
-## High-priority table privilege finding — requires controlled remediation
+## High-priority table privilege finding — partial remediation applied (2026-12-06)
 
-A read-only grant inventory found that `anon` and `authenticated` have table-level `TRUNCATE` privilege on 64 public base tables (the two other grant entries are views, where TRUNCATE is not applicable). RLS is enabled on the 64 base tables, but PostgreSQL TRUNCATE is not filtered by row-level security. This is a critical over-grant even though the inspected RLS policies exist.
+A read-only preflight on 2026-12-06 confirmed 65 public base tables and table-level TRUNCATE privilege for both `anon` and `authenticated` on 64 of them. RLS does not constrain PostgreSQL TRUNCATE.
 
-The same client roles also have broad table-level INSERT/UPDATE/DELETE grants on these tables; those row operations remain subject to RLS. Do not assume RLS protects TRUNCATE.
+### Applied
 
-Default ACL inspection also shows default table privileges granted to `anon` and `authenticated` by both `postgres` and `supabase_admin`, including TRUNCATE. A safe remediation must therefore address:
-1. Existing public base tables: revoke TRUNCATE from `anon` and `authenticated`.
-2. Future public tables: correct default privileges for both grantor roles so TRUNCATE is not re-granted.
-3. Re-check app workflows and verify effective privileges after the change.
+Migration `20261206090000_revoke_public_truncate_client_roles` was applied to the target project:
+- Revoked TRUNCATE on all current tables in schema `public` from `anon` and `authenticated`.
+- Revoked TRUNCATE from the default table privileges of role `postgres` in schema `public`.
+- No data, table definitions, RLS policies, or row-level DML grants were changed.
 
-No privilege was changed during this audit. This is a broad security change; obtain explicit approval before applying it. Retain service-role/owner capabilities. Do not revoke all DML grants blindly; review actual app call paths and RLS policies first.
+### Remaining limitation — future tables created by supabase_admin
+
+The default ACL catalog shows that `supabase_admin` also has default table privileges granting TRUNCATE to `anon` and `authenticated`. The migration executor is `postgres`, is not a superuser, and is not a member of `supabase_admin`; it therefore cannot alter that role's default privileges. This portion was deliberately not attempted.
+
+An authorized `supabase_admin` session must run:
+
+```sql
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+REVOKE TRUNCATE ON TABLES FROM anon, authenticated;
+```
+
+Until that is done, future public tables created by `supabase_admin` may inherit the TRUNCATE grant. This is not a fully closed finding.
+
+### Verification still required
+
+Re-query effective TRUNCATE privileges for all public base tables and inspect both default ACLs after the remaining `supabase_admin` change. Do not revoke SELECT/INSERT/UPDATE/DELETE blindly; row-level operations remain governed by RLS and require separate workflow review.
