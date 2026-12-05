@@ -9,7 +9,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const isClosed = (value: unknown) => ["closed", "clôturée", "cloturee", "terminé", "termine", "resolved", "done", "completed", "réalisée", "realisee", "issued", "fulfilled"].includes(String(value ?? "").trim().toLowerCase());
 
 export default function SophalDashboard({ companyId, currency = "DZD", lang = "fr", onNavigate, visibleModuleIds }: Props) {
-  const [data, setData] = useState({ equipment: [] as Row[], breakdowns: [] as Row[], pm: [] as Row[], requests: [] as Row[], products: [] as Row[], balances: [] as Row[], movements: [] as Row[] });
+  const [data, setData] = useState({ equipment: [] as Row[], breakdowns: [] as Row[], pm: [] as Row[], requests: [] as Row[], products: [] as Row[], balances: [] as Row[], movements: [] as Row[], requestItems: [] as Row[] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -20,7 +20,7 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
   async function load() {
     setLoading(true); setError("");
     if (!companyId) {
-      setData({ equipment: [], breakdowns: [], pm: [], requests: [], products: [], balances: [], movements: [] });
+      setData({ equipment: [], breakdowns: [], pm: [], requests: [], products: [], balances: [], movements: [], requestItems: [] });
       setLoading(false);
       return;
     }
@@ -37,11 +37,12 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
         supabase.from("spare_part_requests").select("id,request_number,status,priority,created_at,required_date").eq("company_id", companyId).order("created_at", { ascending: false }).limit(1000),
         supabase.from("products").select("id,name,sku,min_stock,purchase_price,is_active").eq("company_id", companyId),
         supabase.from("stock_balances").select("product_id,quantity_on_hand").eq("company_id", companyId),
-        supabase.from("stock_movements").select("id,occurred_at,movement_type,quantity").eq("company_id", companyId).gte("occurred_at", new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()).limit(2000)
+        supabase.from("stock_movements").select("id,occurred_at,movement_type,quantity").eq("company_id", companyId).gte("occurred_at", new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()).limit(2000),
+        supabase.from("spare_part_request_items").select("product_id,issued_quantity").eq("company_id", companyId).limit(5000)
       ]);
       const failure = results.find(x => x.error);
       if (failure?.error) throw failure.error;
-      setData({ equipment: results[0].data ?? [], breakdowns: results[1].data ?? [], pm: results[2].data ?? [], requests: results[3].data ?? [], products: results[4].data ?? [], balances: results[5].data ?? [], movements: results[6].data ?? [] });
+      setData({ equipment: results[0].data ?? [], breakdowns: results[1].data ?? [], pm: results[2].data ?? [], requests: results[3].data ?? [], products: results[4].data ?? [], balances: results[5].data ?? [], movements: results[6].data ?? [], requestItems: results[7].data ?? [] });
       setUpdatedAt(new Date());
     } catch (e: any) { setError(e?.message || t("Impossible de charger les indicateurs.", "Unable to load dashboard metrics.", "تعذر تحميل مؤشرات لوحة القيادة.")); }
     finally { setLoading(false); }
@@ -56,8 +57,10 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
     data.balances.forEach(x => qtyByProduct.set(x.product_id, (qtyByProduct.get(x.product_id) ?? 0) + Number(x.quantity_on_hand || 0)));
     const lowStock = data.products.filter(p => p.is_active && Number(p.min_stock || 0) > 0 && (qtyByProduct.get(p.id) ?? 0) <= Number(p.min_stock));
     const stockValue = data.products.reduce((sum, p) => sum + (qtyByProduct.get(p.id) ?? 0) * Number(p.purchase_price || 0), 0);
+    const priceByProduct = new Map(data.products.map(p => [p.id, Number(p.purchase_price || 0)]));
+    const maintenanceMaterialCost = data.requestItems.reduce((sum, item) => sum + Number(item.issued_quantity || 0) * (priceByProduct.get(item.product_id) || 0), 0);
     const activeEquipment = data.equipment.filter(x => x.is_active !== false && !["retired", "inactive"].includes(String(x.status ?? "").toLowerCase()));
-    return { openBreakdowns, overduePM, pendingRequests, lowStock, stockValue, activeEquipment, movementCount: data.movements.length };
+    return { openBreakdowns, overduePM, pendingRequests, lowStock, stockValue, maintenanceMaterialCost, activeEquipment, movementCount: data.movements.length };
   }, [data]);
 
   const money = (v: number) => new Intl.NumberFormat(ar ? "ar-DZ" : en ? "en-US" : "fr-DZ", { style: "currency", currency, maximumFractionDigits: 0 }).format(v || 0);
@@ -135,6 +138,7 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
         <div className="sd-stock-value"><span>{t("Valeur estimée du stock", "Estimated stock value", "القيمة التقديرية للمخزون")}</span><strong>{loading ? "—" : money(metrics.stockValue)}</strong></div>
         <div className="sd-stock-row"><span>{t("Articles sous le seuil minimum", "Items below minimum stock", "مواد تحت الحد الأدنى")}</span><b>{loading ? "—" : number(metrics.lowStock.length)}</b></div>
         <div className="sd-stock-row"><span>{t("Mouvements enregistrés ce mois", "Movements recorded this month", "الحركات المسجلة هذا الشهر")}</span><b>{loading ? "—" : number(metrics.movementCount)}</b></div>
+        <div className="sd-stock-row"><span>{t("Coût cumulé des pièces délivrées pour maintenance", "Cumulative issued-parts maintenance cost", "التكلفة التراكمية لقطع الغيار المصروفة للصيانة")}</span><b>{loading ? "—" : money(metrics.maintenanceMaterialCost)}</b></div>
         {canNavigate("spareParts") && <button className="sd-link" onClick={() => onNavigate("spareParts")}>{t("Ouvrir le catalogue pièces", "Open spare-parts catalogue", "فتح فهرس قطع الغيار")} <ArrowRight size={15}/></button>}
       </article>}
     </section>
