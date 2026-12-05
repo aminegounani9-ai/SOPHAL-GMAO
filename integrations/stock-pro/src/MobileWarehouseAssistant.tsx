@@ -53,11 +53,11 @@ export default function MobileWarehouseAssistant(props:Props) {
     const loadEquipment=async()=>{
       if(!supabase){if(active)setEquipmentLoading(false);return;}
       setEquipmentLoading(true);setEquipmentLoadError("");
-      let query:any=supabase.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,site_id,unit_id,service_id,status").eq("company_id",props.companyId).eq("status","active").order("name");
+      let query:any=supabase!.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,site_id,unit_id,service_id,status").eq("company_id",props.companyId).eq("status","active").order("name");
       if(!props.access?.isAdmin)query=applyAssignedScopeFilter(query,props.myScopes||[],{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});
       const [equipmentResult,unitsResult]=await Promise.all([
         fetchAllRows(()=>query),
-        fetchAllRows(()=>supabase.from("org_units").select("id,code,name").eq("company_id",props.companyId))
+        fetchAllRows(()=>supabase!.from("org_units").select("id,code,name").eq("company_id",props.companyId))
       ]);
       if(!active)return;
       if(equipmentResult.error)setEquipmentLoadError(equipmentResult.error.message);else setEquipmentRows(equipmentResult.data||[]);
