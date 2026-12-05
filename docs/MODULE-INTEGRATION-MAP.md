@@ -252,7 +252,7 @@ Commit `4186aa92e761f76b5a4b386d43feb771c13d0d41` updates `src/SophalDashboard.t
 - The unified Stock Pro shell uses the SOPHAL GMAO visual tokens and the shared light/dark theme classes.
 - Engineering is embedded inside the unified shell; its internal standalone navigation is hidden while the host navigation remains the single navigation source.
 - Engineering CSS includes tablet and phone breakpoints; the Stock Pro mobile assistant keeps equipment QR and spare-part barcode scanning in the same workflow.
-- A successful production build is still required for the dashboard change before it is released to Cloudflare Pages.
+- Cloudflare Pages build and deploy were both confirmed successful for commit `963a5aed0c91d7df2a9d5af5beab165a6abbef79` (deployment `1c00e164-055f-430a-939a-5d19afa02d38`). Authenticated browser and role-based workflow testing remains outstanding.
 
 ### Remaining release gates
 
