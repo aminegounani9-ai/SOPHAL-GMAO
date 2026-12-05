@@ -29,10 +29,9 @@ export default function EquipmentManagement({companyId,brandLogoUrl="/stock-pro/
   if(!supabase)return;
   setError("");
   const isAdmin=access?.isAdmin===true;
-  let equipmentQuery:any=supabase.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,notes,site_id,unit_id,service_id,status,created_at,is_active").eq("company_id",companyId).order("name");
-  if(!isAdmin)equipmentQuery=applyAssignedScopeFilter(equipmentQuery,myScopes.filter((x:any)=>x.scope_type!=="warehouse"),{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});
+  const equipmentQuery=()=>{let q:any=supabase.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,notes,site_id,unit_id,service_id,status,created_at,is_active").eq("company_id",companyId).order("name");if(!isAdmin)q=applyAssignedScopeFilter(q,myScopes.filter((x:any)=>x.scope_type!=="warehouse"),{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});return q;};
   const [eq,sites,units,services,partScopeResult]=await Promise.all([
-   fetchAllRows(()=>equipmentQuery),
+   fetchAllRows(equipmentQuery),
    fetchAllRows(()=>supabase.from("org_sites").select("id,code,name").eq("company_id",companyId)),
    fetchAllRows(()=>supabase.from("org_units").select("id,code,name,site_id,service_id").eq("company_id",companyId)),
    fetchAllRows(()=>supabase.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id",companyId)),
