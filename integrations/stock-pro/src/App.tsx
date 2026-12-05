@@ -388,7 +388,7 @@ export default function App() {
         fetchAllRows(() => supabase.from("org_units").select("id,code,name,site_id,service_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
         fetchAllRows(() => supabase.from("org_services").select("id,code,name,site_id,unit_id,management_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
         
-        fetchAllRows(() => supabase.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,status").eq("company_id",companyId).eq("status","active").order("name")),
+        fetchAllRows(() => fetchAllRows(() => supabase.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,status").eq("company_id",companyId).eq("status","active").order("name"))),
         fetchAllRows(() => supabase.from("warehouses").select("id,code,name,site_id,unit_id,service_id,equipment_id,is_active").eq("company_id",companyId).order("name")),
         fetchAllRows(() => supabase.from("user_scope_assignments").select("scope_type,scope_id,job_title,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory,projects_can_view,projects_can_create,projects_can_edit,projects_can_delete,projects_can_approve").eq("company_id",companyId).eq("user_id",scopeUser.id).order("scope_type").order("scope_id")),
         fetchAllRows(() => supabase.from("product_categories").select("id,name").eq("company_id",companyId).order("name"))
@@ -412,7 +412,7 @@ export default function App() {
       const warehouseIds=(wh.data||[]).map((x:any)=>x.id);
       const [movementsResult,balancesResult]=warehouseIds.length?await Promise.all([
         fetchAllRows(() => supabase.from("stock_movements").select("*, products(name,sku), warehouses(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("occurred_at",{ascending:false}).order("id",{ascending:false})),
-        fetchAllRows(() => supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("product_id"))
+        fetchAllRows(() => fetchAllRows(() => supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).order("product_id").order("warehouse_id")).in("warehouse_id",warehouseIds).order("product_id"))
       ]):[empty,empty];
       const secondError=[movementsResult,balancesResult].find(x=>x.error)?.error;
       if(secondError)throw secondError;
@@ -434,7 +434,7 @@ export default function App() {
         fetchAllRows(() => supabase.from("stock_movements").select("*, products(name,sku), warehouses(name)").eq("company_id",companyId).order("occurred_at",{ascending:false}).order("id",{ascending:false})),
         supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId)
       ]),
-      supabase.from("product_categories").select("id,name").eq("company_id",companyId).order("name"),
+      fetchAllRows(() => supabase.from("product_categories").select("id,name").eq("company_id",companyId).order("name")),
       Promise.all([
         fetchAllRows(() => supabase.from("org_sites").select("id,code,name,management_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
         fetchAllRows(() => supabase.from("org_units").select("id,code,name,site_id,service_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
