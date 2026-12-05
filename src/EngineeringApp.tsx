@@ -492,7 +492,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (equipmentError) throw equipmentError;
       if (!equipment?.id || !equipment.unit_id) throw new Error("Cet équipement n'est pas encore rattaché à une unité dans le référentiel commun.");
       const requestNumber = "ENG-" + today().replaceAll("-", "") + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
-      const { data: requestId, error: requestError } = await db.rpc("create_engineering_spare_part_request", {
+      const { error: requestError } = await db.rpc("create_engineering_spare_part_request", {
         p_company_id: COMPANY_ID, p_panne_id: panne.id, p_request_number: requestNumber,
         p_lines: [{ product_id: product.id, quantity: Number(requestForm.quantity), notes: requestForm.justification.trim() || null }],
         p_requested_for: user.user_metadata?.full_name || user.email || "Utilisateur",
