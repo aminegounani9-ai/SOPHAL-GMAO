@@ -122,3 +122,41 @@ Until that is done, future public tables created by `supabase_admin` may inherit
 ### Verification still required
 
 Re-query effective TRUNCATE privileges for all public base tables and inspect both default ACLs after the remaining `supabase_admin` change. Do not revoke SELECT/INSERT/UPDATE/DELETE blindly; row-level operations remain governed by RLS and require separate workflow review.
+
+
+## Stock ledger authorization review — 2026-12-06 (read-only)
+
+The live `stock_movements` INSERT policy was compared with the actual frontend call site.
+
+### Observed application path
+
+`integrations/stock-pro/src/App.tsx` exposes a "Nouveau mouvement" action when `accessFor("stock").canCreate` is true. The form currently offers only:
+- `opening`
+- `adjustment_in`
+- `adjustment_out`
+
+The form submits a direct PostgREST INSERT into `public.stock_movements`. The browser-side select is a user-interface constraint, not a security boundary.
+
+### Policy concern
+
+The live permissive INSERT policy has specific branches for:
+- `stock_transfer` / `transfer_out` with transfer permission and warehouse transfer scope.
+- `sale`, `return_out`, `adjustment_out` with issue permission and warehouse issue scope.
+- `purchase`, `return_in`, `transfer_in`, `opening`, `adjustment_in` with receive permission and warehouse receive scope.
+- A further generic fallback: `stock:create` plus warehouse `create` scope, with no restriction on `movement_type`.
+- A separate sales branch for `sale` movements with reports:create and company role checks.
+
+Because the policy is permissive (OR-combined), the generic fallback can authorize movement types such as `purchase`, `sale`, `return_in`, `return_out`, `transfer_in`, or `transfer_out` for a user who has stock:create and warehouse:create, even when the corresponding receive/issue/transfer permission branch is not satisfied. The table CHECK constraint only limits the movement type to the known enum-like text values; it does not enforce the matching business permission.
+
+The permission model stores `can_create`, `can_issue`, `can_receive`, and `can_transfer` independently, and the frontend's `accessFor` helper also evaluates them independently. Therefore this is a genuine mismatch between the policy fallback and the application's finer-grained permission model.
+
+### Recommendation — approval required before changing production policy
+
+Review and then tighten the generic fallback so it only covers the intended manual movement types and their matching permissions. The likely safe design is:
+- retain a narrow `opening` path for authorized initial stock setup;
+- require receive permission for inbound adjustment;
+- require issue permission for outbound adjustment;
+- retain existing dedicated transfer, sale, purchase/return, and atomic request-issue workflows with their own permission checks;
+- align the frontend form visibility/options with the exact server-side permissions.
+
+No policy, data, or frontend code was changed during this review. Do not apply a policy replacement until the business meaning of `stock:create` for opening balances and manual adjustments is explicitly confirmed, because it may affect warehouse operators' current workflow.
