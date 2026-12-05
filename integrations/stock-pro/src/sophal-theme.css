@@ -935,3 +935,135 @@ html[data-theme="light"] .sophal-loading .loading-progress{background:#c8d9ce}
 .setup-screen.theme-light,.config-screen.theme-light{background:#f1f4f6!important;color:#183244!important}
 .setup-screen.theme-light .setup-card,.config-screen.theme-light .auth-card{background:#fff!important;border:1px solid #dce4e9!important;color:#183244!important;box-shadow:0 14px 36px rgba(19,48,65,.08)!important}
 .setup-screen.theme-light .setup-card h1,.config-screen.theme-light .auth-card h1{color:#183244!important}
+
+
+/* DESKTOP READABILITY PASS — SOPHAL GMAO
+   Larger page canvas, clearer hierarchy and comfortable control/table sizing.
+   Deliberately limited to desktop so the mobile warehouse experience is unchanged. */
+@media (min-width: 1200px) {
+  .app-shell.gmao-v2 .main-area {
+    width: calc(100% - 282px) !important;
+    margin-left: 282px !important;
+  }
+  .app-shell.gmao-v2[dir="rtl"] .main-area,
+  [dir="rtl"] .app-shell.gmao-v2 .main-area {
+    width: calc(100% - 282px) !important;
+    margin-left: 0 !important;
+    margin-right: 282px !important;
+  }
+  .app-shell.gmao-v2 .topbar {
+    min-height: 82px !important;
+    padding: 0 34px !important;
+    gap: 18px !important;
+  }
+  .app-shell.gmao-v2 .breadcrumbs {
+    font-size: 14px !important;
+    line-height: 1.4 !important;
+  }
+  .app-shell.gmao-v2 .mobile-user-copy b { font-size: 13px !important; }
+  .app-shell.gmao-v2 .mobile-user-copy small { font-size: 11px !important; }
+  .app-shell.gmao-v2 .mobile-user-avatar,
+  .app-shell.gmao-v2 .top-avatar { width: 38px !important; height: 38px !important; font-size: 14px !important; }
+  .app-shell.gmao-v2 .global-search {
+    width: min(340px, 24vw) !important;
+    min-height: 44px !important;
+    padding-inline: 14px !important;
+  }
+  .app-shell.gmao-v2 .global-search input { font-size: 13px !important; }
+  .app-shell.gmao-v2 .top-actions { gap: 12px !important; }
+  .app-shell.gmao-v2 .icon-btn { width: 42px !important; height: 42px !important; }
+  .app-shell.gmao-v2 .page-content {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 38px clamp(34px, 3vw, 58px) 48px !important;
+  }
+  .app-shell.gmao-v2 .page-heading { margin-bottom: 30px !important; gap: 22px !important; }
+  .app-shell.gmao-v2 .page-heading h1 { font-size: clamp(30px, 2vw, 36px) !important; line-height: 1.18 !important; }
+  .app-shell.gmao-v2 .page-heading p { font-size: 14px !important; line-height: 1.65 !important; max-width: 900px !important; }
+  .app-shell.gmao-v2 .sidebar { width: 282px !important; }
+  .app-shell.gmao-v2 .brand { padding: 26px 22px 23px !important; gap: 14px !important; }
+  .app-shell.gmao-v2 .brand-mark { width: 48px !important; height: 48px !important; }
+  .app-shell.gmao-v2 .brand strong,
+  .app-shell.gmao-v2 .brand b { font-size: 16px !important; }
+  .app-shell.gmao-v2 .brand small { font-size: 10px !important; }
+  .app-shell.gmao-v2 .nav-label { margin: 22px 18px 10px !important; font-size: 10px !important; }
+  .app-shell.gmao-v2 .nav-item { min-height: 48px !important; padding: 0 15px !important; margin: 3px 11px !important; gap: 12px !important; font-size: 13px !important; border-radius: 11px !important; }
+  .app-shell.gmao-v2 .nav-item svg { width: 19px !important; height: 19px !important; }
+  .app-shell.gmao-v2 .sidebar-navigation { padding-bottom: 20px !important; }
+  .app-shell.gmao-v2 .panel { padding: 27px !important; border-radius: 16px !important; }
+  .app-shell.gmao-v2 .panel-head { margin-bottom: 20px !important; }
+  .app-shell.gmao-v2 .panel-head h3 { font-size: 16px !important; }
+  .app-shell.gmao-v2 .panel-head p { font-size: 12px !important; }
+  .app-shell.gmao-v2 .stat-card { min-height: 126px !important; padding: 24px !important; }
+  .app-shell.gmao-v2 .stat-value { font-size: 30px !important; line-height: 1.2 !important; }
+  .app-shell.gmao-v2 .stat-label { font-size: 12px !important; }
+  .app-shell.gmao-v2 .table-wrap { border-radius: 13px !important; }
+  .app-shell.gmao-v2 .table-wrap table { min-width: 100% !important; }
+  .app-shell.gmao-v2 .table-wrap th { padding: 15px 16px !important; font-size: 11px !important; letter-spacing: .55px !important; }
+  .app-shell.gmao-v2 .table-wrap td { padding: 14px 16px !important; font-size: 13px !important; line-height: 1.5 !important; }
+  .app-shell.gmao-v2 .table-wrap td b { font-size: 13px !important; }
+  .app-shell.gmao-v2 .table-wrap td small { font-size: 11px !important; }
+  .app-shell.gmao-v2 :is(.ops-fields label,.form-grid label,.modal-card label,.field-label,.form-label) { font-size: 13px !important; gap: 8px !important; }
+  .app-shell.gmao-v2 :is(.ops-fields input,.ops-fields select,.ops-fields textarea,.ops-line input,.ops-line select,.form-grid input,.form-grid select,.form-grid textarea,.modal-card input,.modal-card select,.modal-card textarea) {
+    min-height: 46px !important;
+    padding: 11px 13px !important;
+    font-size: 14px !important;
+    border-radius: 10px !important;
+  }
+  .app-shell.gmao-v2 .primary-btn,
+  .app-shell.gmao-v2 .secondary-btn { min-height: 44px !important; padding-inline: 18px !important; font-size: 13px !important; }
+  .app-shell.gmao-v2 .modal-card { width: min(900px, calc(100vw - 360px)) !important; max-width: 900px !important; padding: 28px !important; }
+  .app-shell.gmao-v2 .modal-card h2 { font-size: 22px !important; }
+  .app-shell.gmao-v2 .modal-card p { font-size: 13px !important; line-height: 1.6 !important; }
+  .app-shell.gmao-v2 .empty-state { padding: 48px 24px !important; }
+  .app-shell.gmao-v2 .empty-state b { font-size: 16px !important; }
+  .app-shell.gmao-v2 .empty-state span { font-size: 13px !important; }
+  .app-shell.gmao-v2 .app-footer { min-height: 48px !important; font-size: 11px !important; }
+  /* Embedded Engineering screens were authored with 9–11px labels; restore desktop scale. */
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-main {
+    width: 100% !important; max-width: none !important; padding: 2px 0 24px !important;
+  }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-heading {
+    align-items: center !important; margin: 0 0 28px !important; gap: 24px !important;
+  }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-kicker { font-size: 11px !important; margin-bottom: 9px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-heading h1 { font-size: clamp(30px, 2vw, 36px) !important; line-height: 1.18 !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-heading p { font-size: 13px !important; line-height: 1.6 !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-actions { min-width: 390px !important; gap: 10px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-actions input { min-height: 44px !important; font-size: 13px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-actions button { min-height: 44px !important; padding: 0 16px !important; font-size: 12px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-kpis { gap: 16px !important; margin-bottom: 22px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-kpi { min-height: 132px !important; padding: 22px 24px !important; border-radius: 16px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-kpi span { font-size: 12px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-kpi strong { font-size: 29px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-kpi small { font-size: 11px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-panel { padding: 26px !important; margin-bottom: 20px !important; border-radius: 16px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-panel-title h2 { font-size: 17px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-panel-title small { font-size: 11px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-help { font-size: 13px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-field { font-size: 13px !important; gap: 8px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-field input,
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-field select,
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-field textarea,
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-actions input {
+    min-height: 46px !important; padding: 11px 13px !important; font-size: 14px !important;
+  }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-form { gap: 18px 20px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-table th { padding: 15px 16px !important; font-size: 11px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-table td { padding: 14px 16px !important; font-size: 13px !important; line-height: 1.5 !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-status { font-size: 11px !important; padding: 6px 10px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-icon-btn { width: 36px !important; height: 36px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-primary,
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-secondary { min-height: 44px !important; padding: 0 16px !important; font-size: 13px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-footer { font-size: 11px !important; }
+}
+@media (min-width: 761px) and (max-width: 1199px) {
+  .app-shell.gmao-v2 .topbar { min-height: 72px !important; }
+  .app-shell.gmao-v2 .page-heading h1 { font-size: 28px !important; }
+  .app-shell.gmao-v2 .page-heading p { font-size: 13px !important; }
+  .app-shell.gmao-v2 .table-wrap th { font-size: 10px !important; }
+  .app-shell.gmao-v2 .table-wrap td { font-size: 12px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-heading h1 { font-size: 28px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-field { font-size: 12px !important; }
+  .app-shell.gmao-v2 .engineering-app.eng-embedded .eng-table td { font-size: 12px !important; }
+}
