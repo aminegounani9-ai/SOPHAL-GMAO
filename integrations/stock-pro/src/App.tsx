@@ -9,6 +9,7 @@ import {
 import ModuleErrorBoundary from "./ModuleErrorBoundary";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { resolveAssignedContext, applyAssignedScopeFilter } from "./lib/assignmentScope";
+import { ENGINEERING_MODULE_KEYS } from "./lib/moduleRegistry";
 import { reportPlatformError } from "./lib/platformTelemetry";
 import type { Company, Product } from "./lib/supabase";
 import EngineeringApp from "../../../src/EngineeringApp";
@@ -1012,7 +1013,32 @@ export default function App() {
   const canManageUsers = ["owner","admin","director","manager","supervisor"].includes(currentRole);
   const isDemoSession = session?.user?.is_anonymous === true;
   const isFieldMobileUser=isMobileViewport&&["technician","shift_leader","shiftleader","shift leader"].includes(String(currentRole||"").toLowerCase().replace(/-/g,"_"));
-  const visibleNav = isFieldMobileUser ? nav.filter(item=>["mobileAssistant","equipment","engDashboard","engBreakdowns","engBreakdownList","engPm","engOperating","engParts","engRequests","engSop","engStats"].includes(item.id)) : nav.filter(item=>{if(item.id==="ownerCenter")return session?.user?.id==="710901a9-7967-45ab-8e5a-038da8081ce2";if(isDemoSession&&["users","organization","settings","ownerCenter"].includes(item.id))return false;if(isDemoSession&&item.id==="projects")return true;if(item.id==="dashboard")return true;if(item.id.startsWith("eng")||item.id==="equipment")return ["owner","admin","director","manager","supervisor","shift_leader","technician"].includes(currentRole)||accessFor("equipment").canView;if(item.id==="users")return isAdmin||canManageUsers;if(item.id==="organization")return isAdmin;if(item.id==="settings")return isAdmin||modulePermissions.settings?.can_view===true;if(isAdmin)return true;if(item.id==="projects")return accessFor("projects").canView;if(item.id==="warehouseMap")return accessFor("locations").canView;if(item.id==="controlCenter")return accessFor("reports").canView;if(item.id==="mobileAssistant")return accessFor("requests").canView;return accessFor(item.id).canView;});
+  const canViewEngineeringPage=(key:string)=>{
+    const hasDedicatedGrant=Object.prototype.hasOwnProperty.call(modulePermissions,key);
+    if(hasDedicatedGrant)return accessFor(key).canView;
+    return accessFor("equipment").canView||["owner","admin","director","manager","supervisor","shift_leader","technician"].includes(currentRole);
+  };
+  const canViewNavigationItem=(item:(typeof nav)[number])=>{
+    if(ENGINEERING_MODULE_KEYS.includes(item.id as (typeof ENGINEERING_MODULE_KEYS)[number]))return canViewEngineeringPage(item.id);
+    if(item.id==="ownerCenter")return session?.user?.id==="710901a9-7967-45ab-8e5a-038da8081ce2";
+    if(isDemoSession&&["users","organization","settings","ownerCenter"].includes(item.id))return false;
+    if(isDemoSession&&item.id==="projects")return true;
+    if(item.id==="dashboard")return true;
+    if(item.id==="equipment")return accessFor("equipment").canView||["owner","admin","director","manager","supervisor","shift_leader","technician"].includes(currentRole);
+    if(item.id==="users")return isAdmin||canManageUsers;
+    if(item.id==="organization")return isAdmin;
+    if(item.id==="settings")return isAdmin||modulePermissions.settings?.can_view===true;
+    if(isAdmin)return true;
+    if(item.id==="projects")return accessFor("projects").canView;
+    if(item.id==="warehouseMap")return accessFor("locations").canView;
+    if(item.id==="controlCenter")return accessFor("reports").canView;
+    if(item.id==="mobileAssistant")return accessFor("requests").canView;
+    return accessFor(item.id).canView;
+  };
+  const mobileFieldPages=["mobileAssistant","equipment",...ENGINEERING_MODULE_KEYS];
+  const visibleNav = isFieldMobileUser
+    ? nav.filter(item=>mobileFieldPages.includes(item.id)&&canViewNavigationItem(item))
+    : nav.filter(canViewNavigationItem);
   const visiblePageIds=visibleNav.map(item=>item.id).join("|");
   useEffect(()=>{if(company&&!visibleNav.some(item=>item.id===page)){setPage((visibleNav[0]?.id||"dashboard") as Page);}},[company?.id,page,visiblePageIds,hasProjectAccess,isFieldMobileUser]);
   const title = page==="ownerCenter" ? t.ownerCenter : t[page];
