@@ -277,7 +277,7 @@ export default function App() {
     let active=true;
     async function checkPushSubscription(){
       if(!supabase||!company?.id||!session?.user?.id){if(active)setPushEnabled(false);return;}
-      const {data,error}=await supabase.from("push_subscriptions").select("id").eq("company_id",company.id).eq("user_id",session.user.id).limit(1);
+      const {data,error}=await supabase!.from("push_subscriptions").select("id").eq("company_id",company.id).eq("user_id",session.user.id).limit(1);
       if(active)setPushEnabled(!error&&Boolean(data?.length));
     }
     void checkPushSubscription();
@@ -300,7 +300,7 @@ export default function App() {
       if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey});
       const json=subscription.toJSON();
       if(!json.endpoint||!json.keys?.p256dh||!json.keys?.auth)throw new Error("Invalid push subscription");
-      const {error}=await supabase.from("push_subscriptions").upsert({
+      const {error}=await supabase!.from("push_subscriptions").upsert({
         company_id:company.id,user_id:session.user.id,endpoint:json.endpoint,
         p256dh:json.keys.p256dh,auth:json.keys.auth,user_agent:navigator.userAgent,updated_at:new Date().toISOString()
       },{onConflict:"company_id,endpoint"});
@@ -323,7 +323,7 @@ export default function App() {
       if(subscription){
         const endpoint=subscription.endpoint;
         await subscription.unsubscribe();
-        const {error}=await supabase.from("push_subscriptions").delete().eq("company_id",company.id).eq("user_id",session.user.id).eq("endpoint",endpoint);
+        const {error}=await supabase!.from("push_subscriptions").delete().eq("company_id",company.id).eq("user_id",session.user.id).eq("endpoint",endpoint);
         if(error)throw error;
       }
       setPushEnabled(false);
@@ -373,7 +373,7 @@ export default function App() {
   const loadWorkspace = useCallback(async (companyId: string, mode:"full"|"scopes"="full") => {
     if (!supabase) return;
     const {data:{user:scopeUser}}=await supabase.auth.getUser();
-    const {data:membership}=scopeUser?await supabase.from("company_members").select("role").eq("company_id",companyId).eq("user_id",scopeUser.id).maybeSingle():{data:null};
+    const {data:membership}=scopeUser?await supabase!.from("company_members").select("role").eq("company_id",companyId).eq("user_id",scopeUser.id).maybeSingle():{data:null};
     const forceScoped=mode==="scopes"||!["owner","admin"].includes(membership?.role||"");
     if(forceScoped){
       const empty:any={data:[],error:null,count:0};
@@ -383,15 +383,15 @@ export default function App() {
         return;
       }
       const [permissions,os,ou,ov,oe,wh,scopeResult,categoriesResult]=await Promise.all([
-        fetchAllRows(() => supabase.from("user_module_permissions").select("module_key,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory").eq("company_id",companyId).eq("user_id",scopeUser.id).order("module_key")),
-        fetchAllRows(() => supabase.from("org_sites").select("id,code,name,management_id,service_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name").order("id")),
-        fetchAllRows(() => supabase.from("org_units").select("id,code,name,site_id,service_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name").order("id")),
-        fetchAllRows(() => supabase.from("org_services").select("id,code,name,site_id,unit_id,management_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
+        fetchAllRows(() => supabase!.from("user_module_permissions").select("module_key,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory").eq("company_id",companyId).eq("user_id",scopeUser.id).order("module_key")),
+        fetchAllRows(() => supabase!.from("org_sites").select("id,code,name,management_id,service_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name").order("id")),
+        fetchAllRows(() => supabase!.from("org_units").select("id,code,name,site_id,service_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name").order("id")),
+        fetchAllRows(() => supabase!.from("org_services").select("id,code,name,site_id,unit_id,management_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
         
-        fetchAllRows(() => supabase.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,status").eq("company_id",companyId).eq("status","active").order("name").order("id")),
-        fetchAllRows(() => supabase.from("warehouses").select("id,code,name,site_id,unit_id,service_id,equipment_id,is_active").eq("company_id",companyId).order("name")),
-        fetchAllRows(() => supabase.from("user_scope_assignments").select("scope_type,scope_id,job_title,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory,projects_can_view,projects_can_create,projects_can_edit,projects_can_delete,projects_can_approve").eq("company_id",companyId).eq("user_id",scopeUser.id).order("scope_type").order("scope_id")),
-        fetchAllRows(() => supabase.from("product_categories").select("id,name").eq("company_id",companyId).order("name"))
+        fetchAllRows(() => supabase!.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,status").eq("company_id",companyId).eq("status","active").order("name").order("id")),
+        fetchAllRows(() => supabase!.from("warehouses").select("id,code,name,site_id,unit_id,service_id,equipment_id,is_active").eq("company_id",companyId).order("name")),
+        fetchAllRows(() => supabase!.from("user_scope_assignments").select("scope_type,scope_id,job_title,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory,projects_can_view,projects_can_create,projects_can_edit,projects_can_delete,projects_can_approve").eq("company_id",companyId).eq("user_id",scopeUser.id).order("scope_type").order("scope_id")),
+        fetchAllRows(() => supabase!.from("product_categories").select("id,name").eq("company_id",companyId).order("name"))
       ]);
       const firstError=[permissions,os,ou,ov,oe,wh,scopeResult,categoriesResult].find(x=>x.error)?.error;
       if(firstError)throw firstError;
@@ -403,7 +403,7 @@ export default function App() {
         const warehouseOnly=scopeRows.length>0&&scopeRows.every((x:any)=>x.scope_type==="warehouse");
         if(!warehouseOnly){
           partScopeResult=await fetchAllRows(() => applyAssignedScopeFilter(
-            supabase.from("spare_part_details").select("product_id").eq("company_id",companyId),
+            supabase!.from("spare_part_details").select("product_id").eq("company_id",companyId),
             scopeRows,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"equipment_id"},"product_id"
           ).order("product_id"));
         }
@@ -411,8 +411,8 @@ export default function App() {
       if(partScopeResult.error)throw partScopeResult.error;
       const warehouseIds=(wh.data||[]).map((x:any)=>x.id);
       const [movementsResult,balancesResult]=warehouseIds.length?await Promise.all([
-        fetchAllRows(() => supabase.from("stock_movements").select("*, products(name,sku), warehouses(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("occurred_at",{ascending:false}).order("id",{ascending:false})),
-        fetchAllRows(() => supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("product_id").order("warehouse_id"))
+        fetchAllRows(() => supabase!.from("stock_movements").select("*, products(name,sku), warehouses(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("occurred_at",{ascending:false}).order("id",{ascending:false})),
+        fetchAllRows(() => supabase!.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("product_id").order("warehouse_id"))
       ]):[empty,empty];
       const secondError=[movementsResult,balancesResult].find(x=>x.error)?.error;
       if(secondError)throw secondError;
@@ -421,7 +421,7 @@ export default function App() {
         ...(movementsResult.data||[]).map((x:any)=>x.product_id),
         ...(balancesResult.data||[]).map((x:any)=>x.product_id)
       ].filter(Boolean))];
-      const productsResult=productIds.length?await fetchAllRows(() => supabase.from("products").select("*").eq("company_id",companyId).in("id",productIds).order("created_at",{ascending:false})):empty;
+      const productsResult=productIds.length?await fetchAllRows(() => supabase!.from("products").select("*").eq("company_id",companyId).in("id",productIds).order("created_at",{ascending:false})):empty;
       if(productsResult.error)throw productsResult.error;
       setOrgSites(os.data??[]);setOrgUnits(ou.data??[]);setOrgServices(ov.data??[]);setOrgEquipment((oe.data??[]).map((x:any)=>({...x,is_active:true})));setWarehouses(wh.data??[]);setMyScopeAssignments(scopeResult.data??[]);
       setProducts((productsResult.data??[]) as Product[]);setCategories(categoriesResult.data??[]);setMovements(movementsResult.data??[]);
@@ -429,18 +429,18 @@ export default function App() {
     }
     const [workspaceResults, categoryResult, orgResults, authResult] = await Promise.all([
       Promise.all([
-        fetchAllRows(() => supabase.from("products").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).order("id",{ascending:false})),
-        fetchAllRows(() => supabase.from("warehouses").select("*").eq("company_id",companyId).order("created_at").order("id")),
-        fetchAllRows(() => supabase.from("stock_movements").select("*, products(name,sku), warehouses(name)").eq("company_id",companyId).order("occurred_at",{ascending:false}).order("id",{ascending:false})),
-        fetchAllRows(() => supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).order("product_id").order("warehouse_id"))
+        fetchAllRows(() => supabase!.from("products").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).order("id",{ascending:false})),
+        fetchAllRows(() => supabase!.from("warehouses").select("*").eq("company_id",companyId).order("created_at").order("id")),
+        fetchAllRows(() => supabase!.from("stock_movements").select("*, products(name,sku), warehouses(name)").eq("company_id",companyId).order("occurred_at",{ascending:false}).order("id",{ascending:false})),
+        fetchAllRows(() => supabase!.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).order("product_id").order("warehouse_id"))
       ]),
-      fetchAllRows(() => supabase.from("product_categories").select("id,name").eq("company_id",companyId).order("name")),
+      fetchAllRows(() => supabase!.from("product_categories").select("id,name").eq("company_id",companyId).order("name")),
       Promise.all([
-        fetchAllRows(() => supabase.from("org_sites").select("id,code,name,management_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
-        fetchAllRows(() => supabase.from("org_units").select("id,code,name,site_id,service_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
-        fetchAllRows(() => supabase.from("org_services").select("id,code,name,site_id,unit_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
+        fetchAllRows(() => supabase!.from("org_sites").select("id,code,name,management_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
+        fetchAllRows(() => supabase!.from("org_units").select("id,code,name,site_id,service_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
+        fetchAllRows(() => supabase!.from("org_services").select("id,code,name,site_id,unit_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
         
-        fetchAllRows(() => supabase.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,status").eq("company_id",companyId).eq("status","active").order("name"))
+        fetchAllRows(() => supabase!.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,status").eq("company_id",companyId).eq("status","active").order("name"))
       ]),
       supabase.auth.getUser()
     ]);
@@ -454,7 +454,7 @@ export default function App() {
     setCategories(categoryResult.data ?? []);
     setOrgSites(os.data??[]);setOrgUnits(ou.data??[]);setOrgServices(ov.data??[]);setOrgEquipment((oe.data??[]).map(x=>({...x,is_active:true})));
     const {data:{user:fullUser}}=authResult;
-    const scopeResult=fullUser?await supabase.from("user_scope_assignments").select("scope_type,scope_id,job_title,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory").eq("company_id",companyId).eq("user_id",fullUser.id):{data:[],error:null};
+    const scopeResult=fullUser?await supabase!.from("user_scope_assignments").select("scope_type,scope_id,job_title,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory").eq("company_id",companyId).eq("user_id",fullUser.id):{data:[],error:null};
     if(scopeResult.error)throw scopeResult.error;
     const userScopes=scopeResult.data??[];
     setMyScopeAssignments(userScopes);
@@ -498,7 +498,7 @@ export default function App() {
 
   const loadNotifications = useCallback(async () => {
     if(!supabase||!company||!session?.user?.id)return;
-    const {data,error}=await fetchAllRows(() => supabase.from("notifications").select("id,title,message,notification_type,entity_type,entity_id,is_read,created_at").eq("company_id",company.id).eq("recipient_user_id",session.user.id).neq("notification_type","project_update").neq("notification_type","project_task").order("created_at",{ascending:false}).order("id",{ascending:false}));
+    const {data,error}=await fetchAllRows(() => supabase!.from("notifications").select("id,title,message,notification_type,entity_type,entity_id,is_read,created_at").eq("company_id",company.id).eq("recipient_user_id",session.user.id).neq("notification_type","project_update").neq("notification_type","project_task").order("created_at",{ascending:false}).order("id",{ascending:false}));
     if(error){console.warn("Notifications unavailable:",error.message);return;}
     const rows=(data??[]) as AppNotification[];
     const previous=seenNotificationIdsRef.current;
@@ -522,13 +522,13 @@ export default function App() {
 
   const loadCompanies = useCallback(async (userId: string, preferredCompanyId?: string) => {
     if (!supabase) return;
-    const {data: memberships,error} = await fetchAllRows(() => supabase.from("company_members").select("company_id,role").eq("user_id",userId).eq("is_active",true).order("company_id"));
+    const {data: memberships,error} = await fetchAllRows(() => supabase!.from("company_members").select("company_id,role").eq("user_id",userId).eq("is_active",true).order("company_id"));
     if (error) throw error;
     const ids = (memberships ?? []).map((m:any) => m.company_id);
     const roleMap = Object.fromEntries((memberships ?? []).map((m:any)=>[m.company_id,m.role]));
     setCompanyRoles(roleMap);
     if (!ids.length) { setCompanies([]); setCompany(null); setCurrentRole("viewer"); setIsAdmin(false); setModulePermissions({}); return; }
-    const {data,error: companyError} = await fetchAllRows(() => supabase.from("companies").select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").in("id",ids).order("created_at").order("id"));
+    const {data,error: companyError} = await fetchAllRows(() => supabase!.from("companies").select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").in("id",ids).order("created_at").order("id"));
     if (companyError) throw companyError;
     const list = (data ?? []) as Company[];
     setCompanies(list);
@@ -542,13 +542,13 @@ export default function App() {
     setIsAdmin(chosenIsAdmin);
     if (chosen) {
       setModulePermissions({});
-      const {data:moduleRows,error:moduleError}=await fetchAllRows(() => supabase.from("user_module_permissions").select("module_key,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory").eq("company_id",chosen.id).eq("user_id",userId).order("module_key"));
+      const {data:moduleRows,error:moduleError}=await fetchAllRows(() => supabase!.from("user_module_permissions").select("module_key,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory").eq("company_id",chosen.id).eq("user_id",userId).order("module_key"));
       if(moduleError)throw moduleError;
       const permissionMap=Object.fromEntries((moduleRows??[]).map((row:any)=>[row.module_key,row]));
       setModulePermissions(permissionMap);
       const [teamProjectResult,leadProjectResult]=await Promise.all([
-        supabase.from("project_team_members").select("id").eq("company_id",chosen.id).eq("user_id",userId).limit(1),
-        supabase.from("projects").select("id").eq("company_id",chosen.id).or("project_manager_id.eq."+userId+",responsible_user_id.eq."+userId).limit(1)
+        supabase!.from("project_team_members").select("id").eq("company_id",chosen.id).eq("user_id",userId).limit(1),
+        supabase!.from("projects").select("id").eq("company_id",chosen.id).or("project_manager_id.eq."+userId+",responsible_user_id.eq."+userId).limit(1)
       ]);
       if(teamProjectResult.error)throw teamProjectResult.error;
       if(leadProjectResult.error)throw leadProjectResult.error;
@@ -617,13 +617,13 @@ export default function App() {
 
   async function markNotificationRead(item:AppNotification){
     if(!supabase||!session?.user?.id)return;
-    if(!item.is_read){const {error}=await supabase.from("notifications").update({is_read:true}).eq("id",item.id).eq("recipient_user_id",session.user.id);if(error){flash("error",error.message);return;}setNotifications(list=>list.map(n=>n.id===item.id?{...n,is_read:true}:n));}
+    if(!item.is_read){const {error}=await supabase!.from("notifications").update({is_read:true}).eq("id",item.id).eq("recipient_user_id",session.user.id);if(error){flash("error",error.message);return;}setNotifications(list=>list.map(n=>n.id===item.id?{...n,is_read:true}:n));}
     if(item.entity_type==="spare_part_request")setPage("requests");if(item.entity_type==="project"||item.entity_type==="project_task")setPage("projects");if(item.entity_type==="team_user")setPage("users");setNotificationsOpen(false);
   }
   async function markAllNotificationsRead(){
     if(!supabase||!company||!session?.user?.id)return;
     const unread=notifications.filter(n=>!n.is_read);if(!unread.length)return;
-    const {error}=await supabase.from("notifications").update({is_read:true}).eq("company_id",company.id).eq("recipient_user_id",session.user.id).eq("is_read",false).neq("notification_type","project_update").neq("notification_type","project_task");
+    const {error}=await supabase!.from("notifications").update({is_read:true}).eq("company_id",company.id).eq("recipient_user_id",session.user.id).eq("is_read",false).neq("notification_type","project_update").neq("notification_type","project_task");
     if(error){flash("error",error.message);return;}setNotifications(list=>list.map(n=>({...n,is_read:true})));
   }
 
@@ -631,7 +631,7 @@ export default function App() {
     if(!supabase||!company||!session?.user?.id)return;
     const confirmed=window.confirm(lang==="ar"?"حذف جميع إشعاراتك نهائياً، بما فيها إشعارات المشاريع؟":lang==="en"?"Permanently delete ALL your notifications, including project notifications?":"Supprimer définitivement toutes vos notifications, y compris celles des projets ?");
     if(!confirmed)return;
-    const {error}=await supabase.from("notifications").delete().eq("company_id",company.id).eq("recipient_user_id",session.user.id);
+    const {error}=await supabase!.from("notifications").delete().eq("company_id",company.id).eq("recipient_user_id",session.user.id);
     if(error){flash("error",error.message);return;}
     setNotifications([]);
     flash("success",lang==="ar"?"تم حذف جميع إشعاراتك":lang==="en"?"All your notifications were deleted":"Toutes vos notifications ont été supprimées");
@@ -641,7 +641,7 @@ export default function App() {
     if(!supabase||!company||!session?.user?.id)return;
     const confirmed=window.confirm(lang==="ar"?"حذف جميع الإشعارات المقروءة؟":lang==="en"?"Delete all read notifications?":"Supprimer toutes les notifications déjà lues ?");
     if(!confirmed)return;
-    const {error}=await supabase.from("notifications").delete().eq("company_id",company.id).eq("recipient_user_id",session.user.id).eq("is_read",true);
+    const {error}=await supabase!.from("notifications").delete().eq("company_id",company.id).eq("recipient_user_id",session.user.id).eq("is_read",true);
     if(error){flash("error",error.message);return;}
     setNotifications(list=>list.filter(item=>!item.is_read));
     flash("success",lang==="ar"?"تم حذف الإشعارات المقروءة":lang==="en"?"Read notifications deleted":"Notifications lues supprimées");
@@ -863,16 +863,16 @@ export default function App() {
     finally { setBusy(false); }
   }
 
-  async function deleteRecord(kind:"products"|"warehouses",row:any){if(!supabase||!company)return;const label=row.name||row.sku||"cet enregistrement";if(!window.confirm("Supprimer définitivement « "+label+" » ? Si des opérations y sont liées, la base refusera la suppression."))return;try{const {error}=await supabase.from(kind).delete().eq("id",row.id).eq("company_id",company.id);if(error)throw error;await loadWorkspace(company.id);flash("success","Enregistrement supprimé.");}catch(e:any){flash("error","Suppression impossible : "+e.message);}}
+  async function deleteRecord(kind:"products"|"warehouses",row:any){if(!supabase||!company)return;const label=row.name||row.sku||"cet enregistrement";if(!window.confirm("Supprimer définitivement « "+label+" » ? Si des opérations y sont liées, la base refusera la suppression."))return;try{const {error}=await supabase!.from(kind).delete().eq("id",row.id).eq("company_id",company.id);if(error)throw error;await loadWorkspace(company.id);flash("success","Enregistrement supprimé.");}catch(e:any){flash("error","Suppression impossible : "+e.message);}}
 
   async function openWarehouseEditor(row?:any) {
     if(!supabase||!company)return;
     setEditingId(row?.id||null);
     setForm(row?{code:row.code||"",name:row.name||"",address:row.address||"",site_id:row.site_id||"",unit_id:row.unit_id||"",service_id:row.service_id||"",equipment_id:row.equipment_id||""}:{...assignedContext.values});
     const [sr,ur,ar,team]=await Promise.all([
-      row?supabase.from("warehouse_service_assignments").select("service_id").eq("company_id",company.id).eq("warehouse_id",row.id):Promise.resolve({data:[],error:null} as any),
-      row?supabase.from("warehouse_unit_assignments").select("unit_id").eq("company_id",company.id).eq("warehouse_id",row.id):Promise.resolve({data:[],error:null} as any),
-      row?supabase.from("warehouse_user_access").select("user_id").eq("company_id",company.id).eq("warehouse_id",row.id):Promise.resolve({data:[],error:null} as any),
+      row?supabase!.from("warehouse_service_assignments").select("service_id").eq("company_id",company.id).eq("warehouse_id",row.id):Promise.resolve({data:[],error:null} as any),
+      row?supabase!.from("warehouse_unit_assignments").select("unit_id").eq("company_id",company.id).eq("warehouse_id",row.id):Promise.resolve({data:[],error:null} as any),
+      row?supabase!.from("warehouse_user_access").select("user_id").eq("company_id",company.id).eq("warehouse_id",row.id):Promise.resolve({data:[],error:null} as any),
       supabase.rpc("list_company_users_with_names",{p_company_id:company.id})
     ]);
     const err=[sr,ur,ar,team].find(x=>x.error)?.error;if(err){flash("error",err.message);return;}
@@ -905,7 +905,7 @@ export default function App() {
       } else if (modal === "movement") {
         table = "stock_movements"; payload = {...payload,product_id:form.product_id,warehouse_id:form.warehouse_id,movement_type:form.movement_type,quantity:Number(form.quantity),note:form.note||null,created_by:session?.user?.id};
       }
-      if (table) { if(modal==="warehouse"){const query=editingId?supabase.from(table).update(payload).eq("id",editingId).eq("company_id",company.id).select("id").single():supabase.from(table).insert(payload).select("id").single();const {data,error}=await query;if(error)throw error;const {error:configError}=await supabase.rpc("save_warehouse_configuration",{p_company_id:company.id,p_warehouse_id:data.id,p_service_ids:warehouseServiceIds,p_unit_ids:warehouseUnitIds,p_user_ids:warehouseUserIds});if(configError)throw configError;}else{const query=editingId?supabase.from(table).update(payload).eq("id",editingId).eq("company_id",company.id):supabase.from(table).insert(payload);const {error}=await query;if(error)throw error;} }
+      if (table) { if(modal==="warehouse"){const query=editingId?supabase!.from(table).update(payload).eq("id",editingId).eq("company_id",company.id).select("id").single():supabase!.from(table).insert(payload).select("id").single();const {data,error}=await query;if(error)throw error;const {error:configError}=await supabase.rpc("save_warehouse_configuration",{p_company_id:company.id,p_warehouse_id:data.id,p_service_ids:warehouseServiceIds,p_unit_ids:warehouseUnitIds,p_user_ids:warehouseUserIds});if(configError)throw configError;}else{const query=editingId?supabase!.from(table).update(payload).eq("id",editingId).eq("company_id",company.id):supabase!.from(table).insert(payload);const {error}=await query;if(error)throw error;} }
       await loadWorkspace(company.id);
       setModal(null); setForm({}); setEditingId(null);
       flash("success",modal==="product"?t.productSaved:t.save+" ✓");
@@ -917,7 +917,7 @@ export default function App() {
     e.preventDefault();if(!supabase||!company||!isAdmin)return;setBusy(true);
     try{
       const payload={name:settingsForm.name?.trim(),legal_name:settingsForm.legal_name?.trim()||null,tax_number:settingsForm.tax_number?.trim()||null,phone:settingsForm.phone?.trim()||null,email:settingsForm.email?.trim()||null,address:settingsForm.address?.trim()||null,city:settingsForm.city?.trim()||null,country:settingsForm.country?.trim()||"Algeria",currency_code:settingsForm.currency_code||"DZD"};
-      const {data,error}=await supabase.from("companies").update(payload).eq("id",company.id).select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").single();
+      const {data,error}=await supabase!.from("companies").update(payload).eq("id",company.id).select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").single();
       if(error)throw error;setCompany(data as Company);setCompanies(list=>list.map(x=>x.id===company.id?data as Company:x));flash("success","Paramètres de l'entreprise enregistrés.");
     }catch(e:any){flash("error",e.message)}finally{setBusy(false)}
   }
@@ -939,7 +939,7 @@ export default function App() {
       if(rawDomain&&!/^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(rawDomain))throw new Error("Entrez un domaine valide, sans https:// ni chemin.");
       const domainChanged=rawDomain!==(company.custom_domain||"");
       const payload={brand_display_name:settingsForm.brand_display_name?.trim()||null,brand_logo_url:logoUrl,brand_primary_color:settingsForm.brand_primary_color||"#315FAE",brand_secondary_color:settingsForm.brand_secondary_color||"#1E3A5F",brand_accent_color:settingsForm.brand_accent_color||"#38A6A0",custom_domain:rawDomain||null,custom_domain_status:rawDomain?(domainChanged?"pending":(company.custom_domain_status||"pending")):"not_configured"};
-      const {data,error}=await supabase.from("companies").update(payload).eq("id",company.id).select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").single();
+      const {data,error}=await supabase!.from("companies").update(payload).eq("id",company.id).select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").single();
       if(error)throw error;setCompany(data as Company);setCompanies(list=>list.map(x=>x.id===company.id?{...x,...data} as Company:x));setSettingsForm(v=>({...v,brand_logo_url:logoUrl||"",custom_domain:rawDomain,custom_domain_status:payload.custom_domain_status}));setBrandLogoFile(null);flash("success",lang==="ar"?"تم حفظ الهوية البصرية للشركة.":lang==="en"?"Company branding saved.":"Identité visuelle de l'entreprise enregistrée.");
     }catch(error:any){flash("error",error.message||"Impossible d'enregistrer la marque.");}finally{setBusy(false);}
   }
@@ -988,13 +988,13 @@ export default function App() {
     if(!company||!supabase)return;
     const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     let equipmentMatch:any=null;
-    if(uuid.test(scanned)){const r=await supabase.from("org_equipment").select("id,equipment_tag,name").eq("company_id",company.id).eq("id",scanned).maybeSingle();equipmentMatch=r.data;}
-    if(!equipmentMatch){const r=await supabase.from("org_equipment").select("id,equipment_tag,name").eq("company_id",company.id).eq("equipment_tag",scanned).maybeSingle();equipmentMatch=r.data;}
+    if(uuid.test(scanned)){const r=await supabase!.from("org_equipment").select("id,equipment_tag,name").eq("company_id",company.id).eq("id",scanned).maybeSingle();equipmentMatch=r.data;}
+    if(!equipmentMatch){const r=await supabase!.from("org_equipment").select("id,equipment_tag,name").eq("company_id",company.id).eq("equipment_tag",scanned).maybeSingle();equipmentMatch=r.data;}
     if(equipmentMatch){setScanChoice({type:"equipment",id:equipmentMatch.id,code:equipmentMatch.equipment_tag,name:equipmentMatch.name});setScannerOpen(false);return;}
     let productMatch:any=(products||[]).find((p:any)=>p.id===scanned||String(p.sku||"").toLowerCase()===scanned.toLowerCase()||String(p.barcode||"").toLowerCase()===scanned.toLowerCase());
     if(!productMatch){
-      let d=await supabase.from("spare_part_details").select("product_id").eq("company_id",company.id).eq("part_number",scanned).maybeSingle();
-      if(!d.data?.product_id)d=await supabase.from("spare_part_details").select("product_id").eq("company_id",company.id).eq("manufacturer_reference",scanned).maybeSingle();
+      let d=await supabase!.from("spare_part_details").select("product_id").eq("company_id",company.id).eq("part_number",scanned).maybeSingle();
+      if(!d.data?.product_id)d=await supabase!.from("spare_part_details").select("product_id").eq("company_id",company.id).eq("manufacturer_reference",scanned).maybeSingle();
       const scannedProductId=d.data?.product_id;if(scannedProductId)productMatch=(products||[]).find((p:any)=>p.id===scannedProductId)||null;
     }
     if(productMatch){setScanChoice({type:"spare",id:productMatch.id,code:productMatch.sku||scanned,name:productMatch.name});setScannerOpen(false);return;}
