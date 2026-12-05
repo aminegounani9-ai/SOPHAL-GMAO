@@ -596,7 +596,7 @@ export default function App() {
     const handleInsert=(payload:any)=>{
       const row=payload.new as AppNotification;
       if(!row?.id||row.recipient_user_id!==userId)return;
-      setNotifications(current=>current.some(item=>item.id===row.id)?current:[row,...current].slice(0,30));
+      setNotifications(current=>current.some(item=>item.id===row.id)?current:[row,...current]);
       playNotificationSound();
       if(desktopNotificationsEnabled&&"Notification" in window&&Notification.permission==="granted"){
         if("serviceWorker" in navigator)void navigator.serviceWorker.ready.then(reg=>reg.showNotification(row.title,{body:row.message,icon:"/stock-pro/icon-192.svg",badge:"/stock-pro/icon-192.svg",tag:row.id,data:{url:"/"}})).catch(()=>{});
