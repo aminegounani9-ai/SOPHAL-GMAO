@@ -56,7 +56,7 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
  },[view,initialEquipmentId,initialProductId,orgEquipment,currentUserId,onClearInitialContext]);
 
  useEffect(()=>{
-  if((!initialProductId&&!initialEquipmentId)||view!=="requests"||!showRequestForm)return;
+  if(view!=="requests"||!showRequestForm)return;
   let timer1=0,timer2=0,frame=0;
   const centerAndFocus=()=>{
    const backdrop=document.querySelector(".gsp-spare-form-overlay") as HTMLElement|null;
