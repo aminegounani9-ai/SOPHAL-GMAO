@@ -175,3 +175,42 @@ This is a data-integrity result for the checked rows, not proof that every relat
 10. **All modules → permissions and scope:** navigation visibility is not authorization; every read/write path must enforce company membership, module permission, warehouse access, and organizational scope.
 
 **Not yet certified:** real-user end-to-end tests for each role and each state transition (request approval/issue, transfer dispatch/receipt, inventory approval/adjustment, repair return, project workflow, and mobile camera scanning). CI/build and SQL orphan checks do not replace those tests.
+
+
+## 11. Database relationship hardening — 5 December 2026
+
+Following the initial audit, the production schema was strengthened with three additive migrations:
+- `20261205130000_enforce_company_scoped_warehouse_engineering_links.sql`
+- `20261205133000_enforce_company_scoped_organization_project_links.sql`
+- `20261205140000_enforce_company_tenant_roots.sql`
+- `20261205143000_enforce_remaining_warehouse_catalog_links.sql`
+
+The migrations add and validate company-scoped foreign keys for:
+- Warehouse request headers and lines, product references, warehouses, locations, reservations, stock movements, transfer headers/lines, inventory headers/lines, serial numbers, spare-part repair cycles, compatibility records, and warehouse-to-unit/service/user assignments.
+- Engineering part references, equipment compatibility, breakdown-to-request links, and spare-part detail links.
+- Shared equipment, sites, units, services, departments, managements, and warehouse organizational scope.
+- Projects, tasks, task parents, task dependencies, assignees, comments, activity, RACI, project teams, issues, risks, milestones, documents, meetings, and change requests.
+- Company tenancy root: every public base table with a `company_id` column that did not already reference `companies.id` now has a validated company FK.
+
+**Post-migration database verification:** 178 foreign-key constraints are present in the public schema; 0 are unvalidated. 62 FK constraints explicitly bind `company_id` to the company root. All added relationship constraints were validated against existing rows. The `stock_balances` object is a read-only database view, not a base table, so its product/warehouse relationships are inherited from the stock ledger and cannot be given table FK constraints.
+
+### Data correction performed
+One compatibility row for equipment tag `STR-0010` had a null `equipment_id` despite carrying the exact equipment tag, name, and model. A unique same-company match was verified in `org_equipment`; the row was linked to that existing equipment UUID and its existing unit UUID. No equipment or spare-part record was created or deleted.
+
+### Remaining intentional polymorphic / identity references
+Not every `*_id` field should become a conventional FK:
+- `stock_movements.reference_id` and `notifications.entity_id` are polymorphic references whose target table depends on the event/entity type.
+- `user_scope_assignments.scope_id` points to one of several scope tables depending on `scope_type`.
+- User identity columns in memberships, approvals, project assignments, audit events, and permissions refer to Supabase Auth users. They were not force-constrained because the target project still has staged memberships and only the active owner Auth account; adding Auth FKs before account provisioning could invalidate legitimate staged access records.
+- Text identifiers such as work-order reference strings remain business references; the stable WO link is `engineering_stock_work_order_links`.
+
+These remaining links require application-level validation, role/scope checks, and authenticated workflow tests. Do not infer that they are all fully certified from the FK count alone.
+
+## 12. Release and workflow verification status
+
+- SQL migrations applied successfully to the unified production database.
+- All new FKs validated; no FK remains `NOT VALID`.
+- No operational tables or records were deleted.
+- No removed commercial UI modules were restored.
+- No legacy source database was modified.
+- End-to-end browser testing with separate technician, supervisor, warehouse, and manager accounts remains a release gate, particularly for approval/issue, transfer dispatch/receipt, inventory adjustment, project task assignment, and mobile QR scanning.
