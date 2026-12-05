@@ -101,3 +101,14 @@ Périmètre retenu : uniquement la société **Sophal SPA** dans la base Gestion
 - Les tables supprimées du périmètre utilisateur ne sont pas réimportées : achats, ventes, dépenses, paiements, clients, retours, lots/péremption et fournisseurs.
 - Les identités Auth, invitations, notifications, abonnements push et permissions personnelles ne sont pas copiés automatiquement entre deux projets Supabase distincts : leurs UUID d’utilisateur ne correspondent pas à des comptes Auth présents dans la cible. Les accès doivent être réattribués dans SOPHAL GMAO, sans recopier des mots de passe ou des identifiants d’une autre base.
 - Les tables opérationnelles sans historique source (SOP, inventaires, transferts, réservations et sous-modules projet) restent sans données fictives.
+
+
+### Complément — utilisateurs et habilitations
+
+- 17 appartenances actives de la société Sophal SPA ont été reprises ; le compte propriétaire déjà créé dans la cible est conservé (18 appartenances au total dans la cible).
+- 210 autorisations de modules ont été reprises pour les modules encore actifs (15 clés de modules × 14 utilisateurs).
+- 66 affectations de périmètre actives ont été reprises (site, unité, service et management).
+- 12 accès entrepôt ont été repris.
+- Les 42 autorisations associées aux clés de modules retirés (Lots, Articles/Products et Fournisseurs) ont été volontairement exclues.
+- Une affectation de périmètre appartenant à un membre inactif a été laissée dans la source ; elle n'a pas été importée dans la cible pour respecter la validation des membres actifs.
+- Les identifiants Auth ont été rapprochés par email normalisé : 18 comptes correspondent avec le même UUID entre les deux projets. Aucun mot de passe ni secret Auth n'a été copié.
