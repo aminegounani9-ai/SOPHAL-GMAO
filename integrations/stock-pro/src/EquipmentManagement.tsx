@@ -29,18 +29,18 @@ export default function EquipmentManagement({companyId,brandLogoUrl="/stock-pro/
   if(!supabase)return;
   setError("");
   const isAdmin=access?.isAdmin===true;
-  const equipmentQuery=()=>{let q:any=supabase.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,notes,site_id,unit_id,service_id,status,created_at,is_active").eq("company_id",companyId).order("name");if(!isAdmin)q=applyAssignedScopeFilter(q,myScopes.filter((x:any)=>x.scope_type!=="warehouse"),{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});return q;};
+  const equipmentQuery=()=>{let q:any=supabase!.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,notes,site_id,unit_id,service_id,status,created_at,is_active").eq("company_id",companyId).order("name");if(!isAdmin)q=applyAssignedScopeFilter(q,myScopes.filter((x:any)=>x.scope_type!=="warehouse"),{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});return q;};
   const [eq,sites,units,services,partScopeResult]=await Promise.all([
    fetchAllRows(equipmentQuery),
-   fetchAllRows(()=>supabase.from("org_sites").select("id,code,name").eq("company_id",companyId)),
-   fetchAllRows(()=>supabase.from("org_units").select("id,code,name,site_id,service_id").eq("company_id",companyId)),
-   fetchAllRows(()=>supabase.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id",companyId)),
-   isAdmin||myScopes.length&&myScopes.every((x:any)=>x.scope_type==="warehouse")?Promise.resolve({data:[],error:null} as any):fetchAllRows(()=>{let q:any=supabase.from("spare_part_details").select("product_id").eq("company_id",companyId);q=applyAssignedScopeFilter(q,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"equipment_id"},"product_id");return q;})
+   fetchAllRows(()=>supabase!.from("org_sites").select("id,code,name").eq("company_id",companyId)),
+   fetchAllRows(()=>supabase!.from("org_units").select("id,code,name,site_id,service_id").eq("company_id",companyId)),
+   fetchAllRows(()=>supabase!.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id",companyId)),
+   isAdmin||myScopes.length&&myScopes.every((x:any)=>x.scope_type==="warehouse")?Promise.resolve({data:[],error:null} as any):fetchAllRows(()=>{let q:any=supabase!.from("spare_part_details").select("product_id").eq("company_id",companyId);q=applyAssignedScopeFilter(q,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"equipment_id"},"product_id");return q;})
   ]);
   const loadError=[eq,sites,units,services,partScopeResult].find(x=>x.error)?.error;
   if(loadError){setError(loadError.message||t.error);return;}
   const productIds=[...new Set((partScopeResult.data||[]).map((x:any)=>x.product_id).filter(Boolean))];
-  const pr=isAdmin?await fetchAllRows(()=>supabase.from("products").select("id,sku,name,unit,is_active").eq("company_id",companyId).eq("is_active",true).order("name")):productIds.length?await fetchAllRows(()=>supabase.from("products").select("id,sku,name,unit,is_active").eq("company_id",companyId).in("id",productIds).eq("is_active",true).order("name")):{data:[],error:null} as any;
+  const pr=isAdmin?await fetchAllRows(()=>supabase!.from("products").select("id,sku,name,unit,is_active").eq("company_id",companyId).eq("is_active",true).order("name")):productIds.length?await fetchAllRows(()=>supabase!.from("products").select("id,sku,name,unit,is_active").eq("company_id",companyId).in("id",productIds).eq("is_active",true).order("name")):{data:[],error:null} as any;
   if(pr.error){setError(pr.error.message||t.error);return;}
   setEquipment((eq.data||[]) as Equipment[]);setProducts(pr.data||[]);setSites(sites.data||[]);setUnits(units.data||[]);setServices(services.data||[]);
   setOrgNames(Object.fromEntries([...(sites.data||[]),...(units.data||[]),...(services.data||[])].map((x:any)=>[x.id,[x.code,x.name].filter(Boolean).join(" · ")])));
@@ -51,24 +51,24 @@ export default function EquipmentManagement({companyId,brandLogoUrl="/stock-pro/
   if(!supabase||!id)return;
   const e=equipment.find(x=>x.id===id);if(!e)return;
   const [links,requests]=await Promise.all([
-   supabase.from("spare_part_equipment_compatibility").select("id,product_id,part_designation,part_reference,oem_reference,quantity_per_equipment,is_critical,notes").eq("company_id",companyId).eq("equipment_tag",e.equipment_tag),
+   supabase!.from("spare_part_equipment_compatibility").select("id,product_id,part_designation,part_reference,oem_reference,quantity_per_equipment,is_critical,notes").eq("company_id",companyId).eq("equipment_tag",e.equipment_tag),
    fetchAllRows(()=>supabase!.from("spare_part_requests").select("id,request_number,work_order_reference,status,priority,justification,issued_at,created_at,required_date").eq("company_id",companyId).or("equipment_id.eq."+id+",equipment_tag.eq."+e.equipment_tag).order("created_at",{ascending:false}))
   ]);
   if(links.error||requests.error){setError(links.error?.message||requests.error?.message||t.error);return;}
   const requestRows=requests.data||[];
   const requestIds=requestRows.map((r:any)=>r.id);
-  const itemResult=requestIds.length?await supabase.from("spare_part_request_items").select("id,request_id,product_id,requested_quantity,approved_quantity,issued_quantity,notes").eq("company_id",companyId).in("request_id",requestIds):{data:[],error:null};
+  const itemResult=requestIds.length?await supabase!.from("spare_part_request_items").select("id,request_id,product_id,requested_quantity,approved_quantity,issued_quantity,notes").eq("company_id",companyId).in("request_id",requestIds):{data:[],error:null};
   if(itemResult.error){setError(itemResult.error.message);return;}
   const itemRows=itemResult.data||[];
   const productIds=[...new Set(itemRows.map((i:any)=>i.product_id).filter(Boolean))];
-  const productResult=productIds.length?await supabase.from("products").select("id,name,sku,unit").eq("company_id",companyId).in("id",productIds):{data:[],error:null};
+  const productResult=productIds.length?await supabase!.from("products").select("id,name,sku,unit").eq("company_id",companyId).in("id",productIds):{data:[],error:null};
   if(productResult.error){setError(productResult.error.message);return;}
   const productMap=new Map((productResult.data||[]).map((p:any)=>[p.id,p]));
   const historyRows=requestRows.map((r:any)=>({...r,spare_part_request_items:itemRows.filter((i:any)=>i.request_id===r.id).map((i:any)=>({...i,products:productMap.get(i.product_id)||null}))}));
   const ids=(links.data||[]).map((x:any)=>x.product_id).filter(Boolean);
   const [stock,warehouseRows]=await Promise.all([
-    ids.length?supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("product_id",ids):Promise.resolve({data:[],error:null}),
-    supabase.from("warehouses").select("id,name,code").eq("company_id",companyId)
+    ids.length?supabase!.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("product_id",ids):Promise.resolve({data:[],error:null}),
+    supabase!.from("warehouses").select("id,name,code").eq("company_id",companyId)
    ]);
    if(stock.error||warehouseRows.error){setError(stock.error?.message||warehouseRows.error?.message||t.error);return;}
    const whMap=new Map((warehouseRows.data||[]).map((w:any)=>[w.id,w]));
@@ -91,20 +91,20 @@ export default function EquipmentManagement({companyId,brandLogoUrl="/stock-pro/
   const selectedUnit=units.find(u=>u.id===newEquipment.unit_id);const siteId=selectedUnit?.site_id||newEquipment.site_id;const serviceId=selectedUnit?.service_id||newEquipment.service_id;if(!tag||!name||!newEquipment.unit_id||!siteId||!serviceId){setCreateError(lang==="ar"?"الرمز والاسم والوحدة المرتبطة بمصلحة وموقع حقول إجبارية.":lang==="en"?"Equipment tag, name and a unit linked to a service and site are required.":"Le tag, le nom et une unité rattachée à un service et un site sont obligatoires.");return;}
   setCreateBusy(true);setCreateError("");
   const payload={company_id:companyId,site_id:siteId,unit_id:newEquipment.unit_id,service_id:serviceId,equipment_tag:tag,name,manufacturer:newEquipment.manufacturer.trim()||null,model:newEquipment.model.trim()||null,serial_number:newEquipment.serial_number.trim()||null,location:newEquipment.location.trim()||null,status:newEquipment.status,notes:newEquipment.notes.trim()||null,is_active:newEquipment.status!=="inactive"};
-  const result=editingEquipmentId?await supabase.from("org_equipment").update(payload).eq("id",editingEquipmentId).eq("company_id",companyId).select("id").single():await supabase.from("org_equipment").insert(payload).select("id").single();const data=result.data;const e=result.error;
+  const result=editingEquipmentId?await supabase!.from("org_equipment").update(payload).eq("id",editingEquipmentId).eq("company_id",companyId).select("id").single():await supabase!.from("org_equipment").insert(payload).select("id").single();const data=result.data;const e=result.error;
   setCreateBusy(false);
   if(e){setCreateError(e.code==="23505"?(lang==="ar"?"رمز المعدة موجود مسبقاً.":lang==="en"?"This equipment tag already exists.":"Ce tag équipement existe déjà."):e.message);return;}
   setCreateOpen(false);setEditingEquipmentId(null);setNewEquipment({equipment_tag:"",name:"",site_id:"",unit_id:"",service_id:"",manufacturer:"",model:"",serial_number:"",location:"",status:"active",notes:""});
   await load();if(data?.id)setSelected(data.id);
  }
  function editEquipment(row:Equipment){setEditingEquipmentId(row.id);setNewEquipment({equipment_tag:row.equipment_tag,name:row.name,site_id:row.site_id,unit_id:row.unit_id||"",service_id:row.service_id||"",manufacturer:row.manufacturer||"",model:row.model||"",serial_number:row.serial_number||"",location:row.location||"",status:row.status,notes:row.notes||""});setCreateError("");setCreateOpen(true);}
- async function deleteEquipment(row:Equipment){if(!supabase||!access?.isAdmin)return;if(!window.confirm("Archiver "+row.equipment_tag+" ? La fiche et tout son historique seront conservés."))return;const {error:e}=await supabase.from("org_equipment").update({is_active:false,status:"inactive",updated_at:new Date().toISOString()}).eq("id",row.id).eq("company_id",companyId);if(e){setError("Archivage impossible : "+e.message);return;}setSelected("");setQrSelected(v=>v.filter(id=>id!==row.id));await load();}
+ async function deleteEquipment(row:Equipment){if(!supabase||!access?.isAdmin)return;if(!window.confirm("Archiver "+row.equipment_tag+" ? La fiche et tout son historique seront conservés."))return;const {error:e}=await supabase!.from("org_equipment").update({is_active:false,status:"inactive",updated_at:new Date().toISOString()}).eq("id",row.id).eq("company_id",companyId);if(e){setError("Archivage impossible : "+e.message);return;}setSelected("");setQrSelected(v=>v.filter(id=>id!==row.id));await load();}
  async function addPart(){
   if(!supabase||!current||(!productId&&!compatDesignation.trim()))return;setBusy(true);setError("");
-  const {error:e}=await supabase.from("spare_part_equipment_compatibility").insert({company_id:companyId,product_id:productId||null,part_designation:compatDesignation.trim()||products.find(p=>p.id===productId)?.name||null,part_reference:compatReference.trim()||null,oem_reference:compatOem.trim()||null,equipment_tag:current.equipment_tag,equipment_name:current.name,equipment_model:current.model||null,manufacturer:current.manufacturer||null,quantity_per_equipment:Number(qty||1),is_critical:critical});
+  const {error:e}=await supabase!.from("spare_part_equipment_compatibility").insert({company_id:companyId,product_id:productId||null,part_designation:compatDesignation.trim()||products.find(p=>p.id===productId)?.name||null,part_reference:compatReference.trim()||null,oem_reference:compatOem.trim()||null,equipment_tag:current.equipment_tag,equipment_name:current.name,equipment_model:current.model||null,manufacturer:current.manufacturer||null,quantity_per_equipment:Number(qty||1),is_critical:critical});
   setBusy(false);if(e){setError(e.message);return;}setModal(false);setProductId("");setCompatDesignation("");setCompatReference("");setCompatOem("");setQty("1");setCritical(false);await loadDetail(current.id);
  }
- async function removePart(id:string){if(!supabase||!current||!window.confirm(t.remove+" ?"))return;const {error:e}=await supabase.from("spare_part_equipment_compatibility").delete().eq("id",id).eq("company_id",companyId);if(e)setError(e.message);else await loadDetail(current.id);}
+ async function removePart(id:string){if(!supabase||!current||!window.confirm(t.remove+" ?"))return;const {error:e}=await supabase!.from("spare_part_equipment_compatibility").delete().eq("id",id).eq("company_id",companyId);if(e)setError(e.message);else await loadDetail(current.id);}
  async function printQrLabels(items:Equipment[]){
   if(!items.length)return;
   const w=window.open("","_blank","width=900,height=700");if(!w)return;
