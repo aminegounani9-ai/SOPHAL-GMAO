@@ -1,5 +1,5 @@
 -- Prevent negative stock from any direct or RPC-based outgoing movement.
--- The product row lock serializes concurrent withdrawals for the same product.
+-- Locking the product row serializes concurrent withdrawals for the same product.
 create or replace function private.enforce_nonnegative_stock_movement()
 returns trigger
 language plpgsql
@@ -8,6 +8,7 @@ set search_path = ''
 as $$
 declare
   v_available numeric;
+  v_exclude_id uuid := null;
 begin
   if new.quantity is null or new.quantity <= 0 then
     raise exception 'Quantité de mouvement invalide'
@@ -32,6 +33,10 @@ begin
         using errcode = '23503';
     end if;
 
+    if tg_op = 'UPDATE' then
+      v_exclude_id := old.id;
+    end if;
+
     select coalesce(sum(
       case
         when sm.movement_type in (
@@ -48,10 +53,7 @@ begin
     where sm.company_id = new.company_id
       and sm.product_id = new.product_id
       and sm.warehouse_id = new.warehouse_id
-      and (
-        tg_op = 'INSERT'
-        or sm.id <> old.id
-      );
+      and sm.id is distinct from v_exclude_id;
 
     if new.quantity > v_available then
       raise exception 'Stock insuffisant : disponible %, demandé %',
