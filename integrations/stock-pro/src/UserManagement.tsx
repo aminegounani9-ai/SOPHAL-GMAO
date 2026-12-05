@@ -37,25 +37,39 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
     return;
    }
    const engineeringManagementIds=new Set((managementResult.data||[])
-    .filter((x:any)=>/engineering|maintenance|electricity|utility|hvac/i.test(String(x.code||"")+" "+String(x.name||"")))
+    .filter((x:any)=>/engineering|maintenance|electricity|utility|hvac/i.test(String(x.code||"")+" "+String(x.name||""))||/^(DG-INJ|INJ-ENG)/i.test(String(x.code||"")))
     .map((x:any)=>x.id));
    const engineeringServiceIds=new Set(services
-    .filter((x:any)=>/maintenance|engineering|electricity|utility|hvac|osd|injectable|\binj\b/i.test(String(x.code||"")+" "+String(x.name||"")))
+    .filter((x:any)=>engineeringManagementIds.has(x.management_id)||/maintenance|engineering|electricity|utility|hvac|osd|injectable|\\binj\\b/i.test(String(x.code||"")+" "+String(x.name||"")))
     .map((x:any)=>x.id));
    const engineeringUnitIds=new Set(units
-    .filter((x:any)=>/^(U[1-6]|HVAC-U[1-6])/i.test(String(x.code||"")))
+    .filter((x:any)=>engineeringServiceIds.has(x.service_id)||/^(U[1-6](?:\\/[12])?|HVAC-U[1-6](?:\\/[12])?)$/i.test(String(x.code||"")))
+    .map((x:any)=>x.id));
+   const engineeringSiteIds=new Set(sites
+    .filter((x:any)=>engineeringManagementIds.has(x.management_id)||engineeringServiceIds.has(x.service_id))
+    .map((x:any)=>x.id));
+   const engineeringEquipmentIds=new Set(equipment
+    .filter((x:any)=>engineeringUnitIds.has(x.unit_id)||engineeringServiceIds.has(x.service_id)||engineeringSiteIds.has(x.site_id))
+    .map((x:any)=>x.id));
+   const engineeringWarehouseIds=new Set(warehouses
+    .filter((x:any)=>engineeringUnitIds.has(x.unit_id)||engineeringServiceIds.has(x.service_id)||engineeringSiteIds.has(x.site_id)||engineeringEquipmentIds.has(x.equipment_id))
     .map((x:any)=>x.id));
    const ids=new Set<string>();
    (scopeResult.data||[]).forEach((x:any)=>{
-    if((x.scope_type==="management"&&engineeringManagementIds.has(x.scope_id))||
-       (x.scope_type==="service"&&engineeringServiceIds.has(x.scope_id))||
-       (x.scope_type==="unit"&&engineeringUnitIds.has(x.scope_id))) ids.add(x.user_id);
+    const engineeringScope=
+     (x.scope_type==="management"&&engineeringManagementIds.has(x.scope_id))||
+     (x.scope_type==="service"&&engineeringServiceIds.has(x.scope_id))||
+     (x.scope_type==="unit"&&engineeringUnitIds.has(x.scope_id))||
+     (x.scope_type==="site"&&engineeringSiteIds.has(x.scope_id))||
+     (x.scope_type==="equipment"&&engineeringEquipmentIds.has(x.scope_id))||
+     (x.scope_type==="warehouse"&&engineeringWarehouseIds.has(x.scope_id));
+    if(engineeringScope)ids.add(x.user_id);
    });
    setEngineeringUserIds(ids);
   }
   void loadEngineeringCohort();
   return()=>{live=false;};
- },[companyId,services,units]);
+ },[companyId,services,units,sites,equipment,warehouses]);
  const manageableMembers=useMemo(()=>members.filter(m=>
   m.can_manage===true&&String(m.email||"").toLowerCase()!=="gnnamine@gmail.com"&&
   (["owner","admin"].includes(String(m.role||""))||!!engineeringUserIds?.has(m.user_id))
@@ -63,15 +77,24 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
  function openEdit(m:any){setEditingMember(m);setEditName(m.full_name||"");setEditJobTitle(m.job_title||"");setEditRole(m.role||"technician");setEditPassword("");setEditReportsTo(reportingMap[m.user_id]||"");}
  async function saveMemberEdit(e:React.FormEvent){e.preventDefault();if(!supabase||!editingMember)return;setBusy(true);try{const {data,error}=await supabase.functions.invoke("update-team-user",{body:{company_id:companyId,user_id:editingMember.user_id,full_name:editName.trim(),job_title:editJobTitle.trim(),role:editRole,...(admin&&editPassword?{password:editPassword}:{}),...(admin?{reports_to_user_id:editReportsTo||null}:{})}});if(error)throw error;if(data?.error)throw new Error(data.error);setEditingMember(null);setEditPassword("");setEditReportsTo("");if(admin)setReportingMap(old=>({...old,[editingMember.user_id]:editReportsTo||null}));onNotice("success",tr(lang,"Utilisateur modifié avec succès.","Team member updated successfully.","تم تعديل المستخدم بنجاح"));await onRefresh();}catch(e:any){onNotice("error",e.message||"Impossible de modifier cet utilisateur.");}finally{setBusy(false);}}
 const selected=manageableMembers.find(m=>m.user_id===selectedId);const filtered=useMemo(()=>manageableMembers.filter(m=>[m.full_name,m.email,m.role].some((x:any)=>String(x||"").toLowerCase().includes(search.toLowerCase()))),[manageableMembers,search]);
- const sourceByType:Record<string,any[]>={site:sites,unit:units,service:services,warehouse:warehouses,equipment};
+ const engineeringServices=services.filter((x:any)=>/engineering|maintenance|electricity|utility|hvac|osd|injectable|\\binj\\b/i.test(String(x.code||"")+" "+String(x.name||"")));
+ const engineeringServiceIds=new Set(engineeringServices.map((x:any)=>x.id));
+ const engineeringUnits=units.filter((x:any)=>engineeringServiceIds.has(x.service_id)||/^(U[1-6](?:\\/[12])?|HVAC-U[1-6](?:\\/[12])?)$/i.test(String(x.code||"")));
+ const engineeringUnitIds=new Set(engineeringUnits.map((x:any)=>x.id));
+ const engineeringSites=sites.filter((x:any)=>engineeringServiceIds.has(x.service_id)||engineeringUnitIds.has(x.unit_id));
+ const engineeringSiteIds=new Set(engineeringSites.map((x:any)=>x.id));
+ const engineeringEquipment=equipment.filter((x:any)=>engineeringUnitIds.has(x.unit_id)||engineeringServiceIds.has(x.service_id)||engineeringSiteIds.has(x.site_id));
+ const engineeringEquipmentIds=new Set(engineeringEquipment.map((x:any)=>x.id));
+ const engineeringWarehouses=warehouses.filter((x:any)=>engineeringUnitIds.has(x.unit_id)||engineeringServiceIds.has(x.service_id)||engineeringSiteIds.has(x.site_id)||engineeringEquipmentIds.has(x.equipment_id));
+ const sourceByType:Record<string,any[]>={site:engineeringSites,unit:engineeringUnits,service:engineeringServices,warehouse:engineeringWarehouses,equipment:engineeringEquipment};
  const idsFor=(type:string)=>myScopes.filter(s=>s.scope_type===type&&s.can_view).map(s=>s.scope_id);
  const assignedSites=idsFor("site"),assignedUnits=idsFor("unit"),assignedServices=idsFor("service"),assignedEquipment=idsFor("equipment"),assignedWarehouses=idsFor("warehouse");
- const allowedSites=admin?sites:sites.filter(x=>assignedSites.includes(x.id));
- const allowedServices=admin?services:services.filter(x=>assignedServices.includes(x.id)||allowedSites.some(st=>st.id===x.site_id));
- const allowedUnits=admin?units:units.filter(x=>assignedUnits.includes(x.id)||allowedServices.some(sv=>sv.id===x.service_id)||allowedSites.some(st=>st.id===x.site_id));
- const allowedEquipment=admin?equipment:equipment.filter(x=>assignedEquipment.includes(x.id)||allowedUnits.some(u=>u.id===x.unit_id));
- const allowedWarehouses=admin?warehouses:warehouses.filter(x=>assignedWarehouses.includes(x.id));
- const scopeTypes=admin?Object.keys(scopeLabels):Array.from(new Set([...myScopes.filter(s=>s.can_view&&s.scope_type!=="management").map(s=>s.scope_type),...(allowedSites.length?["site"]:[]),...(allowedServices.length?["service"]:[]),...(allowedUnits.length?["unit"]:[]),...(allowedEquipment.length?["equipment"]:[]),...(allowedWarehouses.length?["warehouse"]:[])]));
+ const allowedSites=admin?engineeringSites:engineeringSites.filter(x=>assignedSites.includes(x.id));
+ const allowedServices=admin?engineeringServices:engineeringServices.filter(x=>assignedServices.includes(x.id)||allowedSites.some(st=>st.id===x.site_id));
+ const allowedUnits=admin?engineeringUnits:engineeringUnits.filter(x=>assignedUnits.includes(x.id)||allowedServices.some(sv=>sv.id===x.service_id)||allowedSites.some(st=>st.id===x.site_id));
+ const allowedEquipment=admin?engineeringEquipment:engineeringEquipment.filter(x=>assignedEquipment.includes(x.id)||allowedUnits.some(u=>u.id===x.unit_id));
+ const allowedWarehouses=admin?engineeringWarehouses:engineeringWarehouses.filter(x=>assignedWarehouses.includes(x.id));
+ const scopeTypes=(admin?Object.keys(scopeLabels):Array.from(new Set([...myScopes.filter(s=>s.can_view&&s.scope_type!=="management").map(s=>s.scope_type),...(allowedSites.length?["site"]:[]),...(allowedServices.length?["service"]:[]),...(allowedUnits.length?["unit"]:[]),...(allowedEquipment.length?["equipment"]:[]),...(allowedWarehouses.length?["warehouse"]:[])]))).filter(k=>(sourceByType[k]||[]).length>0);
  const optionsByType:Record<string,any[]>={site:allowedSites,service:allowedServices,unit:allowedUnits,equipment:allowedEquipment,warehouse:allowedWarehouses};
  const scopeOptions:any[]=admin?(sourceByType[scopeType]||[]):(optionsByType[scopeType]||[]);
  function scopeName(type:string,id:string){const item=(sourceByType[type]||[]).find(x=>x.id===id);return item?((item.code?item.code+" · ":"")+item.name):id;}
