@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import ModalPortal from "./ModalPortal";
+import "./UserManagement.css";
 import { Download, FileSpreadsheet, KeyRound, Plus, RefreshCw, Search, ShieldCheck, Upload, Users, UserPlus, X, Pencil } from "lucide-react";
 import * as XLSX from "xlsx";
 import { supabase } from "./lib/supabase";
