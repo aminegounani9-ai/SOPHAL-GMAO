@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Activity, AlertTriangle, Bell, CheckCircle2, ClipboardList, Package, RefreshCw } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import { fetchAllRows } from "./lib/fetchAllRows";
 type Props={companyId:string;lang:"fr"|"en"|"ar";onNavigate:(page:any)=>void};
 const tr=(l:Props["lang"],fr:string,en:string,ar:string)=>l==="ar"?ar:l==="en"?en:fr;
 export default function ControlCenter({companyId,lang,onNavigate}:Props){
@@ -11,9 +12,9 @@ export default function ControlCenter({companyId,lang,onNavigate}:Props){
   const client=supabase;
   if(!client){setError("Supabase is not configured.");setBusy(false);return;}
   const [n,r,b]=await Promise.all([
-   client.from("notifications").select("id,title,message,notification_type,entity_type,entity_id,is_read,created_at").eq("company_id",companyId).order("created_at",{ascending:false}).limit(30),
-   client.from("spare_part_requests").select("id,request_number,status,priority,required_date,equipment_tag,created_at").eq("company_id",companyId).order("created_at",{ascending:false}).limit(100),
-   client.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).limit(2000)
+   fetchAllRows(()=>client.from("notifications").select("id,title,message,notification_type,entity_type,entity_id,is_read,created_at").eq("company_id",companyId).order("created_at",{ascending:false})),
+   fetchAllRows(()=>client.from("spare_part_requests").select("id,request_number,status,priority,required_date,equipment_tag,created_at").eq("company_id",companyId).order("created_at",{ascending:false})),
+   fetchAllRows(()=>client.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId))
   ]);
   const err=[n,r,b].find(x=>x.error)?.error;if(err)setError(err.message);
   setData({notifications:n.data||[],requests:r.data||[],balances:b.data||[]});setBusy(false);
