@@ -50,21 +50,21 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
       const empty:any={data:[],error:null};
       const transferScope=(query:any)=>warehouseIds.length?query.or("source_warehouse_id.in.("+warehouseIds.join(",")+"),destination_warehouse_id.in.("+warehouseIds.join(",")+")"):query.eq("id","00000000-0000-0000-0000-000000000000");
       if(page==="locations"){
-        const r=warehouseIds.length?await supabase.from("storage_locations").select("*, warehouses(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("warehouse_id").order("code"):empty;
+        const r=warehouseIds.length?await supabase!.from("storage_locations").select("*, warehouses(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("warehouse_id").order("code"):empty;
         if(r.error)throw r.error;const locationData=r.data??[];const parentNames=new Map(locationData.map((x:any)=>[x.id,x.name]));setRows(locationData.map((x:any)=>({...x,parent:{name:parentNames.get(x.parent_id)||null}})));
       } else if(page==="categories"){
-        const r=await fetchAllRows(()=>supabase.from("product_categories").select("*").eq("company_id",companyId).order("name"));if(r.error)throw r.error;setRows(r.data??[]);
+        const r=await fetchAllRows(()=>supabase!.from("product_categories").select("*").eq("company_id",companyId).order("name"));if(r.error)throw r.error;setRows(r.data??[]);
       } else if(page==="transfers"){
-        const r=warehouseIds.length?await fetchAllRows(()=>transferScope(supabase.from("stock_transfers").select("*, source:warehouses!stock_transfers_source_warehouse_id_fkey(name), destination:warehouses!stock_transfers_destination_warehouse_id_fkey(name), stock_transfer_items(id,product_id,quantity,received_quantity,products:products!stock_transfer_items_company_product_fk(name,sku))").eq("company_id",companyId)).order("created_at",{ascending:false})):empty;
+        const r=warehouseIds.length?await fetchAllRows(()=>transferScope(supabase!.from("stock_transfers").select("*, source:warehouses!stock_transfers_source_warehouse_id_fkey(name), destination:warehouses!stock_transfers_destination_warehouse_id_fkey(name), stock_transfer_items(id,product_id,quantity,received_quantity,products:products!stock_transfer_items_company_product_fk(name,sku))").eq("company_id",companyId)).order("created_at",{ascending:false})):empty;
         if(r.error)throw r.error;setRows(r.data??[]);
       } else if(page==="inventory"){
-        const r=warehouseIds.length?await fetchAllRows(()=>supabase.from("inventory_counts").select("*, warehouses(name), inventory_count_items!inventory_count_items_company_count_fk(count_id,product_id,expected_quantity,counted_quantity,difference,products:products!inventory_count_items_company_product_fk(name,sku))").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("created_at",{ascending:false})):empty;
+        const r=warehouseIds.length?await fetchAllRows(()=>supabase!.from("inventory_counts").select("*, warehouses(name), inventory_count_items!inventory_count_items_company_count_fk(count_id,product_id,expected_quantity,counted_quantity,difference,products:products!inventory_count_items_company_product_fk(name,sku))").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("created_at",{ascending:false})):empty;
         if(r.error)throw r.error;setRows(r.data??[]);
       } else {
         const [b,m,tr]=warehouseIds.length?await Promise.all([
-          fetchAllRows(()=>supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("warehouse_id",warehouseIds)),
-          fetchAllRows(()=>supabase.from("stock_movements").select("movement_type,quantity,created_at").eq("company_id",companyId).in("warehouse_id",warehouseIds).gte("created_at",new Date(start+"T00:00:00").toISOString()).lt("created_at",(()=>{const exclusiveEnd=new Date(end+"T00:00:00");exclusiveEnd.setDate(exclusiveEnd.getDate()+1);return exclusiveEnd.toISOString();})()).order("created_at",{ascending:false})),
-          fetchAllRows(()=>transferScope(supabase.from("stock_transfers").select("status").eq("company_id",companyId)).gte("transfer_date",start).lte("transfer_date",end))
+          fetchAllRows(()=>supabase!.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("warehouse_id",warehouseIds)),
+          fetchAllRows(()=>supabase!.from("stock_movements").select("movement_type,quantity,created_at").eq("company_id",companyId).in("warehouse_id",warehouseIds).gte("created_at",new Date(start+"T00:00:00").toISOString()).lt("created_at",(()=>{const exclusiveEnd=new Date(end+"T00:00:00");exclusiveEnd.setDate(exclusiveEnd.getDate()+1);return exclusiveEnd.toISOString();})()).order("created_at",{ascending:false})),
+          fetchAllRows(()=>transferScope(supabase!.from("stock_transfers").select("status").eq("company_id",companyId)).gte("transfer_date",start).lte("transfer_date",end))
         ]):[empty,empty,empty];
         for(const x of [b,m,tr])if(x.error)throw x.error;setReport({balances:b.data??[],movements:m.data??[],transfers:tr.data??[]});
       }
@@ -72,7 +72,7 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
   },[page,companyId,start,end,warehouses,role]);
   useEffect(()=>{void load()},[load]);
   const addLine=()=>setLines(v=>[...v,{product_id:"",quantity:"",unit_price:""}]);
-  async function deleteDraft(row:any){if(!supabase||(!access?.canDelete&&!access?.isAdmin))return;const allowed=(page==="transfers"||page==="inventory")&&row.status==="draft";if(!allowed&&page!=="categories"&&page!=="locations")return;const label=page==="categories"?"cette catégorie":page==="locations"?"cet emplacement":page==="transfers"?"ce transfert brouillon":"cet inventaire brouillon";if(!window.confirm("Supprimer "+label+" ? Cette action est irréversible."))return;setBusy(true);try{let result:any;if(page==="categories")result=await supabase.from("product_categories").delete().eq("id",row.id).eq("company_id",companyId);else if(page==="locations")result=await supabase.from("storage_locations").update({is_active:false}).eq("id",row.id).eq("company_id",companyId);else if(page==="transfers")result=await supabase.from("stock_transfers").delete().eq("id",row.id).eq("company_id",companyId).eq("status","draft");else result=await supabase.from("inventory_counts").delete().eq("id",row.id).eq("company_id",companyId).eq("status","draft");if(result.error)throw result.error;setEditingId(null);reset();await load();await onSaved();}catch(e:any){window.alert("Suppression impossible : "+e.message)}finally{setBusy(false)}}
+  async function deleteDraft(row:any){if(!supabase||(!access?.canDelete&&!access?.isAdmin))return;const allowed=(page==="transfers"||page==="inventory")&&row.status==="draft";if(!allowed&&page!=="categories"&&page!=="locations")return;const label=page==="categories"?"cette catégorie":page==="locations"?"cet emplacement":page==="transfers"?"ce transfert brouillon":"cet inventaire brouillon";if(!window.confirm("Supprimer "+label+" ? Cette action est irréversible."))return;setBusy(true);try{let result:any;if(page==="categories")result=await supabase!.from("product_categories").delete().eq("id",row.id).eq("company_id",companyId);else if(page==="locations")result=await supabase!.from("storage_locations").update({is_active:false}).eq("id",row.id).eq("company_id",companyId);else if(page==="transfers")result=await supabase!.from("stock_transfers").delete().eq("id",row.id).eq("company_id",companyId).eq("status","draft");else result=await supabase!.from("inventory_counts").delete().eq("id",row.id).eq("company_id",companyId).eq("status","draft");if(result.error)throw result.error;setEditingId(null);reset();await load();await onSaved();}catch(e:any){window.alert("Suppression impossible : "+e.message)}finally{setBusy(false)}}
   async function approveTransfer(id:string){
     if(!canApprove)return;
     if(!window.confirm("Approuver ce transfert ? Aucun stock ne bouge avant expedition."))return;
@@ -116,7 +116,7 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
     finally{setBusy(false)}
   }
   async function approveCount(id:string){if(!canApprove)return;if(!window.confirm("Valider cet inventaire ? Les écarts seront enregistrés dans les mouvements de stock."))return;setBusy(true);try{const {error}=await supabase!.rpc("approve_inventory_count",{p_company_id:companyId,p_count_id:id});if(error)throw error;await load();await onSaved();}catch(e:any){window.alert(e.message)}finally{setBusy(false)}}
-  async function loadWarehouseCountItems(){if(!form.warehouse||!supabase)return;setBusy(true);try{const {data,error}=await supabase.from("stock_balances").select("product_id").eq("company_id",companyId).eq("warehouse_id",form.warehouse);if(error)throw error;const ids=[...new Set((data||[]).map((x:any)=>x.product_id))];const existing=new Set(lines.map(x=>x.product_id));const newLines=ids.filter(id=>!existing.has(id)).map(product_id=>({product_id,quantity:"",unit_price:""}));setLines(v=>[...v,...newLines]);if(!newLines.length)window.alert("Tous les articles avec stock sont déjà dans la liste.");}catch(e:any){window.alert(e.message)}finally{setBusy(false)}}
+  async function loadWarehouseCountItems(){if(!form.warehouse||!supabase)return;setBusy(true);try{const {data,error}=await supabase!.from("stock_balances").select("product_id").eq("company_id",companyId).eq("warehouse_id",form.warehouse);if(error)throw error;const ids=[...new Set((data||[]).map((x:any)=>x.product_id))];const existing=new Set(lines.map(x=>x.product_id));const newLines=ids.filter(id=>!existing.has(id)).map(product_id=>({product_id,quantity:"",unit_price:""}));setLines(v=>[...v,...newLines]);if(!newLines.length)window.alert("Tous les articles avec stock sont déjà dans la liste.");}catch(e:any){window.alert(e.message)}finally{setBusy(false)}}
   const updateLine=(i:number,k:keyof Line,v:string)=>setLines(a=>a.map((x,n)=>n===i?{...x,[k]:v}:x));
   const removeLine=(i:number)=>setLines(a=>a.filter((_,n)=>n!==i));
   const reset=()=>{setForm({});setEditingId(null);setLines([{product_id:"",quantity:"",unit_price:""}])};
@@ -125,12 +125,12 @@ export default function StockOperations({page,companyId,defaultWarehouseId:assig
     try{
       if(page==="locations"){
         const payload={warehouse_id:form.warehouse,parent_id:form.parent||null,code:form.code.trim(),name:form.name.trim(),location_type:form.location_type||"bin",capacity:form.capacity?Number(form.capacity):null,capacity_unit:form.capacity_unit||null,notes:form.note||null};
-        const r=editingId?await supabase.from("storage_locations").update(payload).eq("id",editingId).eq("company_id",companyId):await supabase.from("storage_locations").insert({company_id:companyId,...payload});if(r.error)throw r.error;
+        const r=editingId?await supabase!.from("storage_locations").update(payload).eq("id",editingId).eq("company_id",companyId):await supabase!.from("storage_locations").insert({company_id:companyId,...payload});if(r.error)throw r.error;
       } else if(page==="categories"){
         const payload={name:form.name?.trim(),description:form.description?.trim()||null};
         const query=editingId
-          ? supabase.from("product_categories").update(payload).eq("id",editingId).eq("company_id",companyId)
-          : supabase.from("product_categories").insert({company_id:companyId,...payload});
+          ? supabase!.from("product_categories").update(payload).eq("id",editingId).eq("company_id",companyId)
+          : supabase!.from("product_categories").insert({company_id:companyId,...payload});
         const r=await query;if(r.error)throw r.error;
       } else {
         const clean=lines.filter(x=>x.product_id&&(page==="inventory"?x.quantity!==""&&Number(x.quantity)>=0:Number(x.quantity)>0));
