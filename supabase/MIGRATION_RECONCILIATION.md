@@ -74,3 +74,12 @@ Until the historical SQL is recovered and the duplicate is explained:
 5. Keep production database changes additive, reviewed, and separately recorded.
 
 This report is documentation only; it does not change the database or production application.
+
+
+## Git history recovery check (follow-up)
+
+The GitHub migration-directory commit history was inspected read-only (the available history returned 23 commits for this path). It confirms that several SQL sources with timestamp/name drift are present in repository history, including the commercial/finance removal, Returns/Lots/Suppliers removal, Engineering ID defaults, Engineering reference lists, company-scoped foreign-key migrations, negative-stock guard, and atomic Engineering request workflow.
+
+This history review did **not** recover original SQL files for the 13 applied migration names listed above. The live schema can confirm current objects and behavior, but reconstructing SQL from current DDL would not prove the original migration statements, ordering, comments, grants, or intermediate data operations. Those 13 sources therefore remain unrecovered from the inspected repository history.
+
+No database writes, migration-history edits, Auth configuration changes, or application deployment were performed during this follow-up.
