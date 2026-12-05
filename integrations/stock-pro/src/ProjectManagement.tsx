@@ -52,11 +52,11 @@ export default function ProjectManagement({companyId,companyName,currentUserId,c
   const money=(v:number)=>new Intl.NumberFormat(lang==="en"?"en-US":lang==="ar"?"ar-DZ":"fr-DZ",{style:"currency",currency:currency||"DZD",maximumFractionDigits:0}).format(v||0);
  const load=useCallback(async()=>{
   const client=supabase;if(!client)return;
-  let projectQuery:any=client.from("projects").select("*").eq("company_id",companyId).order("created_at",{ascending:false});
+  const projectQuery=()=>client.from("projects").select("*").eq("company_id",companyId).order("created_at",{ascending:false});
   // Supabase RLS resolves management, site, service, team and responsible-user access.
   // Do not add a client-side scope filter that could hide valid team/project assignments.
   const [p,n,m]=await Promise.all([
-   fetchAllRows(()=>projectQuery),
+   fetchAllRows(projectQuery),
    fetchAllRows(()=>client.from("notifications").select("id,title,message,notification_type,entity_type,entity_id,is_read,created_at").eq("company_id",companyId).eq("recipient_user_id",currentUserId).in("notification_type",["project_update","project_task"]).order("created_at",{ascending:false})),
    client.from("org_managements").select("id,code,name,is_active").eq("company_id",companyId).eq("is_active",true).order("code")
   ]);
