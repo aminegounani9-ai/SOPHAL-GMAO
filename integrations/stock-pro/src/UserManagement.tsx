@@ -40,7 +40,7 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
     .filter((x:any)=>/engineering|maintenance|electricity|utility|hvac/i.test(String(x.code||"")+" "+String(x.name||""))||/^(DG-INJ|INJ-ENG)/i.test(String(x.code||"")))
     .map((x:any)=>x.id));
    const engineeringServiceIds=new Set(services
-    .filter((x:any)=>engineeringManagementIds.has(x.management_id)||/maintenance|engineering|electricity|utility|hvac|osd|injectable|\\binj\\b/i.test(String(x.code||"")+" "+String(x.name||"")))
+    .filter((x:any)=>engineeringManagementIds.has(x.management_id)||/maintenance|engineering|electricity|utility|hvac|osd|injectable|\binj\b/i.test(String(x.code||"")+" "+String(x.name||"")))
     .map((x:any)=>x.id));
    const engineeringUnitIds=new Set(units
     .filter((x:any)=>engineeringServiceIds.has(x.service_id)||/^(U[1-6](?:\/[12])?|HVAC-U[1-6](?:\/[12])?)$/i.test(String(x.code||"")))
@@ -77,7 +77,7 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
  function openEdit(m:any){setEditingMember(m);setEditName(m.full_name||"");setEditJobTitle(m.job_title||"");setEditRole(m.role||"technician");setEditPassword("");setEditReportsTo(reportingMap[m.user_id]||"");}
  async function saveMemberEdit(e:React.FormEvent){e.preventDefault();if(!supabase||!editingMember)return;setBusy(true);try{const {data,error}=await supabase.functions.invoke("update-team-user",{body:{company_id:companyId,user_id:editingMember.user_id,full_name:editName.trim(),job_title:editJobTitle.trim(),role:editRole,...(admin&&editPassword?{password:editPassword}:{}),...(admin?{reports_to_user_id:editReportsTo||null}:{})}});if(error)throw error;if(data?.error)throw new Error(data.error);setEditingMember(null);setEditPassword("");setEditReportsTo("");if(admin)setReportingMap(old=>({...old,[editingMember.user_id]:editReportsTo||null}));onNotice("success",tr(lang,"Utilisateur modifié avec succès.","Team member updated successfully.","تم تعديل المستخدم بنجاح"));await onRefresh();}catch(e:any){onNotice("error",e.message||"Impossible de modifier cet utilisateur.");}finally{setBusy(false);}}
 const selected=manageableMembers.find(m=>m.user_id===selectedId);const filtered=useMemo(()=>manageableMembers.filter(m=>[m.full_name,m.email,m.role].some((x:any)=>String(x||"").toLowerCase().includes(search.toLowerCase()))),[manageableMembers,search]);
- const engineeringServices=services.filter((x:any)=>/engineering|maintenance|electricity|utility|hvac|osd|injectable|\\binj\\b/i.test(String(x.code||"")+" "+String(x.name||"")));
+ const engineeringServices=services.filter((x:any)=>/engineering|maintenance|electricity|utility|hvac|osd|injectable|\binj\b/i.test(String(x.code||"")+" "+String(x.name||"")));
  const engineeringServiceIds=new Set(engineeringServices.map((x:any)=>x.id));
  const engineeringUnits=units.filter((x:any)=>engineeringServiceIds.has(x.service_id)||/^(U[1-6](?:\/[12])?|HVAC-U[1-6](?:\/[12])?)$/i.test(String(x.code||"")));
  const engineeringUnitIds=new Set(engineeringUnits.map((x:any)=>x.id));
