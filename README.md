@@ -4,33 +4,59 @@ Unified maintenance and stock-management platform for SOPHAL.
 
 ## Repository workflow
 
-- The active development branch is `main`.
-- All changes are committed directly to `main`; no feature branches are used.
-- The Engineering and Gestion Stock Pro source repositories and source databases remain unchanged.
-- A dedicated target Supabase project, `SOPHAL-GMAO`, has been created and is healthy.
-- The target now contains the integrated application schema and a partial operational dataset. It is not yet certified as a complete, reconciled migration from both source systems.
-- No production cutover is authorized or performed.
+- The active development branch is `main`; changes are committed directly to it.
+- Engineering and Gestion Stock Pro source repositories and source databases remain unchanged.
+- The unified target Supabase project is `hjuidamnavreywfguhww` (SOPHAL-GMAO).
+- No production cutover beyond the current Cloudflare Pages integration deployment is declared accepted until the remaining identity, Storage and end-to-end acceptance gates are passed.
+- Preserve all existing operational records. Do not seed fake operational data or delete historical records.
+- Modules removed from the active navigation must stay removed; do not drop their historical tables or restore their UI without explicit approval.
 
 ## Current implementation
 
-- Professional SOPHAL GMAO shell with navigation for Vue générale, Maintenance Engineering, Gestion de stock and Sécurité.
-- Original Gestion Stock Pro React/TypeScript frontend and its business modules imported and mounted from the unified navigation.
-- Unified Warehouse workflows include catalogue, stock movements, warehouses, locations, transfers, inventory, spare parts, requests, equipment, scanner, mobile warehouse assistant and reports.
-- Retired modules removed from the active product and target database: Achats, Ventes, Dépenses, Paiements, Clients, Retours, Lots & péremption, Fournisseurs.
-- Original Engineering frontend, styles, i18n, assets and legacy backend source are preserved for controlled migration.
-- Engineering maintenance records are now read from the shared target database. The legacy Express/SQL.js backend remains inactive; source-to-target reconciliation, identity mapping and authorization acceptance tests are still release gates.
-- Original Stock Pro SQL migrations and Edge Functions are preserved as source references; they are not automatically executed against the new target.
-- Cloudflare Worker exposes read-only `/api/health` and `/api/v1/system/status` routes.
+- Unified SOPHAL GMAO shell with Vue générale, Maintenance Engineering, Gestion de stock and administration areas.
+- Original Gestion Stock Pro React/TypeScript frontend integrated into the unified navigation.
+- Active Warehouse workflows include spare parts, stock movements, warehouses, locations, transfers, inventory, requests, shared equipment, QR/barcode scanning, mobile warehouse assistant and reports.
+- Retired commercial modules remain absent from the active product/navigation: Achats, Ventes, Dépenses, Paiements, Clients, Retours, Lots & péremption and Fournisseurs. Their historical schema/data must not be deleted as part of UI maintenance.
+- Engineering maintenance records use the shared target database; the legacy Express/SQL.js backend remains inactive.
+- Engineering and Warehouse share the canonical `org_equipment` equipment registry and equipment QR identity.
+- Cloudflare Pages is the hosting target. The Pages project is connected to this GitHub repository and uses `main` as its production branch.
 
 ## Supabase environments
 
 - Target project: `hjuidamnavreywfguhww` — SOPHAL-GMAO, Europe (Ireland), PostgreSQL 17, ACTIVE_HEALTHY.
 - Engineering source: `ceetfduiikmnbahpmxbp` — read-only migration source.
 - Gestion Stock Pro source: `kguywkmfiddztkpotmbo` — read-only migration source.
-- The target `public` schema contains application tables and operational rows. Verified snapshot: 446 canonical equipment, 999 breakdowns, 1,356 planned PM, 1,331 completed PM, 2,598 operating-time rows, 41 spare-part detail records, 15 stock movements and 6 stock balances.
-- Latest advisors reported security/performance items requiring review (SECURITY DEFINER RPC authorization, leaked-password protection disabled, unindexed foreign keys, duplicate indexes and multiple permissive policies). Do not describe the target as having zero findings.
-- Source projects have outstanding security findings. They must be assessed and their safe equivalents remediated in the target; source projects are not modified.
-- Do not place service-role or secret keys in browser variables, GitHub, or chat.
+- Do not place service-role keys, database passwords or other secrets in browser variables, GitHub source, or chat. The frontend may use only the target project's publishable key.
+
+### Reconciled operational snapshot
+
+The latest source-to-target audit confirmed the following key datasets:
+
+| Dataset | Verified target count |
+|---|---:|
+| Canonical equipment | 446 |
+| Engineering source equipment tags found in target | 443 / 443 |
+| Breakdowns | 999 |
+| Planned PM | 1,356 |
+| Completed PM | 1,331 |
+| Operating Time | 2,598 |
+| Engineering personnel | 140 |
+| Stock products for Sophal SPA | 42 |
+| Spare-part details | 41 |
+| Stock warehouses | 2 |
+| Stock movements | 15 |
+| Stock requests | 11 |
+| Project activity history | 58 |
+
+The 3 additional target equipment records are retained. Only the Sophal SPA tenant was included from the Stock Pro source; other tenant/demo data was excluded. The audit verified key row counts, not every end-to-end business rule or every Storage object.
+
+### Identity and security status
+
+- The target Auth project currently has only its existing owner account active.
+- Historical source company memberships and user-linked permission/scope/warehouse-access rows were preserved as staged records. Source Auth UUIDs do not automatically identify target Auth users, so these permissions are not effective until target users are invited/created and the rows are safely remapped.
+- No passwords, password hashes, refresh tokens or active sessions were migrated.
+- Security Advisor still reports items requiring individual review, including SECURITY DEFINER function findings and leaked-password protection being disabled. Do not describe the target as having zero security findings.
+- The legacy source projects are not modified by the unified app maintenance work.
 
 ## Local development
 
@@ -40,50 +66,46 @@ cp .env.example .env.local
 npm run dev
 ```
 
-The deployed frontend is configured for the target Supabase project through `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Use only publishable keys in browser variables; never expose service-role or secret keys.
+The frontend uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the unified target project. Never expose a service-role or secret key in a `VITE_*` variable.
 
-## Migration controls
+## Database and migration controls
 
-The migration is governed by `docs/CONTROLLED-MIGRATION-RUNBOOK.md` and the structural baseline in `docs/schema-baseline.md`.
-
-- Engineering owns maintenance history, PM, breakdowns, operating time, SOP references and employee directory data.
-- Stock Pro owns company memberships, warehouses, product catalogue, stock movements, reservations, spare-part requests, inventory and stock balances. Retired commercial/return/lot/supplier modules are excluded from the active target.
-- Password hashes, active sessions, refresh tokens and secrets are never migrated.
+- Engineering owns maintenance history, PM, breakdowns, operating time, SOP references and Engineering personnel data.
+- Warehouse owns stock catalogue, warehouses, stock movements, spare-part requests, inventory and stock balances.
 - No stock issue is synthesized from a historical breakdown parts record without evidence of an actual warehouse issue.
-- Equipment and part mappings require stable source identifiers and company/site validation.
-- Acceptance requires exact row counts, FK checks, stock ledger reconciliation, PM/downtime reconciliation, Storage checksums, tenant-isolation tests and a full work-order-to-stock workflow test.
+- Equipment and part mappings must use stable source identifiers and company/site validation.
+- Preserve existing rows and schema when changing application UI. Any database migration must be additive or explicitly reviewed for compatibility; never drop data to make a UI change.
+- The login rate limiter stores hashed keys and is callable only by the service role.
+- PM completion is guarded by active membership, role/scope checks, row locking and duplicate-completion protection.
+- Engineering spare-part request creation and its Work Order link use one database transaction.
 
 ## Validation and deployment
 
-- GitHub Actions workflow `Verify SOPHAL GMAO` runs typecheck and production build.
-- The last recorded run for the runbook commit succeeded.
-- Cloudflare Worker: `sophal-gmao`
-- URL: https://sophal-gmao.aminegounani9.workers.dev
-- The deployed app is an operational integration build, but it is not yet an accepted production cutover: source reconciliation, identity/role validation, Storage transfer and end-to-end acceptance remain open.
+### GitHub
+
+- `Verify SOPHAL GMAO` runs dependency audit, TypeScript validation and production build.
+- `Preview build` runs TypeScript validation and production build.
+- Run both checks against the exact commit intended for release.
+
+### Cloudflare Pages
+
+- Pages project: `sophal-gmao`
+- Production branch: `main`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Production URL: https://sophal-gmao.pages.dev
+- Latest successful deployment is verified through the Cloudflare Pages deployment API; verify the exact commit and successful build/deploy stages after every new change.
+- Use `npm run deploy` only for a direct Pages deployment. It runs the production build and `wrangler pages deploy`; it must never deploy a Worker with `wrangler deploy`.
+- Cloudflare Pages production and preview builds require `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
 ## Remaining release gates
 
-1. Obtain consistent, restricted exports of both source databases and Storage object manifests.
-2. Apply the reviewed target schema and RLS policies, then import business data in FK dependency order.
-3. Reconcile users through verified identities and issue new invitations/password resets.
-4. Transfer Storage binaries and validate checksums.
-5. Implement the unified authenticated API and atomic Work Order → request → reservation → issue → consumption workflow.
-6. Pass tenant-isolation, role/scope, reconciliation, backup/restore and end-to-end tests.
-7. Obtain explicit owner approval before production cutover.
-
-See `docs/` and `integrations/` for implementation notes.
-
-
-## Cloudflare Pages deployment
-
-The production application is hosted on Cloudflare Pages from the `main` branch of this repository.
-
-- Build command: `npm run build`
-- Output directory: `dist`
-- Required build environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
-- Production URL: https://sophal-gmao.pages.dev
-
+1. Invite/create the required target Auth users and remap staged memberships, module permissions, scopes and warehouse access to verified target UUIDs.
+2. Transfer any required Storage binaries and verify object counts/checksums.
+3. Run tenant-isolation and role/scope acceptance tests using dedicated test identities.
+4. Exercise the full Work Order → stock request → reservation → issue/consumption workflow in a controlled test scope without changing historical production records.
+5. Complete backup/restore and operational acceptance, then obtain explicit owner approval before declaring production cutover accepted.
 
 ## Module catalogue
 
-The active Engineering, Warehouse, Project Management and Administration modules are documented in [docs/MODULE-CATALOG.md](docs/MODULE-CATALOG.md), including their workflows and the latest read-only data-coverage snapshot. The dashboard exposes a permission-filtered directory of all active modules. Empty operational registers are left empty until real SOPHAL records are entered; no sample records are presented as production data.
+See [docs/MODULE-CATALOG.md](docs/MODULE-CATALOG.md) for the active module inventory, workflows, data-coverage snapshot and historical-module boundaries. Empty operational registers remain empty until real SOPHAL records are entered; no sample records are presented as production data.
