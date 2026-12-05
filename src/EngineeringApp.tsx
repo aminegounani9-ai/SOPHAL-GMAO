@@ -70,6 +70,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [machineScanValue, setMachineScanValue] = useState("");
   const [panneParts, setPanneParts] = useState<Row[]>([]);
   const [requests, setRequests] = useState<Row[]>([]);
+  const [requestItems, setRequestItems] = useState<Row[]>([]);
   const [links, setLinks] = useState<Row[]>([]);
   const [sops, setSops] = useState<Row[]>([]);
   const [referenceLists, setReferenceLists] = useState<Row[]>([]);
@@ -141,6 +142,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         db.from("machine_pieces").select("*").eq("company_id", COMPANY_ID).order("id").limit(2000),
         db.from("panne_pieces").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(3000),
         db.from("spare_part_requests").select("id,request_number,status,created_at,equipment_id,unit_id,work_order_reference").eq("company_id", COMPANY_ID).order("created_at", { ascending: false }).limit(500),
+        db.from("spare_part_request_items").select("product_id,requested_quantity,approved_quantity,issued_quantity").eq("company_id", COMPANY_ID).limit(5000),
         db.from("engineering_stock_work_order_links").select("id,panne_id,spare_part_request_id,created_at").eq("company_id", COMPANY_ID).limit(2000),
         db.from("sop").select("*").eq("company_id", COMPANY_ID).order("code").limit(1000),
         db.from("org_units").select("id,code,name,site_id,service_id,department_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").limit(1000),
@@ -150,7 +152,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       ]);
       const failedQuery = results.find((q: any) => q.error);
       if (failedQuery?.error) throw new Error("Chargement Engineering — " + failedQuery.error.message);
-      const [equipmentRows, staffRows, staffUnitRows, panneRows, pmRows, realizedRows, timeRows, productRows, partRows, machinePartRows, pannePartRows, requestRows, linkRows, sopRows, unitRows, siteRows, serviceRows, refRows] = results.map((q: any) => q.data || []);
+      const [equipmentRows, staffRows, staffUnitRows, panneRows, pmRows, realizedRows, timeRows, productRows, partRows, machinePartRows, pannePartRows, requestRows, requestItemRows, linkRows, sopRows, unitRows, siteRows, serviceRows, refRows] = results.map((q: any) => q.data || []);
       const unitNames = new Map(unitRows.map((x: any) => [x.id, normalizeUnitCode(x.code || x.name)]));
       const siteNames = new Map(siteRows.map((x: any) => [x.id, [x.code, x.name].filter(Boolean).join(" · ")]));
       const staffUnits = new Map<string, string[]>();
@@ -168,7 +170,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       setPersonnel(staffRows.map((x: any) => ({ ...x, units: staffUnits.get(x.id) || [] })));
       setBreakdowns(panneRows); setPlanned(pmRows); setCompleted(realizedRows); setOperating(timeRows);
       setParts(productRows); setPartRefs(partRows); setMachineParts(machinePartRows); setPanneParts(pannePartRows);
-      setRequests(requestRows); setLinks(linkRows); setSops(sopRows); setUnits(unitRows); setSites(siteRows); setServices(serviceRows); setReferenceLists(refRows);
+      setRequests(requestRows); setRequestItems(requestItemRows); setLinks(linkRows); setSops(sopRows); setUnits(unitRows); setSites(siteRows); setServices(serviceRows); setReferenceLists(refRows);
     } catch (e: any) { setError(e?.message ?? "Erreur de chargement des données Engineering."); }
     finally { setBusy(false); }
   }, [db, user, COMPANY_ID]);
@@ -192,6 +194,9 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   // Each realized PM belongs to the scheduled PM population, so do not double-count
   // executions by adding the separate history table to the scheduled denominator.
   const pmCompletionRate = planned.length ? completed.length / planned.length * 100 : 0;
+  const productPriceById = new Map(parts.map((x: Row) => [x.id, Number(x.purchase_price || 0)]));
+  const issuedMaterialCost = requestItems.reduce((sum: number, x: Row) => sum + Number(x.issued_quantity || 0) * (productPriceById.get(x.product_id) || 0), 0);
+  const issuedPartQuantity = requestItems.reduce((sum: number, x: Row) => sum + Number(x.issued_quantity || 0), 0);
   const filteredBreakdowns = breakdowns.filter(x => {
     const text = [x.wo, x.machine, x.probleme, x.unite, x.service, x.area, x.technicien, x.statut].join(" ").toLowerCase();
     return text.includes(search.toLowerCase()) && (!unitFilter || x.unite === unitFilter) &&
@@ -792,7 +797,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
 
         {tab==="settings"&&<><section className="eng-panel"><PanelTitle title="Paramètres / Référentiels Engineering" meta={referenceLists.length+" valeurs configurées"} action={canCreateStaff?<button className="eng-primary" onClick={()=>openReferenceList()}><Plus size={15}/> Ajouter une valeur</button>:null}/><p className="eng-help">Référentiels partagés par type, valeur, parent et ordre d'affichage. La gestion est réservée aux administrateurs SOPHAL.</p><DataTable headers={["Type de liste","Valeur","Parent","Ordre","Statut","Actions"]} rows={referenceLists.map(x=>[x.type_liste,x.valeur,x.parent||"—",x.ordre,x.actif?"Actif":"Inactif",canCreateStaff?<button className="eng-icon-btn" onClick={()=>openReferenceList(x)} title="Modifier"><Pencil size={14}/></button>:"—"])}/></section>
           {refFormOpen&&<section className="eng-panel"><PanelTitle title={refForm.id?"Modifier une valeur de référence":"Nouvelle valeur de référence"}/><form className="eng-form" onSubmit={saveReferenceList}><Field label="Type de liste *"><input required value={refForm.type_liste} onChange={e=>setRefForm({...refForm,type_liste:e.target.value})} placeholder="Ex. FREQUENCE_PM, ZONE, SERVICE"/></Field><Field label="Valeur *"><input required value={refForm.valeur} onChange={e=>setRefForm({...refForm,valeur:e.target.value})}/></Field><Field label="Parent"><input value={refForm.parent} onChange={e=>setRefForm({...refForm,parent:e.target.value})}/></Field><Field label="Ordre"><input type="number" value={refForm.ordre} onChange={e=>setRefForm({...refForm,ordre:e.target.value})}/></Field><Field label="Actif"><input type="checkbox" checked={refForm.actif} onChange={e=>setRefForm({...refForm,actif:e.target.checked})}/></Field><div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setRefFormOpen(false)}>Annuler</button><button className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div></form></section>}</>}
-        {tab==="stats"&&<><div className="eng-kpis"><Kpi icon={<Wrench/>} label="Équipements" value={machines.length.toLocaleString("fr-FR")}/><Kpi icon={<AlertTriangle/>} label="Pannes ouvertes" value={openBreakdowns.length.toLocaleString("fr-FR")}/><Kpi icon={<Gauge/>} label="MTBF observé" value={mtbf.toFixed(1)+" h"}/><Kpi icon={<Activity/>} label="MTTR observé" value={mttr.toFixed(1)+" min"}/><Kpi icon={<Clock3/>} label="Disponibilité observée" value={availability.toFixed(1)+" %"}/><Kpi icon={<CalendarDays/>} label="Taux PM réalisées" value={pmCompletionRate.toFixed(1)+" %"}/></div><section className="eng-panel"><PanelTitle title="Répartition des pannes par unité"/><DataTable headers={["Unité","Nombre de pannes","Pannes ouvertes","Downtime cumulé (min)"]} rows={unitBreakdownSummary.map(([unit,v])=>[unit,v.total,v.open,v.downtime.toLocaleString("fr-FR")])}/></section><section className="eng-panel"><PanelTitle title="Indicateurs de maintenance"/><DataTable headers={["Indicateur","Valeur"]} rows={[["PM programmées",planned.length],["PM réalisées",completed.length],["Taux de réalisation",pmCompletionRate.toFixed(1)+" %"],["Heures planifiées",plannedHours.toFixed(1)+" h"],["Heures de marche",runHours.toFixed(1)+" h"],["Heures d'arrêt",stopHours.toFixed(1)+" h"],["Downtime pannes",totalDowntime.toFixed(1)+" min"],["Effectif actif",personnel.filter(x=>x.actif).length]]}/></section></>}
+        {tab==="stats"&&<><div className="eng-kpis"><Kpi icon={<Wrench/>} label="Équipements" value={machines.length.toLocaleString("fr-FR")}/><Kpi icon={<AlertTriangle/>} label="Pannes ouvertes" value={openBreakdowns.length.toLocaleString("fr-FR")}/><Kpi icon={<Gauge/>} label="MTBF observé" value={mtbf.toFixed(1)+" h"}/><Kpi icon={<Activity/>} label="MTTR observé" value={mttr.toFixed(1)+" min"}/><Kpi icon={<Clock3/>} label="Disponibilité observée" value={availability.toFixed(1)+" %"}/><Kpi icon={<CalendarDays/>} label="Taux PM réalisées" value={pmCompletionRate.toFixed(1)+" %"}/><Kpi icon={<Boxes/>} label="Coût pièces délivrées" value={issuedMaterialCost.toLocaleString("fr-DZ",{maximumFractionDigits:0})+" DZD"}/></div><section className="eng-panel"><PanelTitle title="Répartition des pannes par unité"/><DataTable headers={["Unité","Nombre de pannes","Pannes ouvertes","Downtime cumulé (min)"]} rows={unitBreakdownSummary.map(([unit,v])=>[unit,v.total,v.open,v.downtime.toLocaleString("fr-FR")])}/></section><section className="eng-panel"><PanelTitle title="Indicateurs de maintenance"/><DataTable headers={["Indicateur","Valeur"]} rows={[["PM programmées",planned.length],["PM réalisées",completed.length],["Taux de réalisation",pmCompletionRate.toFixed(1)+" %"],["Heures planifiées",plannedHours.toFixed(1)+" h"],["Heures de marche",runHours.toFixed(1)+" h"],["Heures d'arrêt",stopHours.toFixed(1)+" h"],["Downtime pannes",totalDowntime.toFixed(1)+" min"],["Pièces délivrées",issuedPartQuantity.toLocaleString("fr-FR")],["Coût estimé des pièces délivrées",issuedMaterialCost.toLocaleString("fr-DZ",{maximumFractionDigits:0})+" DZD"],["Effectif actif",personnel.filter(x=>x.actif).length]]}/></section></>}
         <footer className="eng-footer"><span>SOPHAL GMAO · Maintenance Engineering</span><span>{busy?"Traitement…":"Connecté · données protégées par RLS"}</span></footer>
       </main>
     </div>
