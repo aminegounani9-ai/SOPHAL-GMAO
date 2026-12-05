@@ -181,12 +181,10 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const machineByTag = useMemo(() => new Map(machines.map(m => [m.tag, m])), [machines]);
   const reliability = calculateReliabilityKpis({ breakdowns, operating, plannedPmCount: planned.length, completedPmCount: completed.length });
   const openBreakdowns = breakdowns.filter(x => !isClosedGmaoStatus(x.statut));
-  const closedBreakdowns = breakdowns.filter(x => isClosedGmaoStatus(x.statut));
   const runHours = reliability.runHours;
   const stopHours = reliability.stopHours;
   const plannedHours = reliability.plannedHours;
   const totalDowntime = reliability.totalDowntimeHours;
-  const closedDowntime = reliability.closedDowntimeHours;
   const mttr = reliability.mttrHours;
   const mtbf = reliability.mtbfHours;
   const availability = reliability.availabilityPercent;
