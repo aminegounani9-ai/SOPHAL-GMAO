@@ -15,6 +15,9 @@ export type ReliabilityInput = {
 export type ReliabilityKpis = {
   openBreakdowns: number;
   closedBreakdowns: number;
+  runHours: number;
+  stopHours: number;
+  plannedHours: number;
   totalDowntimeHours: number;
   closedDowntimeHours: number;
   mttrHours: number;
@@ -50,8 +53,12 @@ export function calculateReliabilityKpis(input: ReliabilityInput): ReliabilityKp
   const closedDowntimeHours = closed.reduce((sum, row) => sum + Math.max(0, Number(row.downtime) || 0), 0);
   const runHours = input.operating.reduce((sum, row) => sum + Math.max(0, Number(row.heures_marche) || 0), 0);
   const stopHours = input.operating.reduce((sum, row) => sum + Math.max(0, Number(row.heures_arret) || 0), 0);
+  const plannedHours = input.operating.reduce((sum, row) => sum + Math.max(0, Number((row as any).heures_planifiees) || 0), 0);
   return {
     openBreakdowns: open,
+    runHours,
+    stopHours,
+    plannedHours,
     closedBreakdowns: closed.length,
     totalDowntimeHours,
     closedDowntimeHours,
