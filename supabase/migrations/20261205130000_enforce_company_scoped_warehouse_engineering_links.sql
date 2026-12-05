@@ -10,7 +10,7 @@ begin
   foreach t in array array[
     'products','warehouses','storage_locations','spare_part_requests','stock_transfers',
     'inventory_counts','org_equipment','org_units','org_services','org_sites','org_departments',
-    'spare_part_equipment_compatibility','spare_part_repair_cycles','spare_part_details',
+    'spare_part_repair_cycles','spare_part_details',
     'engineering_part_refs','pannes'
   ] loop
     execute format('create unique index if not exists %I on public.%I(company_id,id)', 'ux_'||t||'_company_id_id', t);
@@ -28,8 +28,6 @@ begin
       ('spare_part_request_items','request_id','spare_part_requests','fk_request_items_company_request'),
       ('spare_part_request_items','product_id','products','fk_request_items_company_product'),
       ('spare_part_request_items','warehouse_id','warehouses','fk_request_items_company_warehouse'),
-      ('stock_balances','product_id','products','fk_stock_balances_company_product'),
-      ('stock_balances','warehouse_id','warehouses','fk_stock_balances_company_warehouse'),
       ('stock_movements','product_id','products','fk_stock_movements_company_product'),
       ('stock_movements','warehouse_id','warehouses','fk_stock_movements_company_warehouse'),
       ('stock_movements','location_id','storage_locations','fk_stock_movements_company_location'),
