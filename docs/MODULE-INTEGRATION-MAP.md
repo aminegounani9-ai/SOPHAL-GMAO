@@ -260,3 +260,39 @@ Commit `4186aa92e761f76b5a4b386d43feb771c13d0d41` updates `src/SophalDashboard.t
 - Keep the one unit-level request unlinked unless its originating WO/equipment is confirmed.
 - Run authenticated browser tests with actual technician, supervisor, warehouse and manager accounts for request approval/partial issue/full issue, transfers, inventory, repairs, QR scanning and theme contrast.
 - Confirm the new commit's CI and Cloudflare Pages deployment before treating it as production release.
+
+
+## 15. Stock-ledger integrity hardening — 5 December 2026
+
+### Negative-stock guard
+
+Migration `20261205153000_prevent_negative_stock_movements.sql` installs a single `BEFORE INSERT OR UPDATE` guard on `public.stock_movements`.
+- Rejects null, zero and negative movement quantities.
+- For outgoing types (`sale`, `return_out`, `transfer_out`, `adjustment_out`), locks the matching product row before calculating the warehouse balance.
+- Rejects any movement that would take that product/warehouse balance below zero.
+- Covers direct ledger writes and RPC-based workflows, including concurrent outgoing transactions.
+- Replaces the earlier insert-only trigger with the stronger insert/update trigger; the audit trigger remains enabled.
+
+The migration was applied to the connected Supabase project. A rollback-safe test attempted to withdraw 63 units where the verified available balance was 62; PostgreSQL rejected it with the expected check-violation. No test movement was retained.
+
+### Stock and cross-module consistency checks
+
+A read-only integrity sweep returned zero rows for:
+- Negative current stock balances.
+- Non-positive movement quantities.
+- Movements whose product or warehouse is missing or belongs to another company.
+- Spare-part request lines whose request header is missing or belongs to another company.
+- Transfer and inventory lines with missing/mismatched headers.
+- Transfers whose source and destination are the same warehouse.
+- Received quantities greater than dispatched quantities.
+- Issued quantities greater than approved quantities.
+- Transfer, spare-part-request and inventory movement references pointing to missing source records.
+- Duplicate equipment tags, product SKUs or product barcodes within a company.
+- Spare-part requests whose equipment tag conflicts with the linked shared equipment record.
+- Orphaned or duplicate Engineering breakdown-to-stock request links.
+
+No operational records were inserted, deleted or rewritten during these checks.
+
+### Release
+
+The stock guard is included in commit `091d4878e68797c2c17d67e95bf657c255dcd50`, deployed to Cloudflare Pages with all stages successful. Authenticated multi-role browser testing remains a separate acceptance step.
