@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, AlertTriangle, ArrowLeftRight, ArrowRight, BarChart3, Boxes, Building2, CalendarCheck, CalendarClock, ClipboardCheck, ClipboardList, Clock3, FileText, FolderKanban, Gauge, Map as MapIcon, Package, RefreshCw, ScanBarcode, Settings, ShieldCheck, Smartphone, Users, Warehouse, Wrench } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
+import { fetchAllRows } from "../integrations/stock-pro/src/lib/fetchAllRows";
 import { isClosedGmaoStatus } from "./gmao-domain";
 import "./sophal-dashboard.css";
 
@@ -32,14 +33,14 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
     }
     try {
       const results = await Promise.all([
-        supabase.from("org_equipment").select("id,status,is_active").eq("company_id", companyId),
-        supabase.from("pannes").select("id,wo,statut,date_panne,downtime,machine,unite").eq("company_id", companyId).order("date_panne", { ascending: false }).limit(1000),
-        supabase.from("pm_programmees").select("id,machine_tag,date_prevue,statut,frequence,unite").eq("company_id", companyId).order("date_prevue").limit(2000),
-        supabase.from("spare_part_requests").select("id,request_number,status,priority,created_at,required_date").eq("company_id", companyId).order("created_at", { ascending: false }).limit(1000),
-        supabase.from("products").select("id,name,sku,min_stock,purchase_price,is_active").eq("company_id", companyId),
-        supabase.from("stock_balances").select("product_id,quantity_on_hand").eq("company_id", companyId),
-        supabase.from("stock_movements").select("id,occurred_at,movement_type,quantity").eq("company_id", companyId).gte("occurred_at", new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()).limit(2000),
-        supabase.from("spare_part_request_items").select("product_id,issued_quantity").eq("company_id", companyId).limit(5000)
+        fetchAllRows(() => supabase.from("org_equipment").select("id,status,is_active").eq("company_id", companyId).order("id")),
+        fetchAllRows(() => supabase.from("pannes").select("id,wo,statut,date_panne,downtime,machine,unite").eq("company_id", companyId).order("date_panne", { ascending: false }).order("id", { ascending: false })),
+        fetchAllRows(() => supabase.from("pm_programmees").select("id,machine_tag,date_prevue,statut,frequence,unite").eq("company_id", companyId).order("date_prevue").order("id")),
+        fetchAllRows(() => supabase.from("spare_part_requests").select("id,request_number,status,priority,created_at,required_date").eq("company_id", companyId).order("created_at", { ascending: false }).order("id", { ascending: false })),
+        fetchAllRows(() => supabase.from("products").select("id,name,sku,min_stock,purchase_price,is_active").eq("company_id", companyId).order("id")),
+        fetchAllRows(() => supabase.from("stock_balances").select("product_id,quantity_on_hand").eq("company_id", companyId).order("product_id")),
+        fetchAllRows(() => supabase.from("stock_movements").select("id,occurred_at,movement_type,quantity").eq("company_id", companyId).gte("occurred_at", new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()).order("occurred_at", { ascending: false }).order("id", { ascending: false })),
+        fetchAllRows(() => supabase.from("spare_part_request_items").select("product_id,issued_quantity").eq("company_id", companyId).order("product_id"))
       ]);
       const failure = results.find(x => x.error);
       if (failure?.error) throw failure.error;
