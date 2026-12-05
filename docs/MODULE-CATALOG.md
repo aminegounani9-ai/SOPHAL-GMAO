@@ -122,3 +122,7 @@ Périmètre retenu : uniquement la société **Sophal SPA** dans la base Gestion
 - Added `create_engineering_spare_part_request`, a single transaction that validates the WO/company/equipment reference, invokes the existing stock-request authorization workflow, and inserts the Engineering WO link. A failure rolls back both the request and link.
 - Updated Engineering UI to call the atomic RPC instead of performing a separate insert.
 - No operational records or previously removed modules were deleted or restored.
+
+## 8. Relations inter-modules
+
+Le schéma détaillé des relations, des clés partagées, du workflow Engineering → Magasin et des contrôles d'intégrité est documenté dans [`MODULE-INTEGRATION-MAP.md`](./MODULE-INTEGRATION-MAP.md). Les contrôles SQL de ce document sont en lecture seule ; aucune donnée opérationnelle n'a été modifiée.
