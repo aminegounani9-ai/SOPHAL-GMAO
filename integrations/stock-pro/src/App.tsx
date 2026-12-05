@@ -147,8 +147,7 @@ export default function App() {
   const [page, setPage] = useState<Page>(() => new URLSearchParams(window.location.search).get("equipment") ? "equipment" : "dashboard");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [brandLogo,setBrandLogo]=useState<string>(()=>localStorage.getItem("sophal_brand_logo")||"/stock-pro/sophal-mark.svg");
-  useEffect(()=>{if(!company)return;const nextLogo=company.brand_logo_url||"/stock-pro/sophal-mark.svg";setBrandLogo(nextLogo);localStorage.setItem("sophal_brand_logo",nextLogo);},[company?.id,company?.brand_logo_url]);
-  useEffect(()=>{const updateIcon=(rel:string)=>{let link=document.querySelector("link[rel="+JSON.stringify("icon")+"]") as HTMLLinkElement|null;if(!link){link=document.createElement("link");link.rel=rel;document.head.appendChild(link);}link.href=brandLogo;};updateIcon("icon");updateIcon("apple-touch-icon");},[brandLogo]);
+  useEffect(()=>{const updateIcon=(rel:string)=>{let link=document.querySelector("link[rel="+JSON.stringify(rel)+"]") as HTMLLinkElement|null;if(!link){link=document.createElement("link");link.rel=rel;document.head.appendChild(link);}link.href=brandLogo;};updateIcon("icon");updateIcon("apple-touch-icon");},[brandLogo]);
   useEffect(()=>{if(!mobileNavOpen)return;const previous=document.body.style.overflow;document.body.style.overflow="hidden";const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape")setMobileNavOpen(false)};window.addEventListener("keydown",onKeyDown);return()=>{document.body.style.overflow=previous;window.removeEventListener("keydown",onKeyDown)}},[mobileNavOpen]);
   const [isMobileViewport,setIsMobileViewport]=useState(()=>typeof window!=="undefined"&&window.matchMedia("(max-width: 760px)").matches);
   useEffect(()=>{const media=window.matchMedia("(max-width: 760px)");const update=()=>setIsMobileViewport(media.matches);update();media.addEventListener?.("change",update);return()=>media.removeEventListener?.("change",update);},[]);
@@ -177,6 +176,7 @@ export default function App() {
   const [companyName, setCompanyName] = useState("");
   const [companies, setCompanies] = useState<Company[]>([]);
   const [company, setCompany] = useState<Company|null>(null);
+  useEffect(()=>{if(!company)return;const nextLogo=company.brand_logo_url||"/stock-pro/sophal-mark.svg";setBrandLogo(nextLogo);localStorage.setItem("sophal_brand_logo",nextLogo);},[company?.id,company?.brand_logo_url]);
   const [settingsForm,setSettingsForm] = useState<Record<string,string>>({});
   const [brandLogoFile,setBrandLogoFile] = useState<File|null>(null);
   const [products, setProducts] = useState<Product[]>([]);
