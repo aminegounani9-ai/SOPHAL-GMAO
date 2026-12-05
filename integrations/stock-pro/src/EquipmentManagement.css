@@ -33,7 +33,7 @@
 }
 .equipment-module .equipment-qr-code{position:relative;display:grid;place-items:center;width:116px;height:116px;padding:5px;border:1px solid #edf2ee;border-radius:12px;background:#fff;box-sizing:border-box}
 .equipment-module .equipment-qr-code>img:first-child{display:block;width:100%;height:100%;max-width:100%;object-fit:contain}
-.equipment-module .equipment-qr-code>.equipment-qr-center-logo{position:absolute;width:19px;height:19px;padding:3px;border:1px solid #e5ece8;border-radius:5px;background:#fff;object-fit:contain;box-shadow:0 1px 4px rgba(15,45,40,.12)}
+.equipment-module .equipment-qr-code>.equipment-qr-center-logo{position:absolute;width:9px;height:9px;padding:2px;border:0;border-radius:3px;background:#fff;object-fit:contain;box-shadow:0 0 3px rgba(15,45,40,.2)}
 .equipment-module .equipment-qr-caption{color:#81928d;font-size:8px;font-weight:900;letter-spacing:1px;text-align:center}
 .equipment-module .equipment-qr-tag{color:#173c41;font-size:12px;font-weight:900;letter-spacing:.6px}
 .equipment-module .equipment-qr-open{color:#087e78;font-size:10px;font-weight:800;text-decoration:none;text-align:center}
