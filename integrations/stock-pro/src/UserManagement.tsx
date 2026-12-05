@@ -43,7 +43,7 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
     .filter((x:any)=>engineeringManagementIds.has(x.management_id)||/maintenance|engineering|electricity|utility|hvac|osd|injectable|\\binj\\b/i.test(String(x.code||"")+" "+String(x.name||"")))
     .map((x:any)=>x.id));
    const engineeringUnitIds=new Set(units
-    .filter((x:any)=>engineeringServiceIds.has(x.service_id)||/^(U[1-6](?:\\/[12])?|HVAC-U[1-6](?:\\/[12])?)$/i.test(String(x.code||"")))
+    .filter((x:any)=>engineeringServiceIds.has(x.service_id)||/^(U[1-6](?:\/[12])?|HVAC-U[1-6](?:\/[12])?)$/i.test(String(x.code||"")))
     .map((x:any)=>x.id));
    const engineeringSiteIds=new Set(sites
     .filter((x:any)=>engineeringManagementIds.has(x.management_id)||engineeringServiceIds.has(x.service_id))
@@ -79,7 +79,7 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
 const selected=manageableMembers.find(m=>m.user_id===selectedId);const filtered=useMemo(()=>manageableMembers.filter(m=>[m.full_name,m.email,m.role].some((x:any)=>String(x||"").toLowerCase().includes(search.toLowerCase()))),[manageableMembers,search]);
  const engineeringServices=services.filter((x:any)=>/engineering|maintenance|electricity|utility|hvac|osd|injectable|\\binj\\b/i.test(String(x.code||"")+" "+String(x.name||"")));
  const engineeringServiceIds=new Set(engineeringServices.map((x:any)=>x.id));
- const engineeringUnits=units.filter((x:any)=>engineeringServiceIds.has(x.service_id)||/^(U[1-6](?:\\/[12])?|HVAC-U[1-6](?:\\/[12])?)$/i.test(String(x.code||"")));
+ const engineeringUnits=units.filter((x:any)=>engineeringServiceIds.has(x.service_id)||/^(U[1-6](?:\/[12])?|HVAC-U[1-6](?:\/[12])?)$/i.test(String(x.code||"")));
  const engineeringUnitIds=new Set(engineeringUnits.map((x:any)=>x.id));
  const engineeringSites=sites.filter((x:any)=>engineeringServiceIds.has(x.service_id)||engineeringUnitIds.has(x.unit_id));
  const engineeringSiteIds=new Set(engineeringSites.map((x:any)=>x.id));
