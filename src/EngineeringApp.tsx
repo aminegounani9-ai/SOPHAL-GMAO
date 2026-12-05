@@ -6,6 +6,7 @@ import {
   X, ScanBarcode
 } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
+import { fetchAllRows } from "../integrations/stock-pro/src/lib/fetchAllRows";
 import { calculateReliabilityKpis, isClosedGmaoStatus } from "./gmao-domain";
 import "./engineering.css";
 
@@ -131,25 +132,25 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (!membership?.is_active) throw new Error("Compte authentifié, mais aucun accès actif à SOPHAL SPA n'est attribué.");
       setMembershipRole(String(membership.role || ""));
       const results = await Promise.all([
-        db.from("org_equipment").select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag").limit(1500),
-        db.from("effectif").select("*").eq("company_id", COMPANY_ID).order("nom").limit(1500),
-        db.from("effectif_unites").select("company_id,effectif_id,unite").eq("company_id", COMPANY_ID).limit(3000),
-        db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(2000),
-        db.from("pm_programmees").select("*").eq("company_id", COMPANY_ID).order("date_prevue").limit(2000),
-        db.from("pm_realisees").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(2000),
-        db.from("operating_time").select("*").eq("company_id", COMPANY_ID).order("date_jour", { ascending: false }).limit(3000),
-        db.from("products").select("id,sku,name,unit,purchase_price,min_stock,category_id,is_active").eq("company_id", COMPANY_ID).order("sku").limit(2000),
-        db.from("engineering_part_refs").select("*").eq("company_id", COMPANY_ID).order("nom").limit(1000),
-        db.from("machine_pieces").select("*").eq("company_id", COMPANY_ID).order("id").limit(2000),
-        db.from("panne_pieces").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false }).limit(3000),
-        db.from("spare_part_requests").select("id,request_number,status,created_at,equipment_id,unit_id,work_order_reference").eq("company_id", COMPANY_ID).order("created_at", { ascending: false }).limit(500),
-        db.from("spare_part_request_items").select("product_id,requested_quantity,approved_quantity,issued_quantity").eq("company_id", COMPANY_ID).limit(5000),
-        db.from("engineering_stock_work_order_links").select("id,panne_id,spare_part_request_id,created_at").eq("company_id", COMPANY_ID).limit(2000),
-        db.from("sop").select("*").eq("company_id", COMPANY_ID).order("code").limit(1000),
-        db.from("org_units").select("id,code,name,site_id,service_id,department_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").limit(1000),
-        db.from("org_sites").select("id,code,name").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").limit(300),
-        db.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").limit(500),
-        db.from("ref_listes").select("*").eq("company_id", COMPANY_ID).order("type_liste").order("ordre").limit(2000)
+        fetchAllRows(() => db.from("org_equipment").select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag")),
+        fetchAllRows(() => db.from("effectif").select("*").eq("company_id", COMPANY_ID).order("nom")),
+        fetchAllRows(() => db.from("effectif_unites").select("company_id,effectif_id,unite").eq("company_id", COMPANY_ID).order("effectif_id").order("unite")),
+        fetchAllRows(() => db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
+        fetchAllRows(() => db.from("pm_programmees").select("*").eq("company_id", COMPANY_ID).order("date_prevue").order("id")),
+        fetchAllRows(() => db.from("pm_realisees").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
+        fetchAllRows(() => db.from("operating_time").select("*").eq("company_id", COMPANY_ID).order("date_jour", { ascending: false }).order("id", { ascending: false })),
+        fetchAllRows(() => db.from("products").select("id,sku,name,unit,purchase_price,min_stock,category_id,is_active").eq("company_id", COMPANY_ID).order("sku")),
+        fetchAllRows(() => db.from("engineering_part_refs").select("*").eq("company_id", COMPANY_ID).order("nom")),
+        fetchAllRows(() => db.from("machine_pieces").select("*").eq("company_id", COMPANY_ID).order("id")),
+        fetchAllRows(() => db.from("panne_pieces").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
+        fetchAllRows(() => db.from("spare_part_requests").select("id,request_number,status,created_at,equipment_id,unit_id,work_order_reference").eq("company_id", COMPANY_ID).order("created_at", { ascending: false }).order("id", { ascending: false })),
+        fetchAllRows(() => db.from("spare_part_request_items").select("product_id,requested_quantity,approved_quantity,issued_quantity").eq("company_id", COMPANY_ID).order("product_id")),
+        fetchAllRows(() => db.from("engineering_stock_work_order_links").select("id,panne_id,spare_part_request_id,created_at").eq("company_id", COMPANY_ID).order("id")),
+        fetchAllRows(() => db.from("sop").select("*").eq("company_id", COMPANY_ID).order("code")),
+        fetchAllRows(() => db.from("org_units").select("id,code,name,site_id,service_id,department_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name")),
+        fetchAllRows(() => db.from("org_sites").select("id,code,name").eq("company_id", COMPANY_ID).eq("is_active", true).order("name")),
+        fetchAllRows(() => db.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name")),
+        fetchAllRows(() => db.from("ref_listes").select("*").eq("company_id", COMPANY_ID).order("type_liste").order("ordre"))
       ]);
       const failedQuery = results.find((q: any) => q.error);
       if (failedQuery?.error) throw new Error("Chargement Engineering — " + failedQuery.error.message);
