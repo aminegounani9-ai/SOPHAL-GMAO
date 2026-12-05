@@ -66,6 +66,9 @@ begin
 end;
 $$;
 
+drop trigger if exists stock_movements_prevent_negative
+  on public.stock_movements;
+
 drop trigger if exists trg_guard_nonnegative_stock_movement
   on public.stock_movements;
 
