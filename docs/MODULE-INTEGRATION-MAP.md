@@ -221,3 +221,42 @@ These remaining links require application-level validation, role/scope checks, a
 A catalog-driven post-migration check confirms that **all 62 public base tables containing `company_id` now have a foreign key to `companies.id`** (62/62). The public schema currently has **178 foreign-key constraints, with 0 unvalidated**. This covers the shared company boundary across all current operational and governance modules, including company memberships, Engineering, organization, Warehouse, Projects, notifications, user permissions, audit/telemetry, and push subscriptions.
 
 The tenant-root check validates that each referenced company exists. It does not by itself authorize a user to access that company; active membership, RLS, module permissions, warehouse access, and scope assignments remain independently required.
+
+
+## 14. Cross-module data and UI verification — 5 December 2026
+
+### Shared equipment and maintenance references
+
+A read-only production check confirms:
+- 446 shared equipment records currently have both `status = 'active'` and `is_active = true`.
+- Existing breakdown records have no missing `equipment_id`, no dangling equipment UUID, and no mismatch between the stored breakdown machine tag and the linked equipment tag.
+- Operating Time records have no missing equipment UUID.
+- The equipment compatibility table has no missing or dangling equipment UUID after the earlier verified `STR-0010` correction.
+
+### Existing unresolved historical links — intentionally not auto-filled
+
+- 3 planned PM rows and 3 completed PM rows still have a null `equipment_id`. All six carry the historical tag `MLF-0003` / unit `U5`, but the current shared equipment master contains no exact `MLF-0003` tag match. These records were not attached to a different machine by guesswork.
+- 1 existing spare-part request has a valid unit assignment but no equipment UUID and no equipment tag. It remains a unit-level request; no equipment was inferred.
+- These records need a verified source mapping before any data correction. No rows were changed in this check.
+
+### Live request and stock-ledger snapshot
+
+At the time of verification, the request statuses present were 1 `submitted`, 1 `approved`, and 9 `fulfilled`. The existing movement ledger contained 1 `adjustment_in`, 9 `adjustment_out`, and 5 `opening` rows. This confirms the currently used ledger vocabulary; it is not evidence that every request state transition has passed a real-user end-to-end test.
+
+### Dashboard authorization consistency
+
+Commit `4186aa92e761f76b5a4b386d43feb771c13d0d41` updates `src/SophalDashboard.tsx` so KPI cards, maintenance shortcuts, stock navigation and quick actions are filtered against the same `visibleModuleIds` list as the module directory. This prevents dashboard shortcuts from navigating to modules hidden by the user's effective module visibility. Database RLS and RPC authorization remain the actual security boundary.
+
+### Visual system review
+
+- The unified Stock Pro shell uses the SOPHAL GMAO visual tokens and the shared light/dark theme classes.
+- Engineering is embedded inside the unified shell; its internal standalone navigation is hidden while the host navigation remains the single navigation source.
+- Engineering CSS includes tablet and phone breakpoints; the Stock Pro mobile assistant keeps equipment QR and spare-part barcode scanning in the same workflow.
+- A successful production build is still required for the dashboard change before it is released to Cloudflare Pages.
+
+### Remaining release gates
+
+- Verify the six `MLF-0003` PM rows against an authoritative equipment source before linking them.
+- Keep the one unit-level request unlinked unless its originating WO/equipment is confirmed.
+- Run authenticated browser tests with actual technician, supervisor, warehouse and manager accounts for request approval/partial issue/full issue, transfers, inventory, repairs, QR scanning and theme contrast.
+- Confirm the new commit's CI and Cloudflare Pages deployment before treating it as production release.
