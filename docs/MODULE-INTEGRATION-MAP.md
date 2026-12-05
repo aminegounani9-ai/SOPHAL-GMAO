@@ -296,3 +296,10 @@ No operational records were inserted, deleted or rewritten during these checks.
 ### Release
 
 The stock guard is included in commit `091d4878e68797c2c17d67e95bf657c255dcd50`, deployed to Cloudflare Pages with all stages successful. Authenticated multi-role browser testing remains a separate acceptance step.
+
+## 16. QR / barcode parser alignment — 5 December 2026
+
+- The main application scanner and Mobile Warehouse scanner now accept the same identifier families from URL query strings and JSON payloads: equipment UUID/tag, product UUID/SKU, barcode, part number, and manufacturer reference.
+- URL path identifiers are also considered, while resolution remains constrained to the signed-in company's existing equipment/product records.
+- A scan only selects an existing identity; it does not create equipment, products, requests, or stock movements.
+- Source-level review confirms both scanner paths resolve equipment through `org_equipment` and spare parts through the shared `products` identity. Physical camera and authenticated role tests on Android still need a real device/session.
