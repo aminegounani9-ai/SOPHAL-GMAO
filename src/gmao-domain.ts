@@ -1,0 +1,63 @@
+/**
+ * Shared SOPHAL GMAO domain rules.
+ *
+ * Keep cross-module business semantics here so Engineering, Warehouse and
+ * dashboards classify the same work-order states and calculate the same KPIs.
+ * This module is intentionally pure: it does not bypass Supabase/RLS or write data.
+ */
+export type ReliabilityInput = {
+  breakdowns: Array<{ statut?: unknown; downtime?: unknown }>;
+  operating: Array<{ heures_marche?: unknown; heures_arret?: unknown }>;
+  plannedPmCount: number;
+  completedPmCount: number;
+};
+
+export type ReliabilityKpis = {
+  openBreakdowns: number;
+  closedBreakdowns: number;
+  totalDowntimeHours: number;
+  closedDowntimeHours: number;
+  mttrHours: number;
+  mtbfHours: number;
+  availabilityPercent: number;
+  pmCompletionPercent: number;
+};
+
+const CLOSED_STATUSES = new Set([
+  "closed", "cloturee", "clôturée", "termine", "terminé",
+  "resolved", "done", "completed", "realisee", "réalisée",
+  "issued", "fulfilled"
+]);
+
+export function normalizeGmaoStatus(value: unknown): string {
+  return String(value ?? "")
+    .trim()
+    .toLocaleLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ");
+}
+
+export function isClosedGmaoStatus(value: unknown): boolean {
+  return CLOSED_STATUSES.has(normalizeGmaoStatus(value));
+}
+
+export function calculateReliabilityKpis(input: ReliabilityInput): ReliabilityKpis {
+  const closed = input.breakdowns.filter(row => isClosedGmaoStatus(row.statut));
+  const open = input.breakdowns.length - closed.length;
+  const totalDowntimeHours = input.breakdowns.reduce((sum, row) => sum + Math.max(0, Number(row.downtime) || 0), 0);
+  const closedDowntimeHours = closed.reduce((sum, row) => sum + Math.max(0, Number(row.downtime) || 0), 0);
+  const runHours = input.operating.reduce((sum, row) => sum + Math.max(0, Number(row.heures_marche) || 0), 0);
+  const stopHours = input.operating.reduce((sum, row) => sum + Math.max(0, Number(row.heures_arret) || 0), 0);
+  return {
+    openBreakdowns: open,
+    closedBreakdowns: closed.length,
+    totalDowntimeHours,
+    closedDowntimeHours,
+    mttrHours: closed.length ? closedDowntimeHours / closed.length : 0,
+    mtbfHours: input.breakdowns.length ? runHours / input.breakdowns.length : 0,
+    availabilityPercent: runHours + stopHours > 0 ? runHours / (runHours + stopHours) * 100 : 0,
+    pmCompletionPercent: input.plannedPmCount > 0 ? input.completedPmCount / input.plannedPmCount * 100 : 0
+  };
+}
