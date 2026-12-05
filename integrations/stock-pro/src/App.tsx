@@ -111,27 +111,27 @@ const ModuleLoading = () => <div className="panel module-loading" role="status">
 const nav: { id: Page; icon: typeof LayoutDashboard; group: string }[] = [
   { id:"dashboard", icon:LayoutDashboard, group:"workspace" },
   { id:"projects", icon:FolderKanban, group:"workspace" },
-  { id:"engDashboard", icon:Wrench, group:"engineering" },
-  { id:"engSettings", icon:Settings, group:"engineering" },
-  { id:"equipment", icon:ScanBarcode, group:"engineering" },
-  { id:"engBreakdowns", icon:Activity, group:"engineering" },
-  { id:"engBreakdownList", icon:ClipboardCheck, group:"engineering" },
-  { id:"engStats", icon:BarChart3, group:"engineering" },
-  { id:"engPm", icon:ClipboardCheck, group:"engineering" },
-  { id:"engOperating", icon:Gauge, group:"engineering" },
-  { id:"engParts", icon:Package, group:"engineering" },
-  { id:"engRequests", icon:Boxes, group:"engineering" },
-  { id:"engSop", icon:ShieldCheck, group:"engineering" },
-  { id:"spareParts", icon:Wrench, group:"warehouse" },
-  { id:"categories", icon:Boxes, group:"warehouse" },
-  { id:"requests", icon:ClipboardCheck, group:"warehouse" },
-  { id:"stock", icon:Activity, group:"warehouse" },
-  { id:"warehouses", icon:Warehouse, group:"warehouse" },
-  { id:"locations", icon:Boxes, group:"warehouse" },
-  { id:"warehouseMap", icon:MapIcon, group:"warehouse" },
-  { id:"mobileAssistant", icon:Smartphone, group:"warehouse" },
-  { id:"transfers", icon:ArrowLeftRight, group:"warehouse" },
-  { id:"inventory", icon:ClipboardCheck, group:"warehouse" },
+  { id:"engDashboard", icon:Wrench, group:"operations" },
+  { id:"engSettings", icon:Settings, group:"operations" },
+  { id:"equipment", icon:ScanBarcode, group:"operations" },
+  { id:"engBreakdowns", icon:Activity, group:"operations" },
+  { id:"engBreakdownList", icon:ClipboardCheck, group:"operations" },
+  { id:"engStats", icon:BarChart3, group:"operations" },
+  { id:"engPm", icon:ClipboardCheck, group:"operations" },
+  { id:"engOperating", icon:Gauge, group:"operations" },
+  { id:"engParts", icon:Package, group:"operations" },
+  { id:"engRequests", icon:Boxes, group:"operations" },
+  { id:"engSop", icon:ShieldCheck, group:"operations" },
+  { id:"spareParts", icon:Wrench, group:"operations" },
+  { id:"categories", icon:Boxes, group:"operations" },
+  { id:"requests", icon:ClipboardCheck, group:"operations" },
+  { id:"stock", icon:Activity, group:"operations" },
+  { id:"warehouses", icon:Warehouse, group:"operations" },
+  { id:"locations", icon:Boxes, group:"operations" },
+  { id:"warehouseMap", icon:MapIcon, group:"operations" },
+  { id:"mobileAssistant", icon:Smartphone, group:"operations" },
+  { id:"transfers", icon:ArrowLeftRight, group:"operations" },
+  { id:"inventory", icon:ClipboardCheck, group:"operations" },
   { id:"reports", icon:BarChart3, group:"finance" },
   { id:"controlCenter", icon:Gauge, group:"finance" },
   { id:"users", icon:Users, group:"administration" },
@@ -1047,8 +1047,8 @@ export default function App() {
   return <div className={"app-shell gmao-v2 theme-"+theme+" "+(isFieldMobileUser?"field-mobile-shell":"")} dir={rtl?"rtl":"ltr"} style={{"--company-primary":company?.brand_primary_color||"#315FAE","--company-secondary":company?.brand_secondary_color||"#1E3A5F","--company-accent":company?.brand_accent_color||"#38A6A0"} as any}>
     {mobileNavOpen&&<button type="button" className="mobile-nav-backdrop" aria-label="Fermer le menu" onClick={()=>setMobileNavOpen(false)}/>}
     <aside className={"sidebar "+(mobileNavOpen?"mobile-nav-open":"")}>
-      <div className="brand"><span className="brand-mark app-brand-mark"><img className="app-brand-image" src={brandLogo} alt={company?.brand_display_name||company?.name||"Company logo"} /></span><div><b>{company?.brand_display_name||"SOPHAL GMAO"}</b><small>ENGINEERING · MAINTENANCE · STOCK</small></div></div>
-      <nav className="sidebar-navigation">{(["workspace","engineering","warehouse","procurement","commercial","finance","administration"] as const).map(group=>{const items=visibleNav.filter(item=>item.group===group);if(!items.length)return null;const groupLabels:Record<string,string>=lang==="ar"?{workspace:"الرئيسية والمشاريع",engineering:"الهندسة والصيانة",warehouse:"المخازن وقطع الغيار",procurement:"الموردون",finance:"التقارير والتحكم",administration:"إدارة النظام"}:lang==="en"?{workspace:"OVERVIEW & PROJECTS",engineering:"ENGINEERING & MAINTENANCE",warehouse:"WAREHOUSE & SPARE PARTS",procurement:"SUPPLIERS",finance:"REPORTS & CONTROL",administration:"ADMINISTRATION"}:{workspace:"ACCUEIL & PROJETS",engineering:"ENGINEERING & MAINTENANCE",warehouse:"MAGASIN & PIÈCES DE RECHANGE",procurement:"FOURNISSEURS",finance:"RAPPORTS & PILOTAGE",administration:"ADMINISTRATION"};const groupLabel=groupLabels[group];return <div className="nav-group" key={group}><div className="nav-group-title">{groupLabel}</div>{items.map(item=>{const Icon=item.icon;const label=t[item.id];return <button key={item.id} type="button" title={label} aria-label={label} aria-current={page===item.id?"page":undefined} className={"nav-item "+(page===item.id?"active":"")} onClick={()=>{setPage(item.id);setMobileNavOpen(false);}}><Icon size={18}/><span>{label}</span>{item.id==="stock"&&<i className="nav-dot"/>}</button>})}</div>})}</nav>
+      <div className="brand"><span className="brand-mark app-brand-mark"><img className="app-brand-image" src={brandLogo} alt={company?.brand_display_name||company?.name||"Company logo"} /></span><div><b>{company?.brand_display_name||"SOPHAL GMAO"}</b><small>GMAO INTÉGRÉE · SOPHAL</small></div></div>
+      <nav className="sidebar-navigation">{(["workspace","operations","finance","administration"] as const).map(group=>{const items=visibleNav.filter(item=>item.group===group);if(!items.length)return null;const groupLabels:Record<string,string>=lang==="ar"?{workspace:"الرئيسية والمشاريع",operations:"عمليات GMAO الموحدة",finance:"المؤشرات والتقارير",administration:"إدارة النظام"}:lang==="en"?{workspace:"OVERVIEW & PROJECTS",operations:"INTEGRATED GMAO OPERATIONS",finance:"PERFORMANCE & REPORTS",administration:"SYSTEM ADMINISTRATION"}:{workspace:"ACCUEIL & PROJETS",operations:"OPÉRATIONS GMAO INTÉGRÉES",finance:"PERFORMANCE & RAPPORTS",administration:"ADMINISTRATION DU SYSTÈME"};const groupLabel=groupLabels[group];return <div className="nav-group" key={group}><div className="nav-group-title">{groupLabel}</div>{items.map(item=>{const Icon=item.icon;const label=t[item.id];return <button key={item.id} type="button" title={label} aria-label={label} aria-current={page===item.id?"page":undefined} className={"nav-item "+(page===item.id?"active":"")} onClick={()=>{setPage(item.id);setMobileNavOpen(false);}}><Icon size={18}/><span>{label}</span>{item.id==="stock"&&<i className="nav-dot"/>}</button>})}</div>})}</nav>
       <div className="sidebar-bottom"><a className="help-card" href="https://wa.me/213540155485" target="_blank" rel="noopener noreferrer" aria-label="Contacter le support sur WhatsApp"><CircleHelp size={18}/><b>Besoin d'aide ?</b><span>Votre gestion, simplifiée.</span></a><button className="nav-item" onClick={()=>setLang(lang==="fr"?"en":lang==="en"?"ar":"fr")}><Languages size={18}/><span>{t.language}: {lang.toUpperCase()}</span></button><button className="nav-item" onClick={signOut}><LogOut size={18}/><span>{t.logout}</span></button><div className="user-mini"><div className="avatar">{isDemoSession?"D":(members.find((m:any)=>m.user_id===session.user.id)?.full_name||session.user.user_metadata?.full_name||session.user.email?.split("@")[0]||"Utilisateur").trim().split(/\s+/).slice(0,2).map((v:string)=>v[0]?.toUpperCase()).join("")}</div><div><b>{isDemoSession?"Demo invité":members.find((m:any)=>m.user_id===session.user.id)?.full_name||session.user.user_metadata?.full_name||session.user.email?.split("@")[0]||"Utilisateur"}</b><small>{isDemoSession?"Session de démonstration":session.user.email}</small></div>{!isDemoSession&&<Settings size={16}/>}</div></div>
     </aside>
     <main className="main-area">
