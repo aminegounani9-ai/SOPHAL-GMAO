@@ -214,3 +214,10 @@ These remaining links require application-level validation, role/scope checks, a
 - No removed commercial UI modules were restored.
 - No legacy source database was modified.
 - End-to-end browser testing with separate technician, supervisor, warehouse, and manager accounts remains a release gate, particularly for approval/issue, transfer dispatch/receipt, inventory adjustment, project task assignment, and mobile QR scanning.
+
+
+## 13. Final tenant-root coverage check
+
+A catalog-driven post-migration check confirms that **all 62 public base tables containing `company_id` now have a foreign key to `companies.id`** (62/62). The public schema currently has **178 foreign-key constraints, with 0 unvalidated**. This covers the shared company boundary across all current operational and governance modules, including company memberships, Engineering, organization, Warehouse, Projects, notifications, user permissions, audit/telemetry, and push subscriptions.
+
+The tenant-root check validates that each referenced company exists. It does not by itself authorize a user to access that company; active membership, RLS, module permissions, warehouse access, and scope assignments remain independently required.
