@@ -26,10 +26,12 @@ export type ReliabilityKpis = {
   pmCompletionPercent: number;
 };
 
+// Only maintenance/work-order closure states belong here. Do not treat
+// warehouse fulfillment states such as "issued" or "fulfilled" as closed
+// breakdowns: those describe stock requests, not maintenance interventions.
 const CLOSED_STATUSES = new Set([
-  "closed", "close", "clos", "cloturee", "clôturée", "termine", "terminé",
-  "resolved", "done", "completed", "realisee", "réalisée",
-  "issued", "fulfilled"
+  "closed", "close", "clos", "cloturee", "termine",
+  "resolved", "done", "completed"
 ]);
 
 export function normalizeGmaoStatus(value: unknown): string {
