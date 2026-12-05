@@ -42,7 +42,7 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
  const initialRequestContextApplied=useRef("");
  useEffect(()=>{
   if(view!=="requests"||!currentUserId)return;
-  if(!initialEquipmentId&&!initialProductId)return;
+  if(!initialEquipmentId&&!initialProductId){initialRequestContextApplied.current="";return;}
   const contextKey=String(initialEquipmentId||"")+"|"+String(initialProductId||"");
   if(initialRequestContextApplied.current===contextKey)return;
   const equipment=initialEquipmentId?orgEquipment.find((x:any)=>x.id===initialEquipmentId):null;
