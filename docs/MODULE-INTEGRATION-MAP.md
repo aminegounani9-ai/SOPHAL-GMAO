@@ -303,3 +303,28 @@ The stock guard is included in commit `091d4878e68797c2c17d67e95bf657c255dcd50`,
 - URL path identifiers are also considered, while resolution remains constrained to the signed-in company's existing equipment/product records.
 - A scan only selects an existing identity; it does not create equipment, products, requests, or stock movements.
 - Source-level review confirms both scanner paths resolve equipment through `org_equipment` and spare parts through the shared `products` identity. Physical camera and authenticated role tests on Android still need a real device/session.
+
+## 17. Unified GMAO workspace and KPI integration — 5 December 2026
+
+### Canonical data model decision
+
+- Keep Supabase PostgreSQL as the system of record. This application needs relational integrity, company-level isolation, transactional stock movements, row-level security, and atomic workflow RPCs; replacing it with a non-relational store would make WO/request/stock synchronization harder and create a second source of truth.
+- `org_equipment` remains the canonical equipment identity shared by Engineering, equipment QR, breakdowns, PM, operating time, spare-part compatibility, and warehouse requests.
+- `products` remains the canonical spare-part / stock item identity. `spare_part_details` is its technical extension, not a second stock catalogue.
+- `pannes` is the current Engineering work-order/breakdown record; `spare_part_requests` and `spare_part_request_items` hold the request and its lines; `engineering_stock_work_order_links` links the Engineering WO to the stock request; `stock_movements` remains the immutable movement ledger.
+- The request-to-stock lifecycle remains: WO → request with one or more lines → approval/reservation → physical issue → stock movement. Request creation alone must never reduce stock.
+
+### Current UI integration delivered
+
+- Disambiguated the spare-part technical detail embed with the explicit composite FK `fk_spare_details_company_product`; this prevents PostgREST from guessing between the composite same-company relationship and the legacy single-column product FK.
+- The main operational dashboard now includes an estimated issued-parts maintenance cost alongside the stock overview.
+- The Engineering reliability dashboard now includes issued quantity and estimated issued-parts cost, formatted in the company's configured currency. The estimate uses issued quantities × current product purchase price; it is not historical accounting cost because existing spare-part issue movements currently have null `unit_cost` values. Labour cost is not calculated because no validated labour-rate source is currently linked.
+- Engineering personnel is presented inside the single Users & Assignments workspace instead of a second top-level navigation entry. The underlying personnel directory (`effectif`) and authenticated company memberships (`company_members`) remain separate records pending safe identity matching; no automatic account linking or Auth provisioning is performed.
+- Mobile Warehouse Assistant now exposes field shortcuts for breakdown/WO, PM, operating time, WO-linked store request, Engineering KPI, equipment, breakdown history, technical parts references, and SOP. Field mobile navigation permits these Engineering pages without forcing the user back to the assistant home.
+
+### Database / security boundary
+
+- No table, Auth account, role, RLS policy, or operational row was changed by this UI integration pass.
+- Existing SECURITY DEFINER RPCs remain in place pending individual body and authorization review; they are workflow-critical and must not be blanket-revoked based only on a generic advisor warning.
+- The duplicate relationship is handled by an explicit PostgREST FK hint; no FK was dropped and no existing records were rewritten.
+- Full browser testing with real Engineering/warehouse roles, including mobile camera permission and end-to-end WO → request → issue, remains required before calling the whole workflow fully verified.
