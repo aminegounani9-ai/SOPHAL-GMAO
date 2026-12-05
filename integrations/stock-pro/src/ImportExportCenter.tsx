@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Download, FileSpreadsheet, Upload, X, AlertCircle, CheckCircle2 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { supabase } from "./lib/supabase";
+import { fetchAllRows } from "./lib/fetchAllRows";
 
 type Lang = "fr" | "en" | "ar";
 type Field = { key: string; required?: boolean };
@@ -58,7 +59,7 @@ export default function ImportExportCenter({companyId,lang,canImport,onClose,onD
  const [selected,setSelected]=useState("spare_parts"),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[errors,setErrors]=useState<string[]>([]);
  const ds=datasets.find(x=>x.id===selected)!;
  const groups=[{id:"Catalogue",label:t.groupCatalogue},{id:"Organisation",label:t.groupOrganisation},{id:"Stock",label:t.groupStock}];
- const getRows=async(table:string)=>{const q=await supabase!.from(table).select("*").eq("company_id",companyId).limit(10000);if(q.error)throw q.error;return q.data||[]};
+ const getRows=async(table:string)=>{const q=await fetchAllRows(()=>supabase!.from(table).select("*").eq("company_id",companyId));if(q.error)throw q.error;return q.data||[]};
  const refsFor=async()=>{
    const required:Record<string,string[]>={spare_parts:["product_categories","org_sites","org_units","org_services","org_equipment","warehouses","storage_locations"],products:["product_categories"],categories:["product_categories"],management:[],sites:["org_managements"],services:["org_managements","org_sites"],units:["org_sites","org_services"],equipment:["org_sites","org_units","org_services"],warehouses:["org_sites","org_units","org_services","org_equipment"],locations:["warehouses","storage_locations"]};
    const tables=required[selected]||[];
