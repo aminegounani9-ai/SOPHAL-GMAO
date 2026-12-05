@@ -6,6 +6,7 @@ import {
   X, ScanBarcode
 } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
+import { calculateReliabilityKpis, isClosedGmaoStatus } from "./gmao-domain";
 import "./engineering.css";
 
 type Tab = "dashboard" | "equipment" | "people" | "breakdowns" | "breakdownList" | "pm" | "operating" | "parts" | "requests" | "sop" | "settings" | "stats";
@@ -178,22 +179,18 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   useEffect(() => { void load(); }, [load]);
 
   const machineByTag = useMemo(() => new Map(machines.map(m => [m.tag, m])), [machines]);
-  const closedBreakdownStatuses = ["closed", "clôturée", "cloturée", "terminé", "termine", "resolved", "done"];
-  const openBreakdowns = breakdowns.filter(x => !closedBreakdownStatuses.includes(String(x.statut || "").toLowerCase()));
-  const closedBreakdowns = breakdowns.filter(x => closedBreakdownStatuses.includes(String(x.statut || "").toLowerCase()));
-  const runHours = operating.reduce((s, x) => s + Number(x.heures_marche || 0), 0);
-  const stopHours = operating.reduce((s, x) => s + Number(x.heures_arret || 0), 0);
-  const plannedHours = operating.reduce((s, x) => s + Number(x.heures_planifiees || 0), 0);
-  const totalDowntime = breakdowns.reduce((s, x) => s + Number(x.downtime || 0), 0);
-  const closedDowntime = closedBreakdowns.reduce((s, x) => s + Number(x.downtime || 0), 0);
-  // MTTR is the average repair duration for closed failures only; open work orders
-  // are still in progress and must not artificially lower the observed repair time.
-  const mttr = closedBreakdowns.length ? closedDowntime / closedBreakdowns.length : 0;
-  const mtbf = breakdowns.length ? runHours / breakdowns.length : 0;
-  const availability = runHours + stopHours > 0 ? runHours / (runHours + stopHours) * 100 : 0;
-  // Each realized PM belongs to the scheduled PM population, so do not double-count
-  // executions by adding the separate history table to the scheduled denominator.
-  const pmCompletionRate = planned.length ? completed.length / planned.length * 100 : 0;
+  const reliability = calculateReliabilityKpis({ breakdowns, operating, plannedPmCount: planned.length, completedPmCount: completed.length });
+  const openBreakdowns = breakdowns.filter(x => !isClosedGmaoStatus(x.statut));
+  const closedBreakdowns = breakdowns.filter(x => isClosedGmaoStatus(x.statut));
+  const runHours = reliability.runHours;
+  const stopHours = reliability.stopHours;
+  const plannedHours = reliability.plannedHours;
+  const totalDowntime = reliability.totalDowntimeHours;
+  const closedDowntime = reliability.closedDowntimeHours;
+  const mttr = reliability.mttrHours;
+  const mtbf = reliability.mtbfHours;
+  const availability = reliability.availabilityPercent;
+  const pmCompletionRate = reliability.pmCompletionPercent;
   const productPriceById = new Map(parts.map((x: Row) => [x.id, Number(x.purchase_price || 0)]));
   const issuedMaterialCost = requestItems.reduce((sum: number, x: Row) => sum + Number(x.issued_quantity || 0) * (productPriceById.get(x.product_id) || 0), 0);
   const issuedPartQuantity = requestItems.reduce((sum: number, x: Row) => sum + Number(x.issued_quantity || 0), 0);
