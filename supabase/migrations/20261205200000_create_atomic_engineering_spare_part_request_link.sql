@@ -17,16 +17,21 @@ create or replace function public.create_engineering_linked_spare_part_request(
 )
 returns uuid
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $function$
 declare
   v_panne record;
   v_equipment record;
   v_request_id uuid;
+  v_site_id uuid;
+  v_unit_id uuid;
+  v_service_id uuid;
 begin
-  if auth.uid() is null then
-    raise exception 'Authentification requise' using errcode = '42501';
+  if auth.uid() is null
+     or not private.has_company_access(p_company_id)
+     or not private.has_module_permission(p_company_id, array['requests','spareParts'], 'create') then
+    raise exception 'Accès refusé ou droit de création requis' using errcode = '42501';
   end if;
 
   select p.id, p.company_id, p.wo, p.equipment_id
@@ -39,7 +44,7 @@ begin
     raise exception 'Ordre de travail introuvable ou inaccessible' using errcode = '42501';
   end if;
 
-  select e.id, e.equipment_tag, e.site_id, e.unit_id, e.service_id
+  select e.id, e.equipment_tag, e.site_id, e.unit_id, e.service_id, e.department_id
     into v_equipment
   from public.org_equipment e
   where e.id = v_panne.equipment_id
@@ -54,6 +59,24 @@ begin
     raise exception 'L’équipement sélectionné ne correspond pas à l’ordre de travail';
   end if;
 
+  v_site_id := coalesce(p_site_id, v_equipment.site_id);
+  v_unit_id := coalesce(p_unit_id, v_equipment.unit_id);
+  v_service_id := coalesce(p_service_id, v_equipment.service_id);
+
+  if v_site_id is distinct from v_equipment.site_id
+     or v_unit_id is distinct from v_equipment.unit_id
+     or v_service_id is distinct from v_equipment.service_id
+     or (p_department_id is not null and p_department_id is distinct from v_equipment.department_id) then
+    raise exception 'Le périmètre organisationnel ne correspond pas à l’équipement de l’OT' using errcode = '42501';
+  end if;
+
+  if not private.can_access_spare_part_scope(
+    p_company_id, v_site_id, v_unit_id, v_service_id,
+    v_equipment.department_id, v_equipment.id, 'create'
+  ) then
+    raise exception 'L’ordre de travail est hors de votre affectation organisationnelle' using errcode = '42501';
+  end if;
+
   v_request_id := public.create_spare_part_issue_request(
     p_company_id => p_company_id,
     p_request_number => p_request_number,
@@ -65,10 +88,10 @@ begin
     p_priority => p_priority,
     p_required_date => p_required_date,
     p_justification => p_justification,
-    p_site_id => coalesce(p_site_id, v_equipment.site_id),
-    p_unit_id => coalesce(p_unit_id, v_equipment.unit_id),
-    p_service_id => coalesce(p_service_id, v_equipment.service_id),
-    p_department_id => p_department_id,
+    p_site_id => v_site_id,
+    p_unit_id => v_unit_id,
+    p_service_id => v_service_id,
+    p_department_id => v_equipment.department_id,
     p_equipment_id => v_equipment.id,
     p_requested_for_user_id => p_requested_for_user_id
   );
