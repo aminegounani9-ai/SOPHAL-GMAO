@@ -6,6 +6,7 @@ Unified maintenance and stock-management platform for SOPHAL.
 
 - The active development branch is `main`; changes are committed directly to it.
 - Engineering and Gestion Stock Pro source repositories and source databases remain unchanged.
+- Mandatory source protection, data ownership and migration rules: [docs/SOURCE-PRESERVATION-AND-DATA-BOUNDARY.md](docs/SOURCE-PRESERVATION-AND-DATA-BOUNDARY.md).
 - The unified target Supabase project is `hjuidamnavreywfguhww` (SOPHAL-GMAO).
 - No production cutover beyond the current Cloudflare Pages integration deployment is declared accepted until the remaining identity, Storage and end-to-end acceptance gates are passed.
 - Preserve all existing operational records. Do not seed fake operational data or delete historical records.
