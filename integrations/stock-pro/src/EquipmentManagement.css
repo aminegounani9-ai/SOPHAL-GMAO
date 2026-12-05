@@ -61,7 +61,7 @@
   .equipment-module .equipment-hero{grid-template-columns:1fr;gap:16px;padding:17px}
   .equipment-module .equipment-qr{width:min(100%,260px);justify-self:center}
   .equipment-module .equipment-qr-code{width:122px;height:122px}
-  .equipment-module .equipment-qr-code>.equipment-qr-center-logo{width:20px;height:20px}
+  .equipment-module .equipment-qr-code>.equipment-qr-center-logo{width:9px;height:9px;padding:2px}
   .equipment-module .equipment-dossier-actions{display:grid;grid-template-columns:1fr 1fr}
   .equipment-module .equipment-dossier-actions .equipment-request-cta{grid-column:1/-1}
 }
