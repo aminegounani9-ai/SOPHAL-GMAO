@@ -21,7 +21,45 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
  const initialScope=myScopes.find(s=>s.scope_type!=="management")?.scope_type||"unit";
  const [selectedId,setSelectedId]=useState("");const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [fullName,setFullName]=useState("");const [jobTitle,setJobTitle]=useState("");const [role,setRole]=useState(currentRole==="manager"?"technician":"technician");const [scopeType,setScopeType]=useState(initialScope);const [scopeId,setScopeId]=useState("");const [busy,setBusy]=useState(false);const [search,setSearch]=useState("");const [perms,setPerms]=useState<Record<string,Perm>>({});const [saving,setSaving]=useState(false);const [showCreateModal,setShowCreateModal]=useState(false);const [editingMember,setEditingMember]=useState<any|null>(null);const [editName,setEditName]=useState("");const [editJobTitle,setEditJobTitle]=useState("");const [editRole,setEditRole]=useState("technician");const [editPassword,setEditPassword]=useState("");const [editReportsTo,setEditReportsTo]=useState("");const [reportingMap,setReportingMap]=useState<Record<string,string|null>>({});
  const roles=admin?["admin","director","manager","supervisor","shift_leader","project_responsible","warehouse","technician","viewer","staff"]:currentRole==="director"?["manager","supervisor","shift_leader","technician","project_responsible","warehouse","viewer","staff"]:currentRole==="manager"?["supervisor","shift_leader","project_responsible","warehouse","technician","viewer","staff"]:currentRole==="supervisor"?["shift_leader","technician","viewer","staff"]:["technician","viewer","staff"];
- const manageableMembers=useMemo(()=>members.filter(m=>m.can_manage===true&&String(m.email||"").toLowerCase()!=="gnnamine@gmail.com"),[members]);
+ const [engineeringUserIds,setEngineeringUserIds]=useState<Set<string>|null>(null);
+ useEffect(()=>{
+  let live=true;
+  async function loadEngineeringCohort(){
+   if(!supabase){setEngineeringUserIds(new Set());return;}
+   const [scopeResult,managementResult]=await Promise.all([
+    supabase.from("user_scope_assignments").select("user_id,scope_type,scope_id").eq("company_id",companyId),
+    supabase.from("org_managements").select("id,code,name").eq("company_id",companyId)
+   ]);
+   if(!live)return;
+   if(scopeResult.error||managementResult.error){
+    setEngineeringUserIds(new Set());
+    onNotice("error",scopeResult.error?.message||managementResult.error?.message||"Impossible de charger le périmètre Engineering.");
+    return;
+   }
+   const engineeringManagementIds=new Set((managementResult.data||[])
+    .filter((x:any)=>/engineering|maintenance|electricity|utility|hvac/i.test(String(x.code||"")+" "+String(x.name||"")))
+    .map((x:any)=>x.id));
+   const engineeringServiceIds=new Set(services
+    .filter((x:any)=>/maintenance|engineering|electricity|utility|hvac/i.test(String(x.code||"")+" "+String(x.name||"")))
+    .map((x:any)=>x.id));
+   const engineeringUnitIds=new Set(units
+    .filter((x:any)=>/^(U[1-6]|HVAC-U[1-6])/i.test(String(x.code||"")))
+    .map((x:any)=>x.id));
+   const ids=new Set<string>();
+   (scopeResult.data||[]).forEach((x:any)=>{
+    if((x.scope_type==="management"&&engineeringManagementIds.has(x.scope_id))||
+       (x.scope_type==="service"&&engineeringServiceIds.has(x.scope_id))||
+       (x.scope_type==="unit"&&engineeringUnitIds.has(x.scope_id))) ids.add(x.user_id);
+   });
+   setEngineeringUserIds(ids);
+  }
+  void loadEngineeringCohort();
+  return()=>{live=false;};
+ },[companyId,services,units]);
+ const manageableMembers=useMemo(()=>members.filter(m=>
+  m.can_manage===true&&String(m.email||"").toLowerCase()!=="gnnamine@gmail.com"&&
+  (["owner","admin"].includes(String(m.role||""))||!!engineeringUserIds?.has(m.user_id))
+ ),[members,engineeringUserIds]);
  function openEdit(m:any){setEditingMember(m);setEditName(m.full_name||"");setEditJobTitle(m.job_title||"");setEditRole(m.role||"technician");setEditPassword("");setEditReportsTo(reportingMap[m.user_id]||"");}
  async function saveMemberEdit(e:React.FormEvent){e.preventDefault();if(!supabase||!editingMember)return;setBusy(true);try{const {data,error}=await supabase.functions.invoke("update-team-user",{body:{company_id:companyId,user_id:editingMember.user_id,full_name:editName.trim(),job_title:editJobTitle.trim(),role:editRole,...(admin&&editPassword?{password:editPassword}:{}),...(admin?{reports_to_user_id:editReportsTo||null}:{})}});if(error)throw error;if(data?.error)throw new Error(data.error);setEditingMember(null);setEditPassword("");setEditReportsTo("");if(admin)setReportingMap(old=>({...old,[editingMember.user_id]:editReportsTo||null}));onNotice("success",tr(lang,"Utilisateur modifié avec succès.","Team member updated successfully.","تم تعديل المستخدم بنجاح"));await onRefresh();}catch(e:any){onNotice("error",e.message||"Impossible de modifier cet utilisateur.");}finally{setBusy(false);}}
 const selected=manageableMembers.find(m=>m.user_id===selectedId);const filtered=useMemo(()=>manageableMembers.filter(m=>[m.full_name,m.email,m.role].some((x:any)=>String(x||"").toLowerCase().includes(search.toLowerCase()))),[manageableMembers,search]);
