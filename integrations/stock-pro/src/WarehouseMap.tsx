@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Boxes, Building2, ChevronDown, ChevronRight, Layers3, MapPin, Plus, RefreshCw, RotateCw, Search, Warehouse, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import { fetchAllRows } from "./lib/fetchAllRows";
 
 type Props={companyId:string;warehouses:any[];lang:"fr"|"en"|"ar";access:any};
 const tr=(lang:Props["lang"],fr:string,en:string,ar:string)=>lang==="ar"?ar:lang==="en"?en:fr;
@@ -28,7 +29,7 @@ export default function WarehouseMap({companyId,warehouses,lang,access}:Props){
   setBusy(true);setError("");
   const client=supabase;
   if(!client){setError("Supabase is not configured.");setBusy(false);return;}
-  const {data,error}=await client.from("storage_locations").select("id,warehouse_id,parent_id,code,name,location_type,capacity,capacity_unit,notes,is_active,created_at,floorplan_x,floorplan_y,floorplan_width,floorplan_height,floorplan_rotation").eq("company_id",companyId).eq("warehouse_id",selected.id).order("code").limit(1500);
+  const {data,error}=await fetchAllRows(()=>client.from("storage_locations").select("id,warehouse_id,parent_id,code,name,location_type,capacity,capacity_unit,notes,is_active,created_at,floorplan_x,floorplan_y,floorplan_width,floorplan_height,floorplan_rotation").eq("company_id",companyId).eq("warehouse_id",selected.id).order("code"));
   if(error)setError(error.message);else{const loaded=data||[];setRows(loaded);setExpanded(Object.fromEntries(loaded.map((x:any)=>[x.id,true])));setLayout(Object.fromEntries(loaded.map((x:any,i:number)=>[x.id,{x:Number(x.floorplan_x??(3+(i%4)*24)),y:Number(x.floorplan_y??(4+Math.floor(i/4)*20)),width:Number(x.floorplan_width??20),height:Number(x.floorplan_height??13),rotation:Number(x.floorplan_rotation??0)}])));}
   setBusy(false);
  },[companyId,selected?.id]);
