@@ -5,6 +5,7 @@ import {
   Download, FileSpreadsheet, FileText, RefreshCw, ShieldCheck, Trash2, Bug, LockKeyhole, Rocket, HardDrive, Server, Users, PackageOpen, UserCheck, UserX
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import { fetchAllRows } from "./lib/fetchAllRows";
 import "./OwnerControlCenter.css";
 
 const OWNER_ID = "710901a9-7967-45ab-8e5a-038da8081ce2";
@@ -254,9 +255,9 @@ export default function OwnerControlCenter({ userId, lang = "fr" }: { userId: st
       setRows((data || []) as AuditLog[]);
       setTotal(count || 0);
       const [securityResult, errorsResult, deploymentsResult, metricsResult] = await Promise.all([
-        supabase.from("platform_security_events").select("*").order("created_at", { ascending: false }).limit(30),
-        supabase.from("platform_app_errors").select("*").order("created_at", { ascending: false }).limit(30),
-        supabase.from("platform_deployments").select("*").order("created_at", { ascending: false }).limit(30),
+        fetchAllRows(() => supabase!.from("platform_security_events").select("*").order("created_at", { ascending: false }).order("id")),
+        fetchAllRows(() => supabase!.from("platform_app_errors").select("*").order("created_at", { ascending: false }).order("id")),
+        fetchAllRows(() => supabase!.from("platform_deployments").select("*").order("created_at", { ascending: false }).order("id")),
         supabase.rpc("owner_platform_metrics")
       ]);
       if (securityResult.error) throw securityResult.error;
