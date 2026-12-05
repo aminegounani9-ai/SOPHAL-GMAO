@@ -492,8 +492,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (equipmentError) throw equipmentError;
       if (!equipment?.id || !equipment.unit_id) throw new Error("Cet équipement n'est pas encore rattaché à une unité dans le référentiel commun.");
       const requestNumber = "ENG-" + today().replaceAll("-", "") + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
-      const { data: requestId, error: requestError } = await db.rpc("create_spare_part_issue_request", {
-        p_company_id: COMPANY_ID, p_request_number: requestNumber,
+      const { data: requestId, error: requestError } = await db.rpc("create_engineering_spare_part_request", {
+        p_company_id: COMPANY_ID, p_panne_id: panne.id, p_request_number: requestNumber,
         p_lines: [{ product_id: product.id, quantity: Number(requestForm.quantity), notes: requestForm.justification.trim() || null }],
         p_requested_for: user.user_metadata?.full_name || user.email || "Utilisateur",
         p_department: equipment.engineering_department || panne.unite || null,
@@ -504,10 +504,6 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         p_department_id: equipment.department_id, p_equipment_id: equipment.id, p_requested_for_user_id: user.id
       });
       if (requestError) throw requestError;
-      const { error: linkError } = await db.from("engineering_stock_work_order_links").insert({
-        company_id: COMPANY_ID, panne_id: panne.id, spare_part_request_id: requestId, created_by: user.id
-      });
-      if (linkError) throw new Error("Demande créée dans le magasin, mais le lien WO n'a pas été enregistré : " + linkError.message);
       setNotice("Demande " + requestNumber + " créée depuis le WO et transmise au Magasin.");
       setRequestForm({ panne_id: "", product_id: "", quantity: "1", priority: "normal", required_date: today(), justification: "" });
       await load();
