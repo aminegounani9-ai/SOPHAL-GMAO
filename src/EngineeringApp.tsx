@@ -43,7 +43,7 @@ const blankPM = () => ({ machine_tag: "", unite: "", groupe: "", frequence: "Men
 const blankTime = () => ({ machine: "", date_jour: today(), heures_planifiees: "24", run_hours: "0", run_minutes: "0", stop_hours: "0", stop_minutes: "0", commentaire: "" });
 const blankSOP = () => ({ id: "", code: "", titre: "", version: "", machine: "", unite: "", date_application: today(), date_revision: "", validateur: "", chemin_fichier: "", commentaire: "", actif: true });
 
-export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard", sharedUser, brandPrimary, brandAccent }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab; sharedUser?: any; brandPrimary?: string; brandAccent?: string }) {
+export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard", sharedUser, brandPrimary, brandAccent, hideNavigation = false }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab; sharedUser?: any; brandPrimary?: string; brandAccent?: string; hideNavigation?: boolean }) {
   const COMPANY_ID = companyId;
   const db = supabase;
   const [user, setUser] = useState<any>(null);
@@ -630,11 +630,11 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
 
   return <div className={"engineering-app theme-" + theme + (embedded ? " eng-embedded" : "")} style={{ "--eng-accent": brandPrimary || "#087e78", "--eng-green": brandAccent || "#6f9f68" } as any}>
     {!embedded&&<header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES</span><div><span>{user.email}</span><button onClick={signOut}>Déconnexion</button></div></header>}
-    <div className="eng-layout">
-      <aside className="eng-nav"><div className="eng-brand"><Wrench/><div><strong>Engineering</strong><small>Maintenance & Reliability</small></div></div>
+    <div className={"eng-layout"+(hideNavigation?" eng-layout-no-nav":"")}>
+      {!hideNavigation&&<aside className="eng-nav"><div className="eng-brand"><Wrench/><div><strong>Engineering</strong><small>Maintenance & Reliability</small></div></div>
         {tabs.filter(t=>!(embedded&&t.id==="equipment")).map(t=><button key={t.id} className={tab===t.id?"active":""} onClick={()=>setTab(t.id)}>{t.label}</button>)}
         <div className="eng-nav-bottom"><ShieldCheck size={15}/> Accès protégé par RLS</div>
-      </aside>
+      </aside>}
       <main className="eng-main">
         <div className="eng-heading"><div><span className="eng-kicker">SOPHAL GMAO / ENGINEERING</span><h1>{tabs.find(t=>t.id===tab)?.label}</h1><p>Base centralisée · Référentiel Engineering · Synchronisation avec le magasin</p></div><div className="eng-actions"><input placeholder="Rechercher…" value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/> Actualiser</button></div></div>
         {error&&<div className="eng-alert error"><AlertTriangle size={16}/>{error}</div>}{notice&&<div className="eng-alert success"><CheckCircle2 size={16}/>{notice}</div>}
