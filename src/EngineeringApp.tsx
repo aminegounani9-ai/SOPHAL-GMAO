@@ -513,12 +513,31 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   async function linkRequest(e: FormEvent) {
     e.preventDefault(); if (!db || !linkForm.panne_id || !linkForm.request_id) return;
     setBusy(true); setError(""); setNotice("");
-    const { error } = await db.from("engineering_stock_work_order_links").insert({
-      company_id: COMPANY_ID, panne_id: Number(linkForm.panne_id), spare_part_request_id: linkForm.request_id, created_by: user?.id
-    });
-    if (error) setError(error.message);
-    else { setNotice("Demande magasin liée à l'ordre de travail."); setLinkForm({ panne_id: "", request_id: "" }); await load(); }
-    setBusy(false);
+    try {
+      const panne = breakdowns.find(x => String(x.id) === String(linkForm.panne_id));
+      const request = requests.find(x => String(x.id) === String(linkForm.request_id));
+      if (!panne || !request) throw new Error("Sélectionnez un ordre de travail et une demande magasin existants.");
+      if (request.work_order_reference && String(request.work_order_reference) !== String(panne.wo)) {
+        throw new Error("Cette demande magasin est déjà associée à un autre ordre de travail.");
+      }
+      if (!panne.equipment_id || !request.equipment_id || String(request.equipment_id) !== String(panne.equipment_id)) {
+        throw new Error("L'équipement de la demande magasin doit correspondre exactement à celui du WO.");
+      }
+      if (links.some(x => String(x.panne_id) === String(panne.id) && String(x.spare_part_request_id) === String(request.id))) {
+        throw new Error("Cette demande est déjà liée à cet ordre de travail.");
+      }
+      const { error } = await db.from("engineering_stock_work_order_links").insert({
+        company_id: COMPANY_ID, panne_id: Number(panne.id), spare_part_request_id: request.id, created_by: user?.id
+      });
+      if (error) throw error;
+      setNotice("Demande magasin liée à l'ordre de travail après validation du WO et de l'équipement.");
+      setLinkForm({ panne_id: "", request_id: "" });
+      await load();
+    } catch (error: any) {
+      setError(error?.message || "Impossible de lier cette demande magasin.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function saveMachineCompatibility(e: FormEvent) {
