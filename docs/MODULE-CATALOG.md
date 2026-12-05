@@ -88,3 +88,16 @@ Les écrans, formulaires et workflows correspondants sont disponibles pour enreg
 - Les modules commerciaux retirés du périmètre actif ne sont pas réactivés automatiquement : Achats, Ventes, Dépenses, Paiements, Clients, Retours, Lots/Péremption et Fournisseurs.
 - Aucune table ni aucun enregistrement n'a été supprimé dans le cadre de cette révision.
 - Aucun transfert ou synchronisation de données des projets sources n'est effectué par ce catalogue.
+
+
+## 7. Audit croisé des bases sources — 5 décembre 2026
+
+Périmètre retenu : uniquement la société **Sophal SPA** dans la base Gestion Stock Pro. Les sociétés de démonstration et les autres tenants de la base source ne sont pas importés.
+
+- Engineering source : 443 tags machines présents dans le référentiel unifié ; aucun tag machine source manquant. Les volumes des pannes (999), PM programmées (1 356), PM réalisées (1 331), Operating Time (2 598), effectif (140), affectations (241), pièces Engineering (4), compatibilités machine/pièce (5) et liens panne/pièce (1) correspondent aux volumes du référentiel cible.
+- Équipements : 446 équipements dans la cible, dont 3 enregistrements supplémentaires propres à la base unifiée ; aucun équipement source manquant.
+- Gestion Stock Pro — tenant Sophal SPA : 2 entrepôts, 5 catégories, 42 produits, 15 mouvements, 2 emplacements, 41 détails de pièces, 76 compatibilités, 11 demandes et 11 lignes de demandes, 3 projets et 5 tâches. Les volumes correspondent à la cible.
+- Historique d’activité projet : 58 événements historiques importés avec leurs identifiants, dates, projets et tâches d’origine ; vérification cible = 58.
+- Les tables supprimées du périmètre utilisateur ne sont pas réimportées : achats, ventes, dépenses, paiements, clients, retours, lots/péremption et fournisseurs.
+- Les identités Auth, invitations, notifications, abonnements push et permissions personnelles ne sont pas copiés automatiquement entre deux projets Supabase distincts : leurs UUID d’utilisateur ne correspondent pas à des comptes Auth présents dans la cible. Les accès doivent être réattribués dans SOPHAL GMAO, sans recopier des mots de passe ou des identifiants d’une autre base.
+- Les tables opérationnelles sans historique source (SOP, inventaires, transferts, réservations et sous-modules projet) restent sans données fictives.
