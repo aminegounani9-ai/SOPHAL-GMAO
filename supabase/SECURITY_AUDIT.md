@@ -99,7 +99,7 @@ A read-only preflight on 2026-12-06 confirmed 65 public base tables and table-le
 
 ### Applied
 
-Migration `20261206090000_revoke_public_truncate_client_roles` was applied to the target project:
+Migration `20261205231752_revoke_public_truncate_client_roles` was applied to the target project:
 - Applied Supabase migration version `20261205231752` (`revoke_public_truncate_client_roles`).
 - Revoked TRUNCATE on all current tables in schema `public` from `anon` and `authenticated`.
 - Revoked TRUNCATE from the default table privileges of role `postgres` in schema `public`.
@@ -150,13 +150,22 @@ Because the policy is permissive (OR-combined), the generic fallback can authori
 
 The permission model stores `can_create`, `can_issue`, `can_receive`, and `can_transfer` independently, and the frontend's `accessFor` helper also evaluates them independently. Therefore this is a genuine mismatch between the policy fallback and the application's finer-grained permission model.
 
-### Recommendation — approval required before changing production policy
+### Applied remediation — 2026-12-06
 
-Review and then tighten the generic fallback so it only covers the intended manual movement types and their matching permissions. The likely safe design is:
-- retain a narrow `opening` path for authorized initial stock setup;
-- require receive permission for inbound adjustment;
-- require issue permission for outbound adjustment;
-- retain existing dedicated transfer, sale, purchase/return, and atomic request-issue workflows with their own permission checks;
-- align the frontend form visibility/options with the exact server-side permissions.
+The user approved tightening the production policy and aligning the UI. Migration `20261205232712_restrict_stock_movement_insert_to_operation_permissions` was applied to the target Supabase project and recorded in the repository.
 
-No policy, data, or frontend code was changed during this review. Do not apply a policy replacement until the business meaning of `stock:create` for opening balances and manual adjustments is explicitly confirmed, because it may affect warehouse operators' current workflow.
+The generic fallback (`stock:create` + warehouse `create`) was removed. The remaining policy branches explicitly require:
+- `transfer` permission and transfer warehouse scope for `stock_transfer / transfer_out`;
+- `issue` permission and issue warehouse scope for `sale`, `return_out`, and `adjustment_out`;
+- `receive` permission and receive warehouse scope for `purchase`, `return_in`, `transfer_in`, `opening`, and `adjustment_in`;
+- the existing separate authorized sales branch for `sale / sale`.
+
+The Stock Movements page now displays the manual movement action only when the user has receive or issue permission. Its form offers opening/inbound adjustment only with receive permission and outbound adjustment only with issue permission. The form remains a usability constraint; the database policy is authoritative.
+
+Post-apply catalog verification confirmed the policy no longer contains the generic create fallback. No stock movements or other operational rows were inserted, updated, or deleted as part of this remediation.
+
+### Remaining verification
+
+- Run GitHub CI and the Cloudflare Pages build/deploy for the frontend change.
+- Validate with real authorized receive-only, issue-only, and no-permission accounts in an isolated/staging environment. No production transaction test was performed.
+- Continue the separate review of the sales branch and the remaining warehouse workflows without broadening the policy again.
