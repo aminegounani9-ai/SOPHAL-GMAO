@@ -126,7 +126,7 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
    (()=>{let q:any=supabase!.from("spare_part_requests").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(100);if(!isAdmin&&myScopes.length)q=applyAssignedScopeFilter(q,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"equipment_id",warehouse:"warehouse_id"});else if(!isAdmin&&!myScopes.length)q=q.eq("id","00000000-0000-0000-0000-000000000000");return q;})(),
    supabase!.auth.getUser(),supabase!.rpc("list_spare_part_requesters",{p_company_id:companyId}),
    supabase!.from("org_sites").select("id,code,name,management_id").eq("company_id",companyId).eq("is_active",true).order("name").limit(300),
-   supabase!.from("org_units").select("id,code,name,site_id,service_id").eq("company_id",companyId).eq("is_active",true).order("name").limit(500),
+   supabase!.from("org_units").select("id,code,name,site_id,service_id,department_id").eq("company_id",companyId).eq("is_active",true).order("name").limit(500),
    supabase!.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id",companyId).eq("is_active",true).order("name").limit(300),
    
    equipmentQuery,
