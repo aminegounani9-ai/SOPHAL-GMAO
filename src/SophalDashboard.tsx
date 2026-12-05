@@ -137,7 +137,7 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
         <div className="sd-stock-value"><span>{t("Valeur estimée du stock", "Estimated stock value", "القيمة التقديرية للمخزون")}</span><strong>{loading ? "—" : money(metrics.stockValue)}</strong></div>
         <div className="sd-stock-row"><span>{t("Articles sous le seuil minimum", "Items below minimum stock", "مواد تحت الحد الأدنى")}</span><b>{loading ? "—" : number(metrics.lowStock.length)}</b></div>
         <div className="sd-stock-row"><span>{t("Mouvements enregistrés ce mois", "Movements recorded this month", "الحركات المسجلة هذا الشهر")}</span><b>{loading ? "—" : number(metrics.movementCount)}</b></div>
-        <div className="sd-stock-row"><span>{t("Coût cumulé des pièces délivrées pour maintenance", "Cumulative issued-parts maintenance cost", "التكلفة التراكمية لقطع الغيار المصروفة للصيانة")}</span><b>{loading ? "—" : money(metrics.maintenanceMaterialCost)}</b></div>
+        <div className="sd-stock-row"><span>{t("Coût estimé des pièces délivrées pour maintenance", "Estimated issued-parts maintenance cost", "التكلفة التقديرية لقطع الغيار المصروفة للصيانة")}</span><b>{loading ? "—" : money(metrics.maintenanceMaterialCost)}</b></div>
         {canNavigate("spareParts") && <button className="sd-link" onClick={() => onNavigate("spareParts")}>{t("Ouvrir le catalogue pièces", "Open spare-parts catalogue", "فتح فهرس قطع الغيار")} <ArrowRight size={15}/></button>}
       </article>}
     </section>
