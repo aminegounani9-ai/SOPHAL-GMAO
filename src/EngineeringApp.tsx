@@ -506,12 +506,11 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (equipmentError) throw equipmentError;
       if (!equipment?.id || !equipment.unit_id) throw new Error("Cet équipement n'est pas encore rattaché à une unité dans le référentiel commun.");
       const requestNumber = "ENG-" + today().replaceAll("-", "") + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
-      const { error: requestError } = await db.rpc("create_engineering_spare_part_request", {
-        p_company_id: COMPANY_ID, p_panne_id: panne.id, p_request_number: requestNumber,
+      const { error: requestError } = await db.rpc("create_engineering_linked_spare_part_request", {
+        p_panne_id: panne.id, p_company_id: COMPANY_ID, p_request_number: requestNumber,
         p_lines: [{ product_id: product.id, quantity: Number(requestForm.quantity), notes: requestForm.justification.trim() || null }],
         p_requested_for: user.user_metadata?.full_name || user.email || "Utilisateur",
         p_department: equipment.engineering_department || panne.unite || null,
-        p_work_order_reference: panne.wo, p_equipment_tag: equipment.equipment_tag || panne.machine,
         p_priority: requestForm.priority, p_required_date: requestForm.required_date || null,
         p_justification: requestForm.justification.trim() || ("Demande de pièce pour le WO " + panne.wo),
         p_site_id: equipment.site_id, p_unit_id: equipment.unit_id, p_service_id: equipment.service_id,
