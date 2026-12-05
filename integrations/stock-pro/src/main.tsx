@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import AppErrorBoundary from "./AppErrorBoundary";
 import "./styles.css";
+import "./sophal-theme.css";
 
 const root = document.getElementById("root");
 if (root) {
