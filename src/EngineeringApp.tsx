@@ -539,8 +539,10 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (links.some(x => String(x.panne_id) === String(panne.id) && String(x.spare_part_request_id) === String(request.id))) {
         throw new Error("Cette demande est déjà liée à cet ordre de travail.");
       }
-      const { error } = await db.from("engineering_stock_work_order_links").insert({
-        company_id: COMPANY_ID, panne_id: Number(panne.id), spare_part_request_id: request.id, created_by: user?.id
+      const { error } = await db.rpc("link_existing_spare_part_request_to_work_order", {
+        p_company_id: COMPANY_ID,
+        p_panne_id: Number(panne.id),
+        p_request_id: request.id
       });
       if (error) throw error;
       setNotice("Demande magasin liée à l'ordre de travail après validation du WO et de l'équipement.");
