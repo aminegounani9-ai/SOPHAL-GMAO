@@ -102,12 +102,10 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
   const isAdmin=["owner","admin"].includes(role);
   const warehouseIds=(warehouses||[]).filter((x:any)=>x.is_active!==false).map((x:any)=>x.id);
   const empty:any={data:[],error:null};
-  let detailQuery:any=supabase!.from("spare_part_details").select("*, products:products!fk_spare_details_company_product(id,sku,name,unit,min_stock,purchase_price,category_id)").eq("company_id",companyId).order("created_at",{ascending:false});
-  if(!isAdmin)detailQuery=applyAssignedScopeFilter(detailQuery,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"equipment_id",warehouse:"warehouse_id"},"product_id");
-  let equipmentQuery:any=supabase!.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,department_id,manufacturer,model,serial_number,location,notes,status").eq("company_id",companyId).eq("status","active").order("name");
-  if(!isAdmin)equipmentQuery=applyAssignedScopeFilter(equipmentQuery,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});
+    const detailQuery=()=>{let q:any=supabase!.from("spare_part_details").select("*, products:products!fk_spare_details_company_product(id,sku,name,unit,min_stock,purchase_price,category_id)").eq("company_id",companyId).order("created_at",{ascending:false});if(!isAdmin)q=applyAssignedScopeFilter(q,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"equipment_id",warehouse:"warehouse_id"},"product_id");return q;};
+  const equipmentQuery=()=>{let q:any=supabase!.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,department_id,manufacturer,model,serial_number,location,notes,status").eq("company_id",companyId).eq("status","active").order("name");if(!isAdmin)q=applyAssignedScopeFilter(q,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});return q;};
   const [d,r,b,sn]=await Promise.all([
-   fetchAllRows(()=>detailQuery),
+   fetchAllRows(detailQuery),
    warehouseIds.length?fetchAllRows(()=>supabase!.from("spare_part_reservations").select("*, products(name,sku,category_id), warehouses(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("created_at",{ascending:false})):Promise.resolve(empty),
    warehouseIds.length?fetchAllRows(()=>supabase!.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("warehouse_id",warehouseIds)):Promise.resolve(empty),
    warehouseIds.length?fetchAllRows(()=>supabase!.from("stock_serial_numbers").select("*, products(name,sku), warehouses(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("created_at",{ascending:false})):Promise.resolve(empty)
@@ -130,7 +128,7 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
    fetchAllRows(()=>supabase!.from("org_units").select("id,code,name,site_id,service_id,department_id").eq("company_id",companyId).eq("is_active",true).order("name")),
    fetchAllRows(()=>supabase!.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id",companyId).eq("is_active",true).order("name")),
    
-   fetchAllRows(()=>equipmentQuery),
+   fetchAllRows(equipmentQuery),
    warehouseIds.length?supabase!.from("storage_locations").select("id,code,name,warehouse_id").eq("company_id",companyId).in("warehouse_id",warehouseIds).eq("is_active",true).order("code"):Promise.resolve(empty),
    supabase!.from("warehouse_service_assignments").select("warehouse_id,service_id").eq("company_id",companyId),
    supabase!.from("warehouse_unit_assignments").select("warehouse_id,unit_id").eq("company_id",companyId),
