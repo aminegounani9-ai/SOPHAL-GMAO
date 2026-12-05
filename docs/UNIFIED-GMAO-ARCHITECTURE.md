@@ -77,3 +77,16 @@ The mobile assistant is a responsive entry point into the same GMAO workflows: e
 - Do not replace Supabase/PostgreSQL: its relational constraints and transactions fit this GMAO domain.
 - Do not modify Auth accounts, RLS policies, or role grants without an explicit, reviewed security change.
 - Never claim workflow completion from a successful frontend build alone.
+
+
+## Implementation update — shared domain contract
+
+The frontend now has a shared pure domain module at `src/gmao-domain.ts`:
+
+- `normalizeGmaoStatus` normalizes status spelling, accents and separators.
+- `isClosedGmaoStatus` is the common closure rule used by the Engineering KPI view and the global dashboard.
+- `calculateReliabilityKpis` centralizes open/closed WO counts, downtime, MTTR, MTBF, availability and PM completion rate.
+
+This prevents a closed WO from being treated as open in one dashboard simply because the two areas used different status lists. The shared helper does not write data and does not bypass database permissions.
+
+The unified navigation labels now use one business vocabulary (maintenance, work orders, interventions, reliability, technical parts and spare-part requests) rather than presenting Engineering as a separate product. Engineering and Warehouse pages remain modules of the same Operations group.
