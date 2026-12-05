@@ -218,7 +218,7 @@
  .mwa-request-area .request-kpi span{font-size:9px!important}
 }
 
-.mwa-engineering-shortcuts button{display:flex;align-items:center;justify-content:flex-start;gap:9px;min-height:48px;padding:10px 12px;border:1px solid var(--mwa-border,#d9e2ee);border-radius:12px;background:var(--mwa-card,#fff);color:var(--mwa-text,#172033);font:600 13px/1.25 inherit;text-align:start;box-shadow:0 2px 8px rgba(15,23,42,.05);cursor:pointer}
+.mwa-engineering-shortcuts button{display:flex;align-items:center;justify-content:flex-start;gap:9px;min-height:48px;padding:10px 12px;border:1px solid var(--border,#d9e2ee);border-radius:12px;background:var(--panel,#fff);color:var(--text,#172033);font:600 13px/1.25 inherit;text-align:start;box-shadow:0 2px 8px rgba(15,23,42,.05);cursor:pointer}
 .mwa-engineering-shortcuts button svg{flex:0 0 auto;color:var(--mwa-accent,#315fae)}
 .mwa-engineering-shortcuts button:active{transform:translateY(1px)}
 @media(max-width:420px){.mwa-engineering-shortcuts{grid-template-columns:1fr!important}.mwa-engineering-shortcuts button{min-height:44px}}
