@@ -1,18 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ModalPortal from "./ModalPortal";
 import { AlertTriangle, Boxes, ClipboardList, PackagePlus, Search, Wrench, CheckCircle2, XCircle, PackageCheck, Printer, Trash2, X, ChevronDown, ChevronUp, Pencil, FileSpreadsheet, Download, Upload } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { resolveAssignedContext, applyAssignedScopeFilter } from "./lib/assignmentScope";
 import * as XLSX from "xlsx";
 
-type Props = { companyId: string; products: any[]; categories:any[]; warehouses: any[]; myScopes?:any[]; role: string; access?: {isAdmin:boolean;canView:boolean;canCreate:boolean;canEdit:boolean;canDelete:boolean;canApprove:boolean;canIssue:boolean;canReceive:boolean;canTransfer:boolean;canInventory:boolean}; lang: "fr"|"en"|"ar"; searchTerm?:string; onSaved: () => Promise<void>; view?: "parts"|"requests"; initialEquipmentId?:string|null; initialProductId?:string|null; focusProductId?:string|null; onClearFocus?:()=>void };
+type Props = { companyId: string; products: any[]; categories:any[]; warehouses: any[]; myScopes?:any[]; role: string; access?: {isAdmin:boolean;canView:boolean;canCreate:boolean;canEdit:boolean;canDelete:boolean;canApprove:boolean;canIssue:boolean;canReceive:boolean;canTransfer:boolean;canInventory:boolean}; lang: "fr"|"en"|"ar"; searchTerm?:string; onSaved: () => Promise<void>; view?: "parts"|"requests"; initialEquipmentId?:string|null; initialProductId?:string|null; focusProductId?:string|null; onClearFocus?:()=>void; onClearInitialContext?:()=>void };
 const text = {
  fr:{title:"Magasin des pièces de rechange",sub:"Référentiel technique, disponibilité, réservations et sorties vers les interventions.",parts:"Références",critical:"Critiques",low:"Sous stock de sécurité",reserved:"Réservations actives",search:"Rechercher référence, désignation, équipement...",new:"Nouvelle fiche pièce de rechange",part:"Pièce / article",partNo:"Référence fabricant",manufacturer:"Fabricant",manufacturerRef:"Réf. fabricant",type:"Type",family:"Famille équipement",model:"Modèle équipement",tag:"Repère équipement",criticality:"Criticité",condition:"Classe / spécification",shelfLife:"Durée de conservation (mois)",storage:"Conditions de stockage",shelf:"Emplacement conseillé",alternative:"Référence alternative",drawing:"Plan / document technique",specs:"Spécifications techniques",safety:"Stock de sécurité",supplier:"Fournisseur préféré",repairable:"Réparable",save:"Enregistrer la fiche",cancel:"Annuler",all:"Toutes",consumable:"Consommable",mechanical:"Mécanique",electrical:"Électrique",instrumentation:"Instrumentation",pneumatic:"Pneumatique",hydraulic:"Hydraulique",other:"Autre",lowCrit:"Faible",medium:"Moyenne",high:"Haute",criticalLevel:"Critique",stock:"Stock physique",available:"Disponible",warehouse:"Entrepôt",issue:"Sortie vers intervention",qty:"Quantité",wo:"N° OT / demande",equipment:"Repère machine",note:"Motif / note",issueBtn:"Valider la sortie",reserve:"Réserver une pièce",reservationNo:"N° réservation",requestedFor:"Demandé par / service",requiredDate:"Date besoin",reserveBtn:"Créer réservation",history:"Réservations",status:"État",date:"Date",empty:"Aucune fiche de pièce de rechange.",edit:"Modifier",active:"Active",issued:"Délivrée",cancelled:"Annulée",stockAlert:"Alerte",actions:"Actions",permission:"Accès magasinier ou responsable requis pour modifier."},
  en:{title:"Spare Parts Store",sub:"Technical master data, availability, reservations and maintenance issue transactions.",parts:"References",critical:"Critical",low:"Below safety stock",reserved:"Active reservations",search:"Search part number, description, equipment...",new:"New spare-part record",part:"Part / product",partNo:"Manufacturer part no.",manufacturer:"Manufacturer",manufacturerRef:"Manufacturer ref.",type:"Type",family:"Equipment family",model:"Equipment model",tag:"Equipment tag",criticality:"Criticality",condition:"Grade / specification",shelfLife:"Shelf life (months)",storage:"Storage conditions",shelf:"Suggested location",alternative:"Alternative part no.",drawing:"Drawing / technical document",specs:"Technical specifications",safety:"Safety stock",supplier:"Preferred supplier",repairable:"Repairable",save:"Save record",cancel:"Cancel",all:"All",consumable:"Consumable",mechanical:"Mechanical",electrical:"Electrical",instrumentation:"Instrumentation",pneumatic:"Pneumatic",hydraulic:"Hydraulic",other:"Other",lowCrit:"Low",medium:"Medium",high:"High",criticalLevel:"Critical",stock:"Physical stock",available:"Available",warehouse:"Warehouse",issue:"Issue to maintenance job",qty:"Quantity",wo:"Work order / request no.",equipment:"Equipment tag",note:"Reason / note",issueBtn:"Confirm issue",reserve:"Reserve a part",reservationNo:"Reservation no.",requestedFor:"Requested by / department",requiredDate:"Required date",reserveBtn:"Create reservation",history:"Reservations",status:"Status",date:"Date",empty:"No spare-part records.",edit:"Edit",active:"Active",issued:"Issued",cancelled:"Cancelled",stockAlert:"Alert",actions:"Actions",permission:"Warehouse or manager access is required to modify."},
  ar:{title:"مخزن قطع الغيار",sub:"البيانات التقنية، التوفر، الحجوزات وصرف القطع لأعمال الصيانة.",parts:"المراجع",critical:"حرجة",low:"أقل من مخزون الأمان",reserved:"الحجوزات النشطة",search:"بحث بالمرجع أو الوصف أو المعدة...",new:"بطاقة قطعة غيار جديدة",part:"القطعة / المنتج",partNo:"رقم القطعة لدى المصنع",manufacturer:"الشركة المصنعة",manufacturerRef:"مرجع المصنع",type:"النوع",family:"عائلة المعدة",model:"طراز المعدة",tag:"رمز المعدة",criticality:"الأهمية",condition:"الصنف / المواصفات",shelfLife:"مدة التخزين (شهر)",storage:"شروط التخزين",shelf:"الموقع المقترح",alternative:"رقم بديل",drawing:"الرسم / الوثيقة التقنية",specs:"المواصفات التقنية",safety:"مخزون الأمان",supplier:"المورد المفضل",repairable:"قابلة للإصلاح",save:"حفظ البطاقة",cancel:"إلغاء",all:"الكل",consumable:"مستهلك",mechanical:"ميكانيكية",electrical:"كهربائية",instrumentation:"أجهزة قياس",pneumatic:"هوائية",hydraulic:"هيدروليكية",other:"أخرى",lowCrit:"منخفضة",medium:"متوسطة",high:"عالية",criticalLevel:"حرجة",stock:"المخزون الفعلي",available:"المتاح",warehouse:"المخزن",issue:"صرف لعملية صيانة",qty:"الكمية",wo:"رقم أمر العمل",equipment:"رمز المعدة",note:"السبب / ملاحظة",issueBtn:"تأكيد الصرف",reserve:"حجز قطعة",reservationNo:"رقم الحجز",requestedFor:"طالب القطعة / القسم",requiredDate:"تاريخ الحاجة",reserveBtn:"إنشاء الحجز",history:"الحجوزات",status:"الحالة",date:"التاريخ",empty:"لا توجد بطاقات قطع غيار.",edit:"تعديل",active:"نشط",issued:"تم الصرف",cancelled:"ملغى",stockAlert:"تنبيه",actions:"الإجراءات",permission:"يلزم صلاحية أمين المخزن أو المسؤول للتعديل."}
 };
 type Detail = Record<string, any>;
-export default function SpareParts({companyId,warehouses,categories,myScopes=[],role,access,lang,searchTerm,onSaved,view="parts",initialEquipmentId,initialProductId,focusProductId,onClearFocus}:Props){
+export default function SpareParts({companyId,warehouses,categories,myScopes=[],role,access,lang,searchTerm,onSaved,view="parts",initialEquipmentId,initialProductId,focusProductId,onClearFocus,onClearInitialContext}:Props){
  const t=text[lang];
  useEffect(()=>{
   const root=document.querySelector(".spare-parts-mobile");
@@ -39,9 +39,24 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
  const [showBulkCompatibility,setShowBulkCompatibility]=useState(false); const [bulkPartIds,setBulkPartIds]=useState<string[]>([]); const [bulkEquipmentIds,setBulkEquipmentIds]=useState<string[]>([]); const [bulkQuantity,setBulkQuantity]=useState("1"); const [bulkCritical,setBulkCritical]=useState(false); const [bulkSearch,setBulkSearch]=useState(""); const [bulkEquipmentSearch,setBulkEquipmentSearch]=useState(""); const [bulkEquipmentUnitFilter,setBulkEquipmentUnitFilter]=useState("all"); const [bulkSaving,setBulkSaving]=useState(false);
  const [form,setForm]=useState<Detail>({part_type:"consumable",criticality:"medium",safety_stock:"0",is_repairable:false});
  const [issue,setIssue]=useState<Detail>({}); const [reserve,setReserve]=useState<Detail>({}); const [requests,setRequests]=useState<any[]>([]); const [expandedRequestTimelines,setExpandedRequestTimelines]=useState<string[]>([]); const [requestForm,setRequestForm]=useState<Detail>({priority:"normal"}); const [requestLines,setRequestLines]=useState<Detail[]>([{product_id:"",warehouse_id:"",quantity:"1",notes:""}]); const [issueQuantities,setIssueQuantities]=useState<Record<string,string>>({}); const [requestSearch,setRequestSearch]=useState(""); const [mobilePartSearch,setMobilePartSearch]=useState(""); const [mobilePartUnitFilter,setMobilePartUnitFilter]=useState("all"); const [mobilePartEquipmentFilter,setMobilePartEquipmentFilter]=useState("all"); const [requestStatus,setRequestStatus]=useState("all"); const [currentUserId,setCurrentUserId]=useState(""); const [requestUsers,setRequestUsers]=useState<any[]>([]); const [requestScopes,setRequestScopes]=useState<any[]>([]); const [orgSites,setOrgSites]=useState<any[]>([]); const [orgUnits,setOrgUnits]=useState<any[]>([]); const [sparePartUnitAssignments,setSparePartUnitAssignments]=useState<any[]>([]); const [selectedUnitIds,setSelectedUnitIds]=useState<string[]>([]); const [orgServices,setOrgServices]=useState<any[]>([]);  const [orgEquipment,setOrgEquipment]=useState<any[]>([]); const [storageLocations,setStorageLocations]=useState<any[]>([]); const [warehouseServiceAssignments,setWarehouseServiceAssignments]=useState<any[]>([]); const [warehouseUnitAssignments,setWarehouseUnitAssignments]=useState<any[]>([]); const [warehouseUserAccess,setWarehouseUserAccess]=useState<any[]>([]);
- useEffect(()=>{if(initialProductId){setRequestLines([{product_id:initialProductId,warehouse_id:"",quantity:"1",notes:""}]);setShowRequestForm(true);}},[initialProductId]);
+ const initialRequestContextApplied=useRef("");
  useEffect(()=>{
-  if(!initialProductId||view!=="requests"||!showRequestForm)return;
+  if(view!=="requests"||!currentUserId)return;
+  if(!initialEquipmentId&&!initialProductId)return;
+  const contextKey=String(initialEquipmentId||"")+"|"+String(initialProductId||"");
+  if(initialRequestContextApplied.current===contextKey)return;
+  const equipment=initialEquipmentId?orgEquipment.find((x:any)=>x.id===initialEquipmentId):null;
+  if(initialEquipmentId&&!equipment)return;
+  initialRequestContextApplied.current=contextKey;
+  setRequestForm((v:any)=>({...v,requester_id:currentUserId,...(equipment?{equipment_id:equipment.id,site_id:equipment.site_id||"",unit_id:equipment.unit_id||"",service_id:equipment.service_id||{}}:{}),priority:v.priority||"normal"}));
+  if(initialProductId)setRequestLines([{product_id:initialProductId,warehouse_id:"",quantity:"1",notes:""}]);
+  else setRequestLines(v=>v.length?v:[{product_id:"",warehouse_id:"",quantity:"1",notes:""}]);
+  setShowRequestForm(true);
+  onClearInitialContext?.();
+ },[view,initialEquipmentId,initialProductId,orgEquipment,currentUserId,onClearInitialContext]);
+
+ useEffect(()=>{
+  if((!initialProductId&&!initialEquipmentId)||view!=="requests"||!showRequestForm)return;
   let timer1=0,timer2=0,frame=0;
   const centerAndFocus=()=>{
    const backdrop=document.querySelector(".gsp-spare-form-overlay") as HTMLElement|null;
@@ -70,7 +85,7 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
   timer1=window.setTimeout(centerAndFocus,120);
   timer2=window.setTimeout(centerAndFocus,320);
   return()=>{window.cancelAnimationFrame(frame);window.clearTimeout(timer1);window.clearTimeout(timer2);};
- },[initialProductId,view,showRequestForm]);
+ },[initialProductId,initialEquipmentId,view,showRequestForm]);
  useEffect(()=>{
   if(!focusProductId||view!=="parts")return;
   const timer=window.setTimeout(()=>{
@@ -80,7 +95,7 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
   return()=>window.clearTimeout(timer);
  },[focusProductId,view,loading]);
 
- useEffect(()=>{if(initialEquipmentId&&orgEquipment.some((x:any)=>x.id===initialEquipmentId)){const eq=orgEquipment.find((x:any)=>x.id===initialEquipmentId);setRequestForm((v:any)=>({...v,requester_id:currentUserId,equipment_id:eq.id,site_id:eq.site_id||"",unit_id:eq.unit_id||"",service_id:eq.service_id||"",priority:v.priority||"normal"}));setRequestLines(v=>v.length?v:[{product_id:"",warehouse_id:"",quantity:"1",notes:""}]);setShowRequestForm(true);}},[initialEquipmentId,orgEquipment,currentUserId]);
+
  const load=useCallback(async()=>{
   setLoading(true);setLoadError("");
   const isAdmin=["owner","admin"].includes(role);
