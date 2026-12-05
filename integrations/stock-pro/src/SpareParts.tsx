@@ -48,7 +48,7 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
   const equipment=initialEquipmentId?orgEquipment.find((x:any)=>x.id===initialEquipmentId):null;
   if(initialEquipmentId&&!equipment)return;
   initialRequestContextApplied.current=contextKey;
-  setRequestForm((v:any)=>({...v,requester_id:currentUserId,...(equipment?{equipment_id:equipment.id,site_id:equipment.site_id||"",unit_id:equipment.unit_id||"",service_id:equipment.service_id||{}}:{}),priority:v.priority||"normal"}));
+  setRequestForm((v:any)=>({...v,requester_id:currentUserId,...(equipment?{equipment_id:equipment.id,site_id:equipment.site_id||"",unit_id:equipment.unit_id||"",service_id:equipment.service_id||""}:{}),priority:v.priority||"normal"}));
   if(initialProductId)setRequestLines([{product_id:initialProductId,warehouse_id:"",quantity:"1",notes:""}]);
   else setRequestLines(v=>v.length?v:[{product_id:"",warehouse_id:"",quantity:"1",notes:""}]);
   setShowRequestForm(true);
