@@ -73,3 +73,105 @@ Foreign-key metadata was also inspected for the relationships listed above. No s
 - Preserve existing product/part tables that support maintenance and warehouse operations.
 - Do not mark a stock request as issued or a part as consumed unless the corresponding Warehouse or Engineering operation has actually completed.
 - Re-run integrity checks and CI after relationship code changes. A successful frontend build does not replace a real authenticated workflow test.
+
+
+## 8. Complete module relationship matrix
+
+The following is the operational relationship contract across the modules present in the unified application. A relationship may be enforced by a database FK, by a composite company-scoped FK, or by application/RPC validation. Do not assume that a column name alone guarantees referential integrity.
+
+### Organization, identity, access, and equipment
+| Module / source | Related module / target | Relationship and expected behavior |
+|---|---|---|
+| Company workspace | All business tables | Every operational record is scoped to the same `company_id`; never join across tenants |
+| Company members | Users / reporting hierarchy | `company_members.user_id` identifies the member; `reports_to_user_id` is the reporting manager |
+| Organization | Sites → units → services → departments | Shared organizational context for equipment, stock, warehouse, and project filtering |
+| Equipment | Engineering / Warehouse / Projects | `org_equipment.id` is the canonical equipment identity; tags are display/search only |
+| User module permissions | All modules | Module-level view/create/edit/delete/approve/issue/receive/transfer/inventory permissions |
+| User scope assignments | Organization / Projects / operational modules | User access is constrained to assigned site/unit/service/department/project scope |
+| Warehouse user access | Warehouses | Per-user warehouse visibility and issue rights |
+| Warehouse unit/service assignments | Organization / Warehouses | Determines which organizational scopes a warehouse serves |
+
+### Engineering
+| Source | Target | Relationship |
+|---|---|---|
+| Breakdowns / work orders (`pannes`) | Equipment | Company-scoped equipment identity |
+| PM planned (`pm_programmees`) | Equipment | Planned work is equipment-specific |
+| PM completed (`pm_realisees`) | Planned PM + equipment | Execution retains both planned-PM and equipment references |
+| Operating Time | Equipment | Run/stop time is attached to canonical equipment |
+| Engineering part references | Products | Optional technical reference to a warehouse product |
+| Machine-parts compatibility | Equipment + Engineering part reference | Approved technical compatibility |
+| Breakdown parts (`panne_pieces`) | WO + Engineering part reference | Actual part consumption against the work order |
+| WO-linked stock request | Stock request | Atomic request creation and WO link; warehouse remains owner of approval and issue |
+
+### Warehouse and inventory lifecycle
+| Source | Target | Relationship and expected behavior |
+|---|---|---|
+| Product | Product category | Category classification; one product identity shared by stock and Engineering |
+| Spare-part details | Product + warehouse + storage location + equipment + organization | Technical and physical stock context for a product |
+| Storage location | Warehouse + optional parent location | Location hierarchy inside one warehouse |
+| Stock movement | Product + warehouse + optional location | Ledger event; stock balances must be derived from movements/authoritative stock logic |
+| Stock request | Request items | Header and one-or-more requested product lines |
+| Request item | Product + optional warehouse | Requested/approved/issued quantities are tracked per line |
+| Reservation | Product + warehouse | Holds stock for a request/work order context; must not be treated as an issue |
+| Stock transfer | Source warehouse + destination warehouse | Transfer header and approval/dispatch/receipt lifecycle |
+| Transfer items | Transfer + product | Product quantities and received quantities for each transfer |
+| Inventory count | Warehouse | Inventory session scoped to a warehouse |
+| Inventory count items | Count + product | Expected, counted, and difference quantities |
+| Serial numbers | Product + warehouse + optional location | Traceability for serialized stock |
+| Repair cycle | Product | Repairable spare lifecycle and repair cost/status |
+| Spare/equipment compatibility | Product + equipment | Warehouse-side compatibility searchable from equipment and spare part |
+| Spare/unit assignment | Product + unit | Unit-level product availability / assignment |
+
+### Projects and execution tracking
+| Source | Target | Relationship |
+|---|---|---|
+| Projects | Organization + optional equipment | Project can be scoped to site, service, department, unit, management, and equipment |
+| Project tasks | Project + optional parent task | Task belongs to a project and may be nested |
+| Task dependencies | Task + prerequisite task | Dependency graph within the same project |
+| Task assignees | Project task + user | Multiple assigned users and roles |
+| Task comments | Project task + user | Discussion on a task |
+| Project activity | Project + optional task + actor | Timeline/audit context for project changes |
+| Milestones | Project + owner | Deliverables and progress checkpoints |
+| Risks | Project + risk owner | Risk assessment and mitigation |
+| Issues | Project + assignee | Issue tracking and resolution |
+| Documents | Project + uploader | Project document metadata and external link |
+| Meetings | Project + creator | Agenda, minutes, decisions, and action items |
+| Change requests | Project + requester/approver | Controlled project scope/change workflow |
+
+### Notifications and platform governance
+| Source | Target | Relationship |
+|---|---|---|
+| Notifications | Recipient + optional entity | Notification opens the related request, WO, project, or other record by entity type/id |
+| Audit logs / security events / app errors | Actor and relevant entity/context | Governance and troubleshooting; never use as an operational stock ledger |
+| Push subscriptions | User/device | Delivery endpoint for the signed-in user's notifications |
+
+## 9. Read-only relationship integrity verification (5 December 2026)
+
+A read-only audit on the unified production tenant checked 20 high-value joins across project execution, warehouse, inventory, and Engineering handoffs. All returned **0 orphan records**:
+- Project tasks → projects; nested tasks → parent tasks.
+- Task dependencies → both task endpoints; task assignees/comments → tasks.
+- Project activity → project and optional task.
+- Request items → request header, product, and optional warehouse.
+- Products → product categories.
+- Spare-part details → product and optional warehouse.
+- Stock movements → product and warehouse.
+- Transfer items → transfer header.
+- Inventory count items → count header and product.
+- Storage locations → warehouse.
+
+This is a data-integrity result for the checked rows, not proof that every relationship is protected by a database FK or that every authenticated workflow has passed end-to-end testing. Several operational links are currently represented by columns and application logic rather than declared FK constraints. They should be strengthened only after checking existing data, delete/update behavior, RLS, and all write paths. No FK or schema changes were applied during this audit.
+
+## 10. End-to-end workflow contract and remaining verification
+
+1. **Equipment → Engineering:** equipment detail opens its breakdown history, PM plan/history, operating time, compatible spares, and equipment-linked SOP context using the same equipment UUID.
+2. **Equipment / QR → Warehouse:** scanning resolves an existing equipment or product; the request form receives the selected context once and clears the navigation context after applying it.
+3. **WO → Warehouse request:** create request through the atomic Engineering RPC; request header/items and WO link must commit or roll back together.
+4. **Request → reservation → issue:** approval and reservation do not reduce physical stock; only the authorized issue operation creates the corresponding stock movement and updates issued quantities.
+5. **Warehouse → transfer → destination:** dispatch and receipt are distinct transitions; destination stock is recognized only on receipt.
+6. **Warehouse → inventory → adjustment:** count captures expected vs counted quantity; an approved difference is reconciled through a stock movement, not by silently overwriting history.
+7. **Spare → repair → return:** repair cycle tracks dispatch/repair/return; stock availability changes only through the relevant warehouse movement.
+8. **Project → tasks → issues/risks/milestones/documents/meetings/change requests:** all child records remain within the same company and project; project activity provides the timeline.
+9. **Any operational event → notification:** notifications deep-link to the source entity, while authorization is rechecked when the destination module opens.
+10. **All modules → permissions and scope:** navigation visibility is not authorization; every read/write path must enforce company membership, module permission, warehouse access, and organizational scope.
+
+**Not yet certified:** real-user end-to-end tests for each role and each state transition (request approval/issue, transfer dispatch/receipt, inventory approval/adjustment, repair return, project workflow, and mobile camera scanning). CI/build and SQL orphan checks do not replace those tests.
