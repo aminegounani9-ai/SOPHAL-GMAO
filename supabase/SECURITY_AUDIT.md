@@ -100,8 +100,10 @@ A read-only preflight on 2026-12-06 confirmed 65 public base tables and table-le
 ### Applied
 
 Migration `20261206090000_revoke_public_truncate_client_roles` was applied to the target project:
+- Applied Supabase migration version `20261205231752` (`revoke_public_truncate_client_roles`).
 - Revoked TRUNCATE on all current tables in schema `public` from `anon` and `authenticated`.
 - Revoked TRUNCATE from the default table privileges of role `postgres` in schema `public`.
+- Post-apply verification: effective TRUNCATE privilege count is 0 for both `anon` and `authenticated` across all current public base tables; `postgres` default ACL no longer includes TRUNCATE.
 - No data, table definitions, RLS policies, or row-level DML grants were changed.
 
 ### Remaining limitation — future tables created by supabase_admin
