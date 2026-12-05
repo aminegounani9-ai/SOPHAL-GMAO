@@ -208,3 +208,48 @@
   .app-shell.gmao-v2 .tableWrap,
   .app-shell.gmao-v2 .table-container{border-radius:11px!important}
 }
+
+
+/* SOPHAL GMAO — desktop identity header and consistent brand */
+.app-shell.gmao-v2 .topbar{gap:16px!important;min-width:0}
+.app-shell.gmao-v2 .mobile-brand{
+  display:flex!important;align-items:center!important;gap:9px!important;flex:0 0 auto!important;
+  min-width:148px!important;padding-inline-end:14px!important;border-inline-end:1px solid var(--gmao-line,#dce7e1)!important;
+}
+.app-shell.gmao-v2 .mobile-brand .app-brand-mark{
+  width:36px!important;height:36px!important;flex:0 0 36px!important;padding:0!important;
+  overflow:hidden!important;border-radius:11px!important;background:#082544!important;box-shadow:0 5px 14px rgba(7,35,67,.18)!important;
+}
+.app-shell.gmao-v2 .mobile-brand .app-brand-image{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important}
+.app-shell.gmao-v2 .mobile-brand>b{color:#163a43!important;font:800 12px/1.1 Manrope,"Segoe UI",sans-serif!important;letter-spacing:.25px!important;white-space:nowrap!important}
+.app-shell.gmao-v2 .mobile-user-identity{
+  display:flex!important;align-items:center!important;gap:8px!important;flex:0 1 190px!important;min-width:0!important;
+  max-width:190px!important;margin-inline-start:auto!important;padding:5px 9px!important;
+  border:1px solid #dbe8df!important;border-radius:13px!important;
+  background:linear-gradient(120deg,#fff,#f1f7f1)!important;box-shadow:0 3px 12px rgba(21,65,54,.06)!important;
+}
+.app-shell.gmao-v2 .mobile-user-avatar{
+  display:grid!important;place-items:center!important;flex:0 0 31px!important;width:31px!important;height:31px!important;
+  border-radius:10px!important;background:linear-gradient(145deg,#0b5360,#168d80)!important;color:#fff!important;
+  font-size:10px!important;font-weight:900!important;
+}
+.app-shell.gmao-v2 .mobile-user-copy{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+.app-shell.gmao-v2 .mobile-user-copy>b{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:#173d42!important;font-size:10px!important;font-weight:850!important}
+.app-shell.gmao-v2 .mobile-user-copy>small{display:flex!important;align-items:center!important;gap:5px!important;color:#718a7d!important;font-size:8px!important;font-weight:750!important}
+.app-shell.gmao-v2.theme-dark .mobile-brand>b{color:#e8f2ed!important}
+.app-shell.gmao-v2.theme-dark .mobile-brand{border-inline-end-color:#2a4449!important}
+.app-shell.gmao-v2.theme-dark .mobile-user-identity{background:linear-gradient(120deg,#172f35,#12262e)!important;border-color:#315057!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important}
+.app-shell.gmao-v2.theme-dark .mobile-user-copy>b{color:#e7f1ec!important}
+.app-shell.gmao-v2.theme-dark .mobile-user-copy>small{color:#a0b7ad!important}
+@media(max-width:1100px){
+ .app-shell.gmao-v2 .topbar{gap:10px!important;padding-inline:18px!important}
+ .app-shell.gmao-v2 .mobile-brand{min-width:132px!important;padding-inline-end:9px!important}
+ .app-shell.gmao-v2 .mobile-user-identity{flex-basis:150px!important;max-width:150px!important}
+}
+@media(max-width:760px){
+ .app-shell.gmao-v2 .mobile-brand{min-width:0!important;flex:0 0 auto!important;padding:0!important;border:0!important;gap:6px!important}
+ .app-shell.gmao-v2 .mobile-brand .app-brand-mark{width:30px!important;height:30px!important;flex-basis:30px!important}
+ .app-shell.gmao-v2 .mobile-brand>b{font-size:10px!important}
+ .app-shell.gmao-v2 .mobile-user-identity{flex:0 1 auto!important;max-width:min(42vw,175px)!important;margin-inline-start:auto!important}
+ .app-shell.gmao-v2 .mobile-user-copy>b{max-width:calc(min(42vw,175px) - 55px)!important}
+}
