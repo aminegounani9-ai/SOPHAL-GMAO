@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, AlertTriangle, ArrowDownToLine, ArrowRight, Boxes, Building2, CheckCircle2, ClipboardList, Package, RefreshCw, ShieldAlert, Truck, TrendingUp, Warehouse, Wrench } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import { fetchAllRows } from "./lib/fetchAllRows";
 import { applyAssignedScopeFilter } from "./lib/assignmentScope";
 
 type Props = { companyId:string; currency:string; lang:"fr"|"en"|"ar"; warehouses:any[]; myScopes:any[]; isAdmin:boolean; onNavigate:(page:"spareParts"|"stock"|"inventory"|"requests"|"warehouses"|"reports")=>void };
@@ -42,21 +43,21 @@ export default function SparePartsDashboard({companyId,currency,lang,warehouses,
  const load=useCallback(async()=>{if(!supabase){setError("Supabase unavailable");setLoading(false);return;}setLoading(true);setError("");try{
   const since=new Date();since.setDate(since.getDate()-89);since.setHours(0,0,0,0);
   const allowedWarehouseIds=(warehouses||[]).filter((w:any)=>w.is_active!==false).map((w:any)=>w.id);
-  let detailQuery:any=supabase.from("spare_part_details").select("product_id,part_number,criticality,safety_stock,reorder_point,max_stock,unit_id,products(id,name,sku,unit,min_stock,purchase_price,is_active)").eq("company_id",companyId).order("created_at",{ascending:false}).limit(500);
+  let detailQuery:any=supabase.from("spare_part_details").select("product_id,part_number,criticality,safety_stock,reorder_point,max_stock,unit_id,products(id,name,sku,unit,min_stock,purchase_price,is_active)").eq("company_id",companyId).order("created_at",{ascending:false});
   if(!isAdmin)detailQuery=applyAssignedScopeFilter(detailQuery,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"equipment_id",warehouse:"warehouse_id"},"product_id");
-  let requestQuery:any=supabase.from("spare_part_requests").select("id,status,created_at,priority").eq("company_id",companyId).order("created_at",{ascending:false}).limit(100);
+  let requestQuery:any=supabase.from("spare_part_requests").select("id,status,created_at,priority").eq("company_id",companyId).order("created_at",{ascending:false});
   if(!isAdmin&&myScopes.length&&!myScopes.every((x:any)=>x.scope_type==="warehouse"))requestQuery=applyAssignedScopeFilter(requestQuery,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"equipment_id"});
   else if(!isAdmin&&!myScopes.length)requestQuery=requestQuery.eq("id","00000000-0000-0000-0000-000000000000");
   const [d,b,r,m,s]=await Promise.all([
-   detailQuery,
-   allowedWarehouseIds.length?supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand,warehouses(name)").eq("company_id",companyId).in("warehouse_id",allowedWarehouseIds).limit(1000):Promise.resolve({data:[],error:null} as any),
-   requestQuery,
-   allowedWarehouseIds.length?supabase.from("stock_movements").select("id,movement_type,quantity,occurred_at,products(name,sku),warehouses(name)").eq("company_id",companyId).in("warehouse_id",allowedWarehouseIds).gte("occurred_at",since.toISOString()).order("occurred_at",{ascending:false}).limit(200):Promise.resolve({data:[],error:null} as any),
+   fetchAllRows(()=>detailQuery),
+   allowedWarehouseIds.length?fetchAllRows(()=>supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand,warehouses(name)").eq("company_id",companyId).in("warehouse_id",allowedWarehouseIds)):Promise.resolve({data:[],error:null} as any),
+   fetchAllRows(()=>requestQuery),
+   allowedWarehouseIds.length?fetchAllRows(()=>supabase.from("stock_movements").select("id,movement_type,quantity,occurred_at,products(name,sku),warehouses(name)").eq("company_id",companyId).in("warehouse_id",allowedWarehouseIds).gte("occurred_at",since.toISOString()).order("occurred_at",{ascending:false})):Promise.resolve({data:[],error:null} as any),
    isAdmin?supabase.from("suppliers").select("id",{count:"exact",head:true}).eq("company_id",companyId):Promise.resolve({count:0,error:null} as any)
   ]);
   const failed=[d,b,r,m,s].find(x=>x.error);if(failed?.error)throw failed.error;
   const productIds=[...new Set((d.data||[]).map((x:any)=>x.product_id).filter(Boolean))];
-  const rep=productIds.length?await supabase.from("spare_part_repair_cycles").select("id,status,product_id,created_at,products(name,sku)").eq("company_id",companyId).in("product_id",productIds).order("created_at",{ascending:false}).limit(100):{data:[],error:null} as any;
+  const rep=productIds.length?await fetchAllRows(()=>supabase.from("spare_part_repair_cycles").select("id,status,product_id,created_at,products(name,sku)").eq("company_id",companyId).in("product_id",productIds).order("created_at",{ascending:false})):{data:[],error:null} as any;
   if(rep.error)throw rep.error;
   setDetails(d.data??[]);setBalances(b.data??[]);setRequests(r.data??[]);setRepairs(rep.data??[]);setMovements(m.data??[]);setWarehouseCount(allowedWarehouseIds.length);setSupplierCount(s.count??0);
  }catch(e:any){setError(e?.message||"Loading error");}finally{setLoading(false);}},[companyId,warehouses,myScopes,isAdmin]);
