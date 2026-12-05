@@ -40,7 +40,7 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
     .filter((x:any)=>/engineering|maintenance|electricity|utility|hvac/i.test(String(x.code||"")+" "+String(x.name||"")))
     .map((x:any)=>x.id));
    const engineeringServiceIds=new Set(services
-    .filter((x:any)=>/maintenance|engineering|electricity|utility|hvac/i.test(String(x.code||"")+" "+String(x.name||"")))
+    .filter((x:any)=>/maintenance|engineering|electricity|utility|hvac|osd|injectable|\binj\b/i.test(String(x.code||"")+" "+String(x.name||"")))
     .map((x:any)=>x.id));
    const engineeringUnitIds=new Set(units
     .filter((x:any)=>/^(U[1-6]|HVAC-U[1-6])/i.test(String(x.code||"")))
