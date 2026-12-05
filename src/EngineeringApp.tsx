@@ -206,7 +206,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       const key = String(row.unite || "Non affectée");
       const value = grouped.get(key) || { total: 0, open: 0, downtime: 0 };
       value.total += 1;
-      if (!["closed", "clôturée", "cloturée", "terminé", "termine", "resolved", "done"].includes(String(row.statut || "").toLowerCase())) value.open += 1;
+      if (!isClosedGmaoStatus(row.statut)) value.open += 1;
       value.downtime += Number(row.downtime || 0);
       grouped.set(key, value);
     });
@@ -218,7 +218,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       const key=String(row.machine||row.equipment_id||"Machine non renseignée");
       const value=grouped.get(key)||{unit:String(row.unite||"—"),total:0,open:0,downtime:0};
       value.total+=1;
-      if(!["closed","clôturée","cloturée","terminé","termine","resolved","done"].includes(String(row.statut||"").toLowerCase()))value.open+=1;
+      if (!isClosedGmaoStatus(row.statut)) value.open += 1;
       value.downtime+=Number(row.downtime||0);
       grouped.set(key,value);
     });
@@ -788,7 +788,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
 
         {tab==="requests"&&<><section className="eng-panel"><PanelTitle title="Créer une demande magasin depuis un WO" meta="Workflow central · approbation · réservation · délivrance"/>
           <form className="eng-form" onSubmit={createRequestFromWO}>
-            <Field label="Ordre de travail *"><select required value={requestForm.panne_id} onChange={e=>setRequestForm({...requestForm,panne_id:e.target.value})}><option value="">Sélectionner...</option>{breakdowns.filter(x=>!["close","closed","clôturée","cloturée","terminé","termine"].includes(String(x.statut||"").toLowerCase())).map(x=><option key={x.id} value={x.id}>{x.wo} · {x.machine} · {x.unite}</option>)}</select></Field>
+            <Field label="Ordre de travail *"><select required value={requestForm.panne_id} onChange={e=>setRequestForm({...requestForm,panne_id:e.target.value})}><option value="">Sélectionner...</option>{breakdowns.filter(x=>!isClosedGmaoStatus(x.statut)).map(x=><option key={x.id} value={x.id}>{x.wo} · {x.machine} · {x.unite}</option>)}</select></Field>
             <Field label="Pièce de rechange *"><select required value={requestForm.product_id} onChange={e=>setRequestForm({...requestForm,product_id:e.target.value})}><option value="">Sélectionner...</option>{parts.map(x=><option key={x.id} value={x.id}>{x.sku} · {x.name}</option>)}</select></Field>
             <Field label="Quantité demandée"><input type="number" min="0.001" step="0.001" required value={requestForm.quantity} onChange={e=>setRequestForm({...requestForm,quantity:e.target.value})}/></Field>
             <Field label="Priorité"><select value={requestForm.priority} onChange={e=>setRequestForm({...requestForm,priority:e.target.value})}><option value="low">Basse</option><option value="normal">Normale</option><option value="high">Haute</option><option value="urgent">Urgente</option></select></Field>
