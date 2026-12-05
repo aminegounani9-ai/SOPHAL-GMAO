@@ -27,7 +27,7 @@ export type ReliabilityKpis = {
 };
 
 const CLOSED_STATUSES = new Set([
-  "closed", "cloturee", "clôturée", "termine", "terminé",
+  "closed", "close", "clos", "cloturee", "clôturée", "termine", "terminé",
   "resolved", "done", "completed", "realisee", "réalisée",
   "issued", "fulfilled"
 ]);
