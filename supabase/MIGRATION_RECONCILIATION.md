@@ -83,3 +83,16 @@ The GitHub migration-directory commit history was inspected read-only (the avail
 This history review did **not** recover original SQL files for the 13 applied migration names listed above. The live schema can confirm current objects and behavior, but reconstructing SQL from current DDL would not prove the original migration statements, ordering, comments, grants, or intermediate data operations. Those 13 sources therefore remain unrecovered from the inspected repository history.
 
 No database writes, migration-history edits, Auth configuration changes, or application deployment were performed during this follow-up.
+
+
+### Duplicate atomic-request migration — additional evidence
+
+The GitHub commit history contains two successive revisions of the same migration file:
+- Commit `a19675dca7475d5ef8b0d897a9afb7dc654eba84` (19:49 UTC): initial `SECURITY INVOKER` implementation.
+- Commit `0af50dcfaa80245df5ade8170261b2cf3c35554c` (19:56 UTC): strengthened company/module/scope validation and changed the canonical function to `SECURITY DEFINER`.
+
+Their commit times closely correspond to the two Supabase history versions `20261205194904` and `20261205195620`. This is a strong likely explanation for the duplicate name, but the migration history API exposes version/name metadata rather than the exact SQL body, so it is not byte-for-byte proof of which body was applied under each version.
+
+The live canonical function matches the later, strengthened implementation: `SECURITY DEFINER`, fixed empty `search_path`, authenticated execute allowed, anon execute denied. The legacy compatibility function is `SECURITY INVOKER`, also has a fixed empty `search_path`, and denies anon execution.
+
+This reduces the duplicate-name concern: it appears to represent a deliberate two-step migration evolution rather than an unexplained repeated operation. Keep the current final SQL source; do not rewrite historical migration records.
