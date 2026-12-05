@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import ModalPortal from "./ModalPortal";
 import { Activity, AlertTriangle, Bell, CalendarDays, CheckCircle2, Clock3, FolderKanban, Plus, Search, Users, X, Pencil, Trash2, Volume2, VolumeX, Gauge, Layers3, ChevronDown } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import { fetchAllRows } from "./lib/fetchAllRows";
 import { resolveAssignedContext } from "./lib/assignmentScope";
 import ProjectManagementSuite from "./ProjectManagementSuite";
 import ProjectGantt from "./ProjectGantt";
@@ -51,12 +52,12 @@ export default function ProjectManagement({companyId,companyName,currentUserId,c
   const money=(v:number)=>new Intl.NumberFormat(lang==="en"?"en-US":lang==="ar"?"ar-DZ":"fr-DZ",{style:"currency",currency:currency||"DZD",maximumFractionDigits:0}).format(v||0);
  const load=useCallback(async()=>{
   const client=supabase;if(!client)return;
-  let projectQuery:any=client.from("projects").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(300);
+  let projectQuery:any=client.from("projects").select("*").eq("company_id",companyId).order("created_at",{ascending:false});
   // Supabase RLS resolves management, site, service, team and responsible-user access.
   // Do not add a client-side scope filter that could hide valid team/project assignments.
   const [p,n,m]=await Promise.all([
-   projectQuery,
-   client.from("notifications").select("id,title,message,notification_type,entity_type,entity_id,is_read,created_at").eq("company_id",companyId).eq("recipient_user_id",currentUserId).in("notification_type",["project_update","project_task"]).order("created_at",{ascending:false}).limit(100),
+   fetchAllRows(()=>projectQuery),
+   fetchAllRows(()=>client.from("notifications").select("id,title,message,notification_type,entity_type,entity_id,is_read,created_at").eq("company_id",companyId).eq("recipient_user_id",currentUserId).in("notification_type",["project_update","project_task"]).order("created_at",{ascending:false})),
    client.from("org_managements").select("id,code,name,is_active").eq("company_id",companyId).eq("is_active",true).order("code")
   ]);
   if(!m.error)setManagements(m.data||[]);
@@ -64,7 +65,7 @@ export default function ProjectManagement({companyId,companyName,currentUserId,c
    const visibleProjects=(p.data||[]) as Project[];
    setProjects(visibleProjects);
    const projectIds=visibleProjects.map(x=>x.id);
-   const tasksResult=projectIds.length?await client.from("project_tasks").select("*").eq("company_id",companyId).in("project_id",projectIds).order("due_date",{ascending:true}).limit(1000):{data:[],error:null} as any;
+   const tasksResult=projectIds.length?await fetchAllRows(()=>client.from("project_tasks").select("*").eq("company_id",companyId).in("project_id",projectIds).order("due_date",{ascending:true})):{data:[],error:null} as any;
    if(tasksResult.error)console.error(tasksResult.error);else setTasks((tasksResult.data||[]) as Task[]);
   }
   if(!n.error)setNotifications(n.data||[]);
