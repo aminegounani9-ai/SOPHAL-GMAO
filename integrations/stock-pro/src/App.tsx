@@ -383,14 +383,14 @@ export default function App() {
         return;
       }
       const [permissions,os,ou,ov,oe,wh,scopeResult,categoriesResult]=await Promise.all([
-        supabase.from("user_module_permissions").select("module_key,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory").eq("company_id",companyId).eq("user_id",scopeUser.id),
+        fetchAllRows(() => supabase.from("user_module_permissions").select("module_key,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory").eq("company_id",companyId).eq("user_id",scopeUser.id).order("module_key")),
         fetchAllRows(() => supabase.from("org_sites").select("id,code,name,management_id,service_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
         fetchAllRows(() => supabase.from("org_units").select("id,code,name,site_id,service_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
         fetchAllRows(() => supabase.from("org_services").select("id,code,name,site_id,unit_id,management_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
         
-        fetchAllRows(() => fetchAllRows(() => supabase.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,status").eq("company_id",companyId).eq("status","active").order("name"))),
+        fetchAllRows(() => supabase.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,status").eq("company_id",companyId).eq("status","active").order("name")),
         fetchAllRows(() => supabase.from("warehouses").select("id,code,name,site_id,unit_id,service_id,equipment_id,is_active").eq("company_id",companyId).order("name")),
-        supabase.from("user_scope_assignments").select("scope_type,scope_id,job_title,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory,projects_can_view,projects_can_create,projects_can_edit,projects_can_delete,projects_can_approve").eq("company_id",companyId).eq("user_id",scopeUser.id),
+        fetchAllRows(() => supabase.from("user_scope_assignments").select("scope_type,scope_id,job_title,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory,projects_can_view,projects_can_create,projects_can_edit,projects_can_delete,projects_can_approve").eq("company_id",companyId).eq("user_id",scopeUser.id).order("scope_type").order("scope_id")),
         fetchAllRows(() => supabase.from("product_categories").select("id,name").eq("company_id",companyId).order("name"))
       ]);
       const firstError=[permissions,os,ou,ov,oe,wh,scopeResult,categoriesResult].find(x=>x.error)?.error;
@@ -412,7 +412,7 @@ export default function App() {
       const warehouseIds=(wh.data||[]).map((x:any)=>x.id);
       const [movementsResult,balancesResult]=warehouseIds.length?await Promise.all([
         fetchAllRows(() => supabase.from("stock_movements").select("*, products(name,sku), warehouses(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("occurred_at",{ascending:false}).order("id",{ascending:false})),
-        fetchAllRows(() => fetchAllRows(() => supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).order("product_id")).in("warehouse_id",warehouseIds).order("product_id"))
+        fetchAllRows(() => supabase.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("product_id"))
       ]):[empty,empty];
       const secondError=[movementsResult,balancesResult].find(x=>x.error)?.error;
       if(secondError)throw secondError;
@@ -498,7 +498,7 @@ export default function App() {
 
   const loadNotifications = useCallback(async () => {
     if(!supabase||!company||!session?.user?.id)return;
-    const {data,error}=await supabase.from("notifications").select("id,title,message,notification_type,entity_type,entity_id,is_read,created_at").eq("company_id",company.id).eq("recipient_user_id",session.user.id).neq("notification_type","project_update").neq("notification_type","project_task").order("created_at",{ascending:false}).limit(30);
+    const {data,error}=await fetchAllRows(() => supabase.from("notifications").select("id,title,message,notification_type,entity_type,entity_id,is_read,created_at").eq("company_id",company.id).eq("recipient_user_id",session.user.id).neq("notification_type","project_update").neq("notification_type","project_task").order("created_at",{ascending:false}).order("id",{ascending:false}));
     if(error){console.warn("Notifications unavailable:",error.message);return;}
     const rows=(data??[]) as AppNotification[];
     const previous=seenNotificationIdsRef.current;
@@ -522,13 +522,13 @@ export default function App() {
 
   const loadCompanies = useCallback(async (userId: string, preferredCompanyId?: string) => {
     if (!supabase) return;
-    const {data: memberships,error} = await supabase.from("company_members").select("company_id,role").eq("user_id",userId).eq("is_active",true);
+    const {data: memberships,error} = await fetchAllRows(() => supabase.from("company_members").select("company_id,role").eq("user_id",userId).eq("is_active",true).order("company_id"));
     if (error) throw error;
     const ids = (memberships ?? []).map((m:any) => m.company_id);
     const roleMap = Object.fromEntries((memberships ?? []).map((m:any)=>[m.company_id,m.role]));
     setCompanyRoles(roleMap);
     if (!ids.length) { setCompanies([]); setCompany(null); setCurrentRole("viewer"); setIsAdmin(false); setModulePermissions({}); return; }
-    const {data,error: companyError} = await supabase.from("companies").select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").in("id",ids).order("created_at");
+    const {data,error: companyError} = await fetchAllRows(() => supabase.from("companies").select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").in("id",ids).order("created_at").order("id"));
     if (companyError) throw companyError;
     const list = (data ?? []) as Company[];
     setCompanies(list);
@@ -542,7 +542,7 @@ export default function App() {
     setIsAdmin(chosenIsAdmin);
     if (chosen) {
       setModulePermissions({});
-      const {data:moduleRows,error:moduleError}=await supabase.from("user_module_permissions").select("module_key,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory").eq("company_id",chosen.id).eq("user_id",userId);
+      const {data:moduleRows,error:moduleError}=await fetchAllRows(() => supabase.from("user_module_permissions").select("module_key,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory").eq("company_id",chosen.id).eq("user_id",userId).order("module_key"));
       if(moduleError)throw moduleError;
       const permissionMap=Object.fromEntries((moduleRows??[]).map((row:any)=>[row.module_key,row]));
       setModulePermissions(permissionMap);
