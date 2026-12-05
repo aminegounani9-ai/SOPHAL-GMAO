@@ -112,3 +112,13 @@ Périmètre retenu : uniquement la société **Sophal SPA** dans la base Gestion
 - Les 42 autorisations associées aux clés de modules retirés (Lots, Articles/Products et Fournisseurs) ont été volontairement exclues.
 - Un périmètre appartenant à un membre inactif n'a pas été importé.
 - La comparaison Auth entre les deux projets a identifié un seul utilisateur commun par email, avec des UUID différents. Aucun mot de passe ni secret Auth n'a été copié ; les autres utilisateurs devront être invités dans la cible puis leurs autorisations réassociées.
+
+
+## Security and workflow hardening — 2026-12-05
+
+- Removed the public employee-name autocomplete from the unified login screen. The legacy `employee-suggest` Edge Function now requires a JWT and returns no directory data.
+- Added a service-role-only, hashed-key login rate limiter: 10 attempts per 15-minute window for both the account key and IP/account key. The limiter stores hashes, not usernames or raw IP addresses. The employee login Edge Function fails closed if the limiter is unavailable.
+- Hardened `complete_engineering_pm`: requires an active company membership and an allowed maintenance role; shift leaders and technicians must have edit scope on the equipment, unit, service, department, or site; validates start/end timestamps; locks the planned PM row; and rejects a second completion. Existing historical duplicate PM data is retained unchanged.
+- Added `create_engineering_spare_part_request`, a single transaction that validates the WO/company/equipment reference, invokes the existing stock-request authorization workflow, and inserts the Engineering WO link. A failure rolls back both the request and link.
+- Updated Engineering UI to call the atomic RPC instead of performing a separate insert.
+- No operational records or previously removed modules were deleted or restored.
