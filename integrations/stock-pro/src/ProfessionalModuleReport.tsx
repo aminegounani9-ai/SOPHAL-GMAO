@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { BarChart3, FileSpreadsheet, Printer, X, Loader2 } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import { fetchAllRows } from "./lib/fetchAllRows";
 import { openProfessionalPdfReport, type ReportSection } from "./lib/professionalReport";
 type Lang="fr"|"en"|"ar";
 type Props={companyId:string;company:any;page:string;title:string;lang:Lang};
@@ -28,14 +29,14 @@ export default function ProfessionalModuleReport({companyId,company,page,title,l
   if(!supabase)return;setBusy(true);setError("");
   try{
    const fetched=await Promise.all(cfg.tables.map(async item=>{
-    const {data,error}=await supabase!.from(item.name).select("*").eq("company_id",companyId).limit(5000);
+    const {data,error}=await fetchAllRows(()=>supabase!.from(item.name).select("*").eq("company_id",companyId));
     if(error)throw new Error(item.label+": "+error.message);
     return {item,rows:(data||[]) as Record<string,any>[]};
    }));
    const dateChildren:Record<string,{parent:string;foreignKey:string}>={stock_transfer_items:{parent:"stock_transfers",foreignKey:"transfer_id"},inventory_count_items:{parent:"inventory_counts",foreignKey:"count_id"},spare_part_request_items:{parent:"spare_part_requests",foreignKey:"request_id"}};
    const foreignLookups:Record<string,string>={product_id:"products",category_id:"product_categories",warehouse_id:"warehouses",source_warehouse_id:"warehouses",destination_warehouse_id:"warehouses",location_id:"storage_locations",storage_location_id:"storage_locations",parent_id:"storage_locations",site_id:"org_sites",unit_id:"org_units",service_id:"org_services",equipment_id:"org_equipment",transfer_id:"stock_transfers",count_id:"inventory_counts",request_id:"spare_part_requests"};
    const lookupTables=Array.from(new Set(fetched.flatMap(({rows})=>rows.flatMap(row=>Object.keys(row).map(key=>foreignLookups[key]).filter((name):name is string=>Boolean(name))))));
-   const lookupResults=await Promise.all(lookupTables.map(async name=>{const result=await supabase!.from(name).select("*").eq("company_id",companyId).limit(5000);return [name,result.error?[]:(result.data||[])] as const;}));
+   const lookupResults=await Promise.all(lookupTables.map(async name=>{const result=await fetchAllRows(()=>supabase!.from(name).select("*").eq("company_id",companyId));return [name,result.error?[]:(result.data||[])] as const;}));
    const lookupMap:Record<string,Map<string,string>>={};
    const lookupKey:Record<string,string>={products:"name",product_categories:"name",warehouses:"name",org_sites:"name",org_units:"name",org_services:"name",org_equipment:"name",stock_transfers:"transfer_number",inventory_counts:"count_number",spare_part_requests:"request_number"};
    lookupResults.forEach(([name,records])=>{lookupMap[name]=new Map<string,string>((records as Record<string,any>[]).map(row=>[String(row.id),String(row[lookupKey[name]]||row.name||row.code||row.id)] as [string,string]));});
