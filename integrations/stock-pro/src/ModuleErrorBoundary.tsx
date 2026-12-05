@@ -24,7 +24,7 @@ export default class ModuleErrorBoundary extends React.Component<Props, State> {
           <b>{ar ? "تعذر تحميل هذه الصفحة" : fr ? "Impossible de charger ce module" : "This module could not be loaded"}</b>
           <span>{ar ? "حدث خطأ أثناء عرض البيانات. أعد المحاولة أو أرسل تفاصيل الخطأ للدعم." : fr ? "Une erreur est survenue pendant l’affichage. Réessayez ou transmettez le détail ci-dessous au support." : "An error occurred while rendering this page. Retry or share the details below with support."}</span>
           <code>{this.state.error.message || "Erreur de rendu"}</code>
-          <button className="primary-btn" onClick={() => this.setState({ error: null })}>{ar ? "إعادة المحاولة" : fr ? "Réessayer" : "Try again"}</button>
+          <button className="primary-btn" onClick={() => window.location.reload()}>{ar ? "إعادة تحميل التطبيق" : fr ? "Recharger l’application" : "Reload application"}</button>
         </div>
       </section>;
     }
