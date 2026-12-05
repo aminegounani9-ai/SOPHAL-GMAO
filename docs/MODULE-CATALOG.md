@@ -67,6 +67,7 @@ Snapshot de lecture seule réalisé le 4 décembre 2026 :
 | Mouvements de stock | 15 |
 | Demandes magasin | 11 |
 | Projets | 3 |
+| Historique d’activité projet | 58 |
 | Tâches de projet | 5 |
 
 ## 5. Modules prêts à l'emploi mais sans historique source
@@ -105,10 +106,9 @@ Périmètre retenu : uniquement la société **Sophal SPA** dans la base Gestion
 
 ### Complément — utilisateurs et habilitations
 
-- 17 appartenances actives de la société Sophal SPA ont été reprises ; le compte propriétaire déjà créé dans la cible est conservé (18 appartenances au total dans la cible).
-- 210 autorisations de modules ont été reprises pour les modules encore actifs (15 clés de modules × 14 utilisateurs).
-- 66 affectations de périmètre actives ont été reprises (site, unité, service et management).
-- 12 accès entrepôt ont été repris.
+- 17 appartenances historiques ont été reprises, mais leurs utilisateurs sources n'existent pas encore dans Auth de la cible. Elles sont donc désactivées dans SOPHAL GMAO jusqu'à l'invitation et la création de comptes cibles ; le compte propriétaire déjà présent dans la cible reste le seul membre actif.
+- 210 autorisations de modules ont été conservées pour les 15 modules actifs. Elles sont associées aux UUID historiques des utilisateurs sources et ne deviennent effectives qu'après réassociation aux comptes Auth cibles.
+- 66 affectations de périmètre et 12 accès entrepôt ont également été conservés avec leurs UUID historiques. Un accès entrepôt du propriétaire a été relié au compte propriétaire cible.
 - Les 42 autorisations associées aux clés de modules retirés (Lots, Articles/Products et Fournisseurs) ont été volontairement exclues.
-- Une affectation de périmètre appartenant à un membre inactif a été laissée dans la source ; elle n'a pas été importée dans la cible pour respecter la validation des membres actifs.
-- Les identifiants Auth ont été rapprochés par email normalisé : 18 comptes correspondent avec le même UUID entre les deux projets. Aucun mot de passe ni secret Auth n'a été copié.
+- Un périmètre appartenant à un membre inactif n'a pas été importé.
+- La comparaison Auth entre les deux projets a identifié un seul utilisateur commun par email, avec des UUID différents. Aucun mot de passe ni secret Auth n'a été copié ; les autres utilisateurs devront être invités dans la cible puis leurs autorisations réassociées.
