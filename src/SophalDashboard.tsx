@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, AlertTriangle, ArrowLeftRight, ArrowRight, BarChart3, Boxes, Building2, CalendarCheck, CalendarClock, ClipboardCheck, ClipboardList, Clock3, FileText, FolderKanban, Gauge, Map as MapIcon, Package, RefreshCw, ScanBarcode, Settings, ShieldCheck, Smartphone, Users, Warehouse, Wrench } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
+import { isClosedGmaoStatus } from "./gmao-domain";
 import "./sophal-dashboard.css";
 
 type Row = Record<string, any>;
 type Props = { companyId: string; currency?: string; lang?: "fr" | "en" | "ar"; onNavigate: (page: any) => void; visibleModuleIds?: string[] };
 const today = () => new Date().toISOString().slice(0, 10);
-const isClosed = (value: unknown) => ["closed", "clôturée", "cloturee", "terminé", "termine", "resolved", "done", "completed", "réalisée", "realisee", "issued", "fulfilled"].includes(String(value ?? "").trim().toLowerCase());
+const isClosed = isClosedGmaoStatus;
 
 export default function SophalDashboard({ companyId, currency = "DZD", lang = "fr", onNavigate, visibleModuleIds }: Props) {
   const [data, setData] = useState({ equipment: [] as Row[], breakdowns: [] as Row[], pm: [] as Row[], requests: [] as Row[], products: [] as Row[], balances: [] as Row[], movements: [] as Row[], requestItems: [] as Row[] });
