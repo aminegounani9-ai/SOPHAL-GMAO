@@ -328,3 +328,4 @@ The stock guard is included in commit `091d4878e68797c2c17d67e95bf657c255dcd50`,
 - Existing SECURITY DEFINER RPCs remain in place pending individual body and authorization review; they are workflow-critical and must not be blanket-revoked based only on a generic advisor warning.
 - The duplicate relationship is handled by an explicit PostgREST FK hint; no FK was dropped and no existing records were rewritten.
 - Full browser testing with real Engineering/warehouse roles, including mobile camera permission and end-to-end WO → request → issue, remains required before calling the whole workflow fully verified.
+- The Engineering reliability dashboard also ranks the ten equipment records with the most breakdowns, including open failures and accumulated downtime, to support repeat-failure analysis.
