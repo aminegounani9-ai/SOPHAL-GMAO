@@ -1,0 +1,255 @@
+/* SOPHAL GMAO — unified visual system v3 */
+.app-shell.gmao-v2{
+  --gmao-canvas:#f1f5f2;
+  --gmao-ink:#18343a;
+  --gmao-muted:#738783;
+  --gmao-line:#dce7e1;
+  --gmao-teal:#087e78;
+  --gmao-deep:#102b36;
+  --gmao-lime:#c5df8a;
+  --ui-surface:#fff;
+  --ui-surface-2:#f7faf8;
+  --ui-line:#dce7e1;
+  --ui-muted:#738783;
+  --ui-text:#18343a;
+  background:#f1f5f2!important;
+  color:#18343a!important;
+  font-family:Inter,"Segoe UI",system-ui,sans-serif!important;
+}
+.app-shell.gmao-v2 .sidebar{
+  background:linear-gradient(160deg,#102630 0%,#153b43 54%,#0e2934 100%)!important;
+  border-right:1px solid rgba(205,232,218,.12)!important;
+  box-shadow:12px 0 36px rgba(10,35,40,.11)!important;
+}
+.app-shell.gmao-v2 .brand-mark{
+  background:linear-gradient(145deg,#d7eaa2,#77c39b)!important;
+  color:#14343a!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  box-shadow:0 9px 23px rgba(117,190,145,.22)!important;
+}
+.app-shell.gmao-v2 .workspace-switch{
+  background:rgba(237,248,242,.07)!important;
+  border:1px solid rgba(205,232,218,.15)!important;
+  border-radius:13px!important;
+}
+.app-shell.gmao-v2 .nav-group-title,
+.app-shell.gmao-v2 .nav-label{
+  color:#8eafa7!important;
+  letter-spacing:1.25px!important;
+  font-weight:850!important;
+}
+.app-shell.gmao-v2 .sidebar .nav-item{
+  min-height:43px!important;
+  border:1px solid transparent!important;
+  border-radius:11px!important;
+  color:#bfd1cc!important;
+  font-size:11.5px!important;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease!important;
+}
+.app-shell.gmao-v2 .sidebar .nav-item svg{color:#91b3aa!important}
+.app-shell.gmao-v2 .sidebar .nav-item:hover{
+  background:rgba(230,248,238,.085)!important;
+  border-color:rgba(199,231,214,.12)!important;
+  color:#fff!important;
+  transform:translateX(2px)!important;
+}
+.app-shell.gmao-v2 .sidebar .nav-item.active{
+  background:linear-gradient(105deg,rgba(109,190,143,.25),rgba(26,126,119,.2))!important;
+  border:1px solid rgba(176,224,163,.25)!important;
+  box-shadow:inset 3px 0 #c5df8a,0 7px 20px rgba(3,20,27,.17)!important;
+  color:#fff!important;
+}
+.app-shell.gmao-v2 .sidebar .nav-item.active svg{color:#d4ec9f!important}
+.app-shell.gmao-v2 .main-area{
+  background:radial-gradient(ellipse at 90% 0%,rgba(175,211,192,.18),transparent 34%),#f1f5f2!important;
+}
+.app-shell.gmao-v2 .topbar{
+  min-height:64px!important;
+  background:rgba(250,252,250,.94)!important;
+  border-bottom:1px solid #dce7e1!important;
+  box-shadow:0 5px 22px rgba(20,54,49,.045)!important;
+  backdrop-filter:blur(18px)!important;
+}
+.app-shell.gmao-v2 .global-search{
+  background:#f1f6f2!important;
+  border:1px solid #dce7e1!important;
+  border-radius:13px!important;
+}
+.app-shell.gmao-v2 .page-content{padding:29px 32px 42px!important}
+.app-shell.gmao-v2 .page-heading{margin-bottom:24px!important}
+.app-shell.gmao-v2 .page-heading .eyebrow{
+  color:#438b79!important;font-size:9px!important;font-weight:850!important;letter-spacing:1.7px!important
+}
+.app-shell.gmao-v2 .page-heading h1{
+  color:#17353b!important;font-size:clamp(24px,2.2vw,32px)!important;letter-spacing:-.9px!important;line-height:1.12!important
+}
+.app-shell.gmao-v2 .page-heading p{color:#738783!important;font-size:12px!important}
+.app-shell.gmao-v2 .panel,
+.app-shell.gmao-v2 .stat-card,
+.app-shell.gmao-v2 .dashboard-card,
+.app-shell.gmao-v2 .chart-card,
+.app-shell.gmao-v2 .content-card,
+.app-shell.gmao-v2 .report-card,
+.app-shell.gmao-v2 .module-card,
+.app-shell.gmao-v2 .section-card{
+  border:1px solid #dce7e1!important;
+  border-radius:16px!important;
+  background:linear-gradient(180deg,#fff,#fcfdfc)!important;
+  box-shadow:0 8px 25px rgba(22,57,49,.055),0 1px 2px rgba(22,57,49,.025)!important;
+}
+.app-shell.gmao-v2 .panel{padding:20px!important}
+.app-shell.gmao-v2 .stat-card{
+  position:relative!important;overflow:hidden!important;padding:20px!important;
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease!important
+}
+.app-shell.gmao-v2 .stat-card:after{
+  content:""!important;position:absolute!important;inset:0 0 auto!important;height:3px!important;
+  background:linear-gradient(90deg,#0d8078,#c5df8a)!important;opacity:.9!important
+}
+.app-shell.gmao-v2 .stat-card:hover{
+  transform:translateY(-3px)!important;border-color:#c8ded3!important;
+  box-shadow:0 14px 30px rgba(22,57,49,.09)!important
+}
+.app-shell.gmao-v2 .stat-value{color:#173b3d!important;font-weight:850!important}
+.app-shell.gmao-v2 .stat-icon{
+  border:1px solid #dcebe3!important;background:#edf6ef!important;color:#16806f!important;border-radius:11px!important
+}
+.app-shell.gmao-v2 .panel-head h3,
+.app-shell.gmao-v2 .panel-title,
+.app-shell.gmao-v2 .section-title{
+  color:#1b3b3e!important;font-weight:850!important;letter-spacing:-.15px!important
+}
+.app-shell.gmao-v2 .panel-head{border-bottom:1px solid #e9f0ec!important}
+.app-shell.gmao-v2 .table-wrap,
+.app-shell.gmao-v2 .tableWrap,
+.app-shell.gmao-v2 .table-container,
+.app-shell.gmao-v2 .table-responsive{
+  border:1px solid #dfe9e4!important;border-radius:13px!important;
+  box-shadow:0 2px 8px rgba(20,54,49,.025)!important;background:#fff!important
+}
+.app-shell.gmao-v2 table{border-collapse:separate!important;border-spacing:0!important}
+.app-shell.gmao-v2 th{
+  background:#eff5f1!important;color:#5e7772!important;font-size:9px!important;
+  font-weight:850!important;letter-spacing:.7px!important;border-bottom:1px solid #dce7e1!important
+}
+.app-shell.gmao-v2 td{color:#536d69!important;font-size:11px!important;border-bottom:1px solid #edf2ef!important}
+.app-shell.gmao-v2 tbody tr:hover td{background:#f5f9f6!important}
+.app-shell.gmao-v2 .primary-btn,
+.app-shell.gmao-v2 button.primary,
+.app-shell.gmao-v2 .btn-primary,
+.app-shell.gmao-v2 button[type=submit]:not(.secondary):not(.danger){
+  background:linear-gradient(135deg,#0d8178,#09665f)!important;
+  border:1px solid #0b716a!important;border-radius:10px!important;color:#fff!important;
+  box-shadow:0 6px 16px rgba(10,117,105,.17)!important;font-weight:800!important
+}
+.app-shell.gmao-v2 .primary-btn:hover,
+.app-shell.gmao-v2 button.primary:hover,
+.app-shell.gmao-v2 .btn-primary:hover{filter:brightness(1.04)!important;transform:translateY(-1px)!important}
+.app-shell.gmao-v2 .secondary-btn,
+.app-shell.gmao-v2 button.secondary,
+.app-shell.gmao-v2 .btn-secondary{
+  background:#edf5f0!important;border:1px solid #d9e6df!important;color:#28675c!important;border-radius:10px!important
+}
+.app-shell.gmao-v2 input:not([type=checkbox]):not([type=radio]):not([type=file]),
+.app-shell.gmao-v2 select,
+.app-shell.gmao-v2 textarea{
+  background:#f8fbf9!important;border:1px solid #d9e5df!important;border-radius:10px!important;
+  color:#1d3d40!important;box-shadow:none!important
+}
+.app-shell.gmao-v2 input:focus,
+.app-shell.gmao-v2 select:focus,
+.app-shell.gmao-v2 textarea:focus{
+  border-color:#69ad91!important;box-shadow:0 0 0 3px rgba(45,139,105,.12)!important;background:#fff!important
+}
+.app-shell.gmao-v2 label{color:#526d68!important}
+.app-shell.gmao-v2 .modal-backdrop,
+.app-shell.gmao-v2 .modalBack{
+  background:rgba(9,31,36,.56)!important;backdrop-filter:blur(5px)!important
+}
+.app-shell.gmao-v2 .modal-card,
+.app-shell.gmao-v2 .modal,
+.app-shell.gmao-v2 .gsp-spare-form-dialog{
+  border:1px solid #dce8e1!important;border-radius:18px!important;
+  box-shadow:0 28px 85px rgba(9,34,37,.3)!important;background:#fff!important
+}
+.app-shell.gmao-v2 .empty-state,
+.app-shell.gmao-v2 .empty{
+  color:#81918d!important
+}
+.app-shell.gmao-v2 .empty-icon{
+  background:linear-gradient(145deg,#eaf5ed,#e4f0ec)!important;color:#16806f!important
+}
+.app-shell.gmao-v2 .status-pill,
+.app-shell.gmao-v2 .badge{
+  border-radius:999px!important;font-weight:800!important
+}
+.app-shell.gmao-v2 .mobile-warehouse-assistant,
+.app-shell.gmao-v2 .mobileWarehouseAssistant{
+  color:#18343a!important
+}
+.app-shell.gmao-v2 .mwa-card,
+.app-shell.gmao-v2 .mobile-card,
+.app-shell.gmao-v2 .spare-mobile-card{
+  border:1px solid #dce7e1!important;border-radius:15px!important;background:#fff!important;
+  box-shadow:0 8px 23px rgba(22,57,49,.06)!important
+}
+.app-shell.gmao-v2 .gsp-spare-form-overlay{background:rgba(9,31,36,.56)!important;backdrop-filter:blur(5px)!important}
+.app-shell.gmao-v2 .gsp-spare-form-dialog{border-radius:18px!important}
+.app-shell.gmao-v2 .app-footer{border-top:1px solid #dce7e1!important;color:#82918d!important}
+@media(max-width:1100px){
+  .app-shell.gmao-v2 .page-content{padding:23px 20px 32px!important}
+}
+@media(max-width:760px){
+  .app-shell.gmao-v2 .page-content{padding:16px 12px 26px!important}
+  .app-shell.gmao-v2 .topbar{background:rgba(250,252,250,.97)!important}
+  .app-shell.gmao-v2 .panel{padding:15px!important;border-radius:14px!important}
+  .app-shell.gmao-v2 .stat-card{padding:16px!important}
+  .app-shell.gmao-v2 .table-wrap,
+  .app-shell.gmao-v2 .tableWrap,
+  .app-shell.gmao-v2 .table-container{border-radius:11px!important}
+}
+
+
+/* SOPHAL GMAO — desktop identity header and consistent brand */
+.app-shell.gmao-v2 .topbar{gap:16px!important;min-width:0}
+.app-shell.gmao-v2 .mobile-brand{
+  display:flex!important;align-items:center!important;gap:9px!important;flex:0 0 auto!important;
+  min-width:148px!important;padding-inline-end:14px!important;border-inline-end:1px solid var(--gmao-line,#dce7e1)!important;
+}
+.app-shell.gmao-v2 .mobile-brand .app-brand-mark{
+  width:36px!important;height:36px!important;flex:0 0 36px!important;padding:0!important;
+  overflow:hidden!important;border-radius:11px!important;background:#082544!important;box-shadow:0 5px 14px rgba(7,35,67,.18)!important;
+}
+.app-shell.gmao-v2 .mobile-brand .app-brand-image{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important}
+.app-shell.gmao-v2 .mobile-brand>b{color:#163a43!important;font:800 12px/1.1 Manrope,"Segoe UI",sans-serif!important;letter-spacing:.25px!important;white-space:nowrap!important}
+.app-shell.gmao-v2 .mobile-user-identity{
+  display:flex!important;align-items:center!important;gap:8px!important;flex:0 1 190px!important;min-width:0!important;
+  max-width:190px!important;margin-inline-start:auto!important;padding:5px 9px!important;
+  border:1px solid #dbe8df!important;border-radius:13px!important;
+  background:linear-gradient(120deg,#fff,#f1f7f1)!important;box-shadow:0 3px 12px rgba(21,65,54,.06)!important;
+}
+.app-shell.gmao-v2 .mobile-user-avatar{
+  display:grid!important;place-items:center!important;flex:0 0 31px!important;width:31px!important;height:31px!important;
+  border-radius:10px!important;background:linear-gradient(145deg,#0b5360,#168d80)!important;color:#fff!important;
+  font-size:10px!important;font-weight:900!important;
+}
+.app-shell.gmao-v2 .mobile-user-copy{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+.app-shell.gmao-v2 .mobile-user-copy>b{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:#173d42!important;font-size:10px!important;font-weight:850!important}
+.app-shell.gmao-v2 .mobile-user-copy>small{display:flex!important;align-items:center!important;gap:5px!important;color:#718a7d!important;font-size:8px!important;font-weight:750!important}
+.app-shell.gmao-v2.theme-dark .mobile-brand>b{color:#e8f2ed!important}
+.app-shell.gmao-v2.theme-dark .mobile-brand{border-inline-end-color:#2a4449!important}
+.app-shell.gmao-v2.theme-dark .mobile-user-identity{background:linear-gradient(120deg,#172f35,#12262e)!important;border-color:#315057!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important}
+.app-shell.gmao-v2.theme-dark .mobile-user-copy>b{color:#e7f1ec!important}
+.app-shell.gmao-v2.theme-dark .mobile-user-copy>small{color:#a0b7ad!important}
+@media(max-width:1100px){
+ .app-shell.gmao-v2 .topbar{gap:10px!important;padding-inline:18px!important}
+ .app-shell.gmao-v2 .mobile-brand{min-width:132px!important;padding-inline-end:9px!important}
+ .app-shell.gmao-v2 .mobile-user-identity{flex-basis:150px!important;max-width:150px!important}
+}
+@media(max-width:760px){
+ .app-shell.gmao-v2 .mobile-brand{min-width:0!important;flex:0 0 auto!important;padding:0!important;border:0!important;gap:6px!important}
+ .app-shell.gmao-v2 .mobile-brand .app-brand-mark{width:30px!important;height:30px!important;flex-basis:30px!important}
+ .app-shell.gmao-v2 .mobile-brand>b{font-size:10px!important}
+ .app-shell.gmao-v2 .mobile-user-identity{flex:0 1 auto!important;max-width:min(42vw,175px)!important;margin-inline-start:auto!important}
+ .app-shell.gmao-v2 .mobile-user-copy>b{max-width:calc(min(42vw,175px) - 55px)!important}
+}
