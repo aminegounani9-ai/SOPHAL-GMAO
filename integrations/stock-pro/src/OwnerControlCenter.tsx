@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { fetchAllRows } from "./lib/fetchAllRows";
+import "./OwnerControlCenter.css";
 
 const OWNER_ID = "710901a9-7967-45ab-8e5a-038da8081ce2";
 const PAGE_SIZE = 100;
