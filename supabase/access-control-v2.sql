@@ -60,6 +60,20 @@ create table if not exists public.access_user_assignments (
   unique(company_id,user_id,assignment_type,assignment_id)
 );
 
+
+-- Preserve permissions attached to each organizational/warehouse scope.
+create table if not exists public.access_user_assignment_permissions (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references public.companies(id) on delete restrict,
+  assignment_id uuid not null references public.access_user_assignments(id) on delete cascade,
+  module_key text not null,
+  action_key text not null check (action_key in
+    ('view','create','edit','delete','approve','validate','export','assign','manage','issue','receive','transfer','inventory')),
+  allowed boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique(company_id,assignment_id,module_key,action_key)
+);
+
 create table if not exists public.access_user_permission_overrides (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies(id) on delete restrict,
@@ -75,10 +89,12 @@ create table if not exists public.access_user_permission_overrides (
   unique(company_id,user_id,module_key,action_key)
 );
 
+create unique index if not exists effectif_company_id_id_uidx on public.effectif(company_id,id);
+
 create table if not exists public.access_employee_accounts (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies(id) on delete restrict,
-  effectif_id uuid not null references public.effectif(id) on delete restrict,
+  effectif_id uuid not null,
   user_id uuid unique references auth.users(id) on delete restrict,
   username text not null,
   status text not null default 'not_provisioned'
@@ -90,7 +106,9 @@ create table if not exists public.access_employee_accounts (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique(company_id,effectif_id),
-  unique(company_id,username)
+  unique(company_id,username),
+  constraint access_employee_accounts_effectif_company_fk
+    foreign key(company_id,effectif_id) references public.effectif(company_id,id) on delete restrict
 );
 
 create table if not exists public.access_audit_logs (
@@ -114,6 +132,8 @@ create index if not exists access_user_roles_lookup_idx
   on public.access_user_roles(company_id,user_id) where is_active;
 create index if not exists access_user_assignments_lookup_idx
   on public.access_user_assignments(company_id,user_id,assignment_type) where is_active;
+create index if not exists access_user_assignment_permissions_lookup_idx
+  on public.access_user_assignment_permissions(company_id,assignment_id,module_key);
 create index if not exists access_role_permissions_lookup_idx
   on public.access_role_permissions(company_id,role_id,module_key);
 create index if not exists access_audit_logs_timeline_idx
@@ -126,6 +146,7 @@ alter table public.access_role_permissions enable row level security;
 alter table public.access_user_roles enable row level security;
 alter table public.access_user_assignments enable row level security;
 alter table public.access_user_permission_overrides enable row level security;
+alter table public.access_user_assignment_permissions enable row level security;
 alter table public.access_employee_accounts enable row level security;
 alter table public.access_audit_logs enable row level security;
 
@@ -159,6 +180,21 @@ create policy access_user_assignments_read on public.access_user_assignments for
 using (user_id = (select auth.uid()) or private.has_company_access(company_id, array['owner','admin']));
 drop policy if exists access_user_assignments_write on public.access_user_assignments;
 create policy access_user_assignments_write on public.access_user_assignments for all to authenticated
+using (private.has_company_access(company_id, array['owner','admin']))
+with check (private.has_company_access(company_id, array['owner','admin']));
+
+
+drop policy if exists access_assignment_permissions_read on public.access_user_assignment_permissions;
+create policy access_assignment_permissions_read on public.access_user_assignment_permissions for select to authenticated
+using (
+  exists (
+    select 1 from public.access_user_assignments a
+    where a.id = assignment_id and a.company_id = access_user_assignment_permissions.company_id
+      and (a.user_id = (select auth.uid()) or private.has_company_access(company_id, array['owner','admin']))
+  )
+);
+drop policy if exists access_assignment_permissions_write on public.access_user_assignment_permissions;
+create policy access_assignment_permissions_write on public.access_user_assignment_permissions for all to authenticated
 using (private.has_company_access(company_id, array['owner','admin']))
 with check (private.has_company_access(company_id, array['owner','admin']));
 
