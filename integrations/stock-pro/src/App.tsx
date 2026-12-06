@@ -370,7 +370,7 @@ export default function App() {
     const permission=await Notification.requestPermission();
     if(permission==="granted"){
       setDesktopNotificationsEnabled(true);
-      if("serviceWorker" in navigator){const registration=await navigator.serviceWorker.ready;await registration.showNotification("SOPHAL GMAO",{body:lang==="ar"?"تم تفعيل الإشعارات بنجاح":"Notifications activées avec succès",icon:"/stock-pro/icon-192.svg"});}
+      if("serviceWorker" in navigator){const registration=await navigator.serviceWorker.ready;await registration.showNotification("SOPHAL GMAO",{body:lang==="ar"?"تم تفعيل الإشعارات بنجاح":"Notifications activées avec succès",icon:"/stock-pro/pwa-icon.svg"});}
     } else {
       setDesktopNotificationsEnabled(false);
       flash("error",lang==="ar"?"يرجى السماح بالإشعارات من إعدادات المتصفح":"Autorisez les notifications dans les paramètres du navigateur");
@@ -542,9 +542,9 @@ export default function App() {
         if(desktopNotificationsEnabled && "Notification" in window && Notification.permission==="granted"){
           const latest=fresh[0];
           if("serviceWorker" in navigator){
-            void navigator.serviceWorker.ready.then(reg=>reg.showNotification(latest.title,{body:latest.message,icon:"/stock-pro/icon-192.svg",badge:"/stock-pro/icon-192.svg",tag:latest.id,data:{url:"/"} })).catch(()=>{});
+            void navigator.serviceWorker.ready.then(reg=>reg.showNotification(latest.title,{body:latest.message,icon:"/stock-pro/pwa-icon.svg",badge:"/stock-pro/pwa-icon.svg",tag:latest.id,data:{url:"/"} })).catch(()=>{});
           } else {
-            new Notification(latest.title,{body:latest.message,icon:"/stock-pro/icon-192.svg"});
+            new Notification(latest.title,{body:latest.message,icon:"/stock-pro/pwa-icon.svg"});
           }
         }
       }
@@ -632,8 +632,8 @@ export default function App() {
       setNotifications(current=>current.some(item=>item.id===row.id)?current:[row,...current]);
       playNotificationSound();
       if(desktopNotificationsEnabled&&"Notification" in window&&Notification.permission==="granted"){
-        if("serviceWorker" in navigator)void navigator.serviceWorker.ready.then(reg=>reg.showNotification(row.title,{body:row.message,icon:"/stock-pro/icon-192.svg",badge:"/stock-pro/icon-192.svg",tag:row.id,data:{url:"/"}})).catch(()=>{});
-        else new Notification(row.title,{body:row.message,icon:"/stock-pro/icon-192.svg"});
+        if("serviceWorker" in navigator)void navigator.serviceWorker.ready.then(reg=>reg.showNotification(row.title,{body:row.message,icon:"/stock-pro/pwa-icon.svg",badge:"/stock-pro/pwa-icon.svg",tag:row.id,data:{url:"/"}})).catch(()=>{});
+        else new Notification(row.title,{body:row.message,icon:"/stock-pro/pwa-icon.svg"});
       }
     };
     const handleUpdate=(payload:any)=>{
