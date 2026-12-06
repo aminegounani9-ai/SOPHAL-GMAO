@@ -613,7 +613,7 @@ export default function App() {
     const {data:{subscription}} = supabase.auth.onAuthStateChange((event,next) => {
       if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
       setSession(next);
-      if (!next) { setCompanies([]); setCompany(null); setProducts([]); setModulePermissions({});setHasProjectAccess(false); }
+      if (!next) { setCompany(null); setProducts([]); setModulePermissions({});setHasProjectAccess(false); }
     });
     return () => subscription.unsubscribe();
   }, [loadCompanies]);
