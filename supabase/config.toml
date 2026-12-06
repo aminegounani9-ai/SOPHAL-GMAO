@@ -1,0 +1,9 @@
+# Preserve the production authentication mode for each Edge Function.
+# employee-login accepts unauthenticated login requests but verifies credentials
+# internally and enforces service-role-backed rate limits.
+[functions.employee-login]
+verify_jwt = false
+
+# This endpoint is intentionally disabled (HTTP 410) and remains JWT-protected.
+[functions.employee-suggest]
+verify_jwt = true

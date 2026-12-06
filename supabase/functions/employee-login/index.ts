@@ -48,6 +48,28 @@ Deno.serve(async (req: Request) => {
 
     const admin = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const publicAuth = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+    const clientIp = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const makeRateKey = async (value: string) => {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+      return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    };
+    const [ipAccountKey, accountKey] = await Promise.all([
+      makeRateKey("employee-login:ip-account:" + clientIp + ":" + username.toLowerCase()),
+      makeRateKey("employee-login:account:" + username.toLowerCase()),
+    ]);
+    const [ipLimit, accountLimit] = await Promise.all([
+      admin.rpc("consume_employee_login_attempt", { p_key_hash: ipAccountKey }),
+      admin.rpc("consume_employee_login_attempt", { p_key_hash: accountKey }),
+    ]);
+    if (ipLimit.error || accountLimit.error) {
+      console.error("employee-login rate limiter unavailable", ipLimit.error?.code || accountLimit.error?.code || "unknown");
+      return json({ error: "Service de connexion momentanément indisponible." }, 503);
+    }
+    if (ipLimit.data !== true || accountLimit.data !== true) {
+      return json({ error: "Trop de tentatives. Réessayez dans 15 minutes." }, 429);
+    }
+
     const { data: employee, error: employeeError } = await admin
       .from("effectif").select("id,email,actif,username").ilike("username", username).maybeSingle();
 
