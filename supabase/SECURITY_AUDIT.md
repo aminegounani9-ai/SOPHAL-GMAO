@@ -219,3 +219,12 @@ Approved hardening applied to production migration `20261206063600_validate_pm_t
 - Frontend no longer substitutes the current user's email or a generic label; a technician must be selected from the active staff dropdown before submission.
 - Production verification confirmed the function still has fixed empty `search_path`, remains SECURITY DEFINER, is executable by authenticated users only (not anon), and includes the active-company-effectif check. Security Advisor still reports the expected authenticated SECURITY DEFINER warning; this change does not eliminate that category.
 - No production PM completion transaction was created as a test. Authenticated end-to-end validation remains pending.
+
+
+### Warehouse access RLS performance — applied 2026-12-06
+
+- Supabase performance lint identified `auth.uid()` being evaluated from the `warehouse_user_access_self_or_admin_read` policy predicate.
+- Applied migration `20261206080000_optimize_warehouse_user_access_rls_auth_initplan`: changed `auth.uid()` to `(SELECT auth.uid())` in the policy predicate.
+- The policy still allows a user to read their own assignment rows and owners/admins to read company rows; no policy roles, write checks, membership rules, or table data changed.
+- Post-apply verification confirmed the stored predicate uses the scalar subquery. The performance lint result no longer includes `auth_rls_initplan` for this policy.
+- Other performance findings remain under review: duplicate indexes and multiple permissive policies. No indexes or access policies were removed as part of this pass because they need per-table constraint/dependency and behavior review.
