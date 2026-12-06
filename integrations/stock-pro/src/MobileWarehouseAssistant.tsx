@@ -7,6 +7,7 @@ import { fetchAllRows } from "./lib/fetchAllRows";
 import { applyAssignedScopeFilter } from "./lib/assignmentScope";
 import ModalPortal from "./ModalPortal";
 import { BrowserMultiFormatReader } from "@zxing/browser";
+import "./MobileWarehouseAssistant.css";
 
 type Props = {
   companyId:string; products:any[]; categories:any[]; warehouses:any[];
