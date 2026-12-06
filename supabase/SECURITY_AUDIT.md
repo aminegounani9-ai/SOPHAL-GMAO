@@ -574,3 +574,23 @@ Reviewed `project_tasks.assigned_to`, `project_task_assignees.user_id`, and `pro
 - Project forms previously used the full member list for new task assignments, milestone/risk owners, issue assignees, RACI entries, change approvers, and project manager/responsible selection.
 - Updated `ProjectManagement.tsx` and `ProjectManagementSuite.tsx` to use only `is_active=true` users in assignment selectors. Historical display/name resolution continues to use the full member list.
 - This aligns the UI with the database membership-validation triggers and avoids offering inactive accounts for new assignments. No data changed.
+
+
+
+### Machine-to-spare-part compatibility scope hardening — 2026-12-06
+
+A review of `src/EngineeringApp.tsx` found that the machine compatibility form inserts directly into `public.machine_pieces`. The previous INSERT/UPDATE policies authorized maintenance roles at company level only, and DELETE authorized owner/admin/manager without checking equipment scope. The previous INSERT policy also did not explicitly verify that the selected part reference belonged to the same company.
+
+Applied directly to the target Supabase project:
+- Replaced the INSERT policy with a scoped policy requiring the original maintenance role allowlist, equipment `create` scope for the machine tag, an exact same-company match between `equipment_id` and `machine`, and a same-company `engineering_part_refs` row for `piece_id`.
+- Replaced UPDATE with equivalent checks using equipment `edit` scope for both the existing and resulting row.
+- Replaced DELETE with the original owner/admin/manager allowlist plus equipment `delete` scope.
+- Kept the existing company-member SELECT policy unchanged.
+
+Preflight and post-change integrity checks:
+- `machine_pieces` contains 5 rows.
+- 0 invalid equipment links, 0 machine-tag mismatches, and 0 part-reference/company mismatches.
+- All 5 rows reference Engineering-source equipment.
+- Post-change policy catalog inspection confirms the scoped INSERT/UPDATE/DELETE policies and unchanged SELECT policy.
+
+No rows were inserted, updated, or deleted. No production transaction/E2E test was run. The change was applied directly because migration-history reconciliation remains unresolved; it is documented here but not added to the migration directory. Do not run `db push` or migration repair to replay it.
