@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import {
   Activity, AlertTriangle, ArrowLeft, Boxes, CalendarDays, CheckCircle2, Clock3, Gauge,
   LogIn, Plus, RefreshCw, ShieldCheck, Wrench, Save, Pencil, Users, Package,
-  X, ScanBarcode
+  X, ScanBarcode, ClipboardList, Timer
 } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import { fetchAllRows } from "../integrations/stock-pro/src/lib/fetchAllRows";
@@ -704,6 +704,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     return [...map.entries()].sort((a,b)=>b[1].total-a[1].total).slice(0,8);
   })();
   const dashboardMaxMonthly = Math.max(1,...dashboardMonthly.map(x=>x[1]));
+  const dashboardMaxUnit = Math.max(1,...dashboardUnits.map(([,value])=>value.total));
 
   return <div className={"engineering-app theme-" + theme + (embedded ? " eng-embedded" : "")} style={{ "--eng-accent": brandPrimary || "#087e78", "--eng-green": brandAccent || "#6f9f68" } as any}>
     {!embedded&&<header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES</span><div><span>{user.email}</span><button onClick={signOut}>Déconnexion</button></div></header>}
@@ -758,7 +759,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
               {dashboardMonthly.length ? <div className="eng-dashboard-bars">{dashboardMonthly.map(([month,count])=><div className="eng-dashboard-bar-col" key={month}><strong>{count}</strong><div className="eng-dashboard-bar-track"><span style={{height:Math.max(5,count/dashboardMaxMonthly*100)+"%"}}/></div><small>{month}</small></div>)}</div> : <Empty text="Aucun WO sur cette période."/>}
             </section>
             <section className="eng-panel"><PanelTitle title="Pannes par unité" meta="Volume, ouvertes et downtime"/>
-              {dashboardUnits.length ? <div className="eng-dashboard-unit-list">{dashboardUnits.map(([unit,value])=><div className="eng-dashboard-unit-row" key={unit}><div><strong>{unit}</strong><small>{value.total} WO · {value.open} ouverts · {value.downtime.toLocaleString("fr-FR")} min</small></div><div className="eng-dashboard-unit-track"><span style={{width:Math.min(100,value.total/Math.max(1,dashboardUnits[0][1].total)*100)+"%"}}/></div></div>)}</div> : <Empty text="Aucune donnée par unité."/>}
+              {dashboardUnits.length ? <div className="eng-dashboard-unit-list">{dashboardUnits.map(([unit,value])=><div className="eng-dashboard-unit-row" key={unit}><div><strong>{unit}</strong><small>{value.total} WO · {value.open} ouverts · {value.downtime.toLocaleString("fr-FR")} min</small></div><div className="eng-dashboard-unit-track"><span style={{width:Math.min(100,value.total/dashboardMaxUnit*100)+"%"}}/></div></div>)}</div> : <Empty text="Aucune donnée par unité."/>}
             </section>
           </div>
 
