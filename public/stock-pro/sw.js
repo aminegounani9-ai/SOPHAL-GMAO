@@ -1,4 +1,4 @@
-const CACHE_NAME = "stock-project-management-shell-v12";
+const CACHE_NAME = "sophal-gmao-shell-v13";
 const APP_SHELL = ["/", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -44,8 +44,8 @@ self.addEventListener("push", (event) => {
   const title = payload.title || "Stock & Project Management";
   const options = {
     body: payload.body || payload.message || "Une nouvelle activité nécessite votre attention.",
-    icon: payload.icon || "/brand-mark.svg",
-    badge: payload.badge || "/icon-192.svg",
+    ...(payload.icon ? { icon: payload.icon } : {}),
+    ...(payload.badge ? { badge: payload.badge } : {}),
     tag: payload.tag || payload.id || "stock-project-management-notification",
     renotify: true,
     data: { url: payload.url || "/" }
