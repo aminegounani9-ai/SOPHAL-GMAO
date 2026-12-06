@@ -285,3 +285,24 @@ After the duplicate-index cleanup, Supabase Performance Advisor reports:
 - A fresh PostgreSQL catalog comparison reports zero exact duplicate index pairs in schema `public`.
 
 The unindexed-FK findings were not auto-fixed. They require prioritization by table growth, query plans, write overhead, and the exact composite column order. Several affected tables are currently small or have low/unknown row estimates, and blindly adding every suggested index would increase write and storage costs. The unused-index findings were also not treated as a drop list: usage statistics may reset after restarts and indexes may support infrequent maintenance, FK enforcement, or future workflows. No further index changes were made in this pass.
+
+
+### Foreign-key index review — PM history index applied 2026-12-06
+
+Reviewed the remaining foreign-key index findings against table sizes, estimated live rows, existing index definitions, and observed scan counters.
+
+One finding was prioritized:
+- `public.pm_realisees(id_pm_prog)` references `pm_programmees(id)` with `ON DELETE CASCADE`.
+- `pm_realisees` contains approximately 1,331 live rows and the relationship is used by PM history workflows.
+- No valid index had `id_pm_prog` as its leading key column.
+
+Applied directly to the target database:
+```sql
+CREATE INDEX IF NOT EXISTS pm_realisees_id_pm_prog_idx
+ON public.pm_realisees USING btree (id_pm_prog);
+```
+Post-change verification confirmed the index exists, is valid and ready, and occupies approximately 48 kB. The catalog count of public foreign keys without a covering child-side index decreased from 35 to 34. No rows, foreign-key definitions, or application permissions were changed.
+
+The other findings were not mass-indexed: most affected tables currently contain very few rows or are empty, and additional indexes would add write/storage overhead without demonstrated benefit. Revisit as those tables grow or query plans identify a bottleneck.
+
+This was applied directly to the target database. Because production migration history reconciliation remains unresolved, it is documented here rather than added to the normal migrations directory or replayed through `db push`.
