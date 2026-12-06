@@ -306,3 +306,27 @@ Post-change verification confirmed the index exists, is valid and ready, and occ
 The other findings were not mass-indexed: most affected tables currently contain very few rows or are empty, and additional indexes would add write/storage overhead without demonstrated benefit. Revisit as those tables grow or query plans identify a bottleneck.
 
 This was applied directly to the target database. Because production migration history reconciliation remains unresolved, it is documented here rather than added to the normal migrations directory or replayed through `db push`.
+
+
+### PM completion insert path locked to the validated RPC — 2026-12-06
+
+Preflight confirmed that `authenticated` had direct INSERT privilege on `public.pm_realisees` and the permissive `pm_realisees_insert_maintenance` policy allowed maintenance-role users to insert completion rows directly. That bypassed the active-effectif technician validation implemented in `public.complete_engineering_pm(...)`.
+
+Applied directly to the target database:
+```sql
+REVOKE INSERT ON TABLE public.pm_realisees FROM anon, authenticated;
+DROP POLICY IF EXISTS pm_realisees_insert_maintenance ON public.pm_realisees;
+```
+
+Post-change verification:
+- `anon` INSERT privilege: false.
+- `authenticated` INSERT privilege: false.
+- `service_role` INSERT privilege: retained.
+- RLS remains enabled.
+- `complete_engineering_pm(bigint,text,text,text,integer,text)` remains owned by `postgres`, SECURITY DEFINER, and fixed to an empty `search_path`.
+- RPC EXECUTE: authenticated true; anon false.
+- Read, update and manager-delete policies were not changed.
+
+The application already completes PM through this RPC; no frontend change was needed. No PM history rows were inserted, updated or deleted. No production transaction test was run.
+
+This was applied directly to the target database and documented here. It was not added to the normal migration chain because production migration-history reconciliation remains unresolved; do not use `db push` or migration repair to replay it.
