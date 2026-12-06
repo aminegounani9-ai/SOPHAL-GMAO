@@ -364,3 +364,33 @@ html[data-theme="light"] .gsp-modal-portal-root{color-scheme:light}
 .app-shell.gmao-v2 :is(.nav-item,.primary-btn,.secondary-btn,.eng-primary,.eng-secondary,.ops-icon-btn,.eng-icon-btn) svg.lucide{flex:0 0 auto}
 .app-shell.gmao-v2 :is(.eng-table-wrap,.ops-table-wrap,.data-table-wrap,.table-wrap,.pms-table-wrap,.pm-table-wrap){max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
 .app-shell.gmao-v2 :is(.eng-table-wrap,.ops-table-wrap,.data-table-wrap,.table-wrap,.pms-table-wrap,.pm-table-wrap) table{max-width:100%}
+
+
+/* SOPHAL GMAO — layout and White Label source-of-truth correction
+   The desktop shell is block-based with a fixed sidebar. Keep the content
+   aligned to that single sidebar offset; never combine flex-basis and margin. */
+.app-shell.gmao-v2{display:block!important;min-height:100dvh}
+.app-shell.gmao-v2 .sidebar{position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;width:282px!important;height:100dvh!important;min-height:0!important;flex:none!important;z-index:10020!important}
+.app-shell.gmao-v2[dir="rtl"] .sidebar{left:auto!important;right:0!important}
+.app-shell.gmao-v2 .main-area{display:flex!important;flex-direction:column!important;min-width:0!important;width:calc(100% - 282px)!important;height:100dvh!important;min-height:0!important;margin:0 0 0 282px!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}
+.app-shell.gmao-v2[dir="rtl"] .main-area{margin:0 282px 0 0!important}
+.app-shell.gmao-v2 .topbar{flex:0 0 auto!important}
+.app-shell.gmao-v2 .page-content{flex:1 0 auto!important;width:100%!important;max-width:none!important;min-width:0!important;min-height:0!important;margin:0!important;overflow:visible!important}
+.app-shell.gmao-v2 .app-footer{flex:0 0 auto!important}
+.app-shell.gmao-v2 .mobile-brand{display:none!important}
+@media (min-width:761px) and (max-width:1199px){
+ .app-shell.gmao-v2 .sidebar{width:244px!important}
+ .app-shell.gmao-v2 .main-area{width:calc(100% - 244px)!important;margin-left:244px!important}
+ .app-shell.gmao-v2[dir="rtl"] .main-area{margin-left:0!important;margin-right:244px!important}
+}
+@media (max-width:760px){
+ .app-shell.gmao-v2{display:block!important;height:auto!important;min-height:100dvh!important;overflow:visible!important}
+ .app-shell.gmao-v2 .sidebar{position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;width:min(292px,86vw)!important;height:100dvh!important;min-height:0!important;transform:translateX(-105%)!important}
+ .app-shell.gmao-v2[dir="rtl"] .sidebar{left:auto!important;right:0!important;transform:translateX(105%)!important}
+ .app-shell.gmao-v2 .sidebar.mobile-nav-open{transform:translateX(0)!important}
+ .app-shell.gmao-v2 .main-area{display:flex!important;flex-direction:column!important;width:100%!important;height:auto!important;min-height:100dvh!important;margin:0!important;overflow:visible!important;padding-bottom:calc(70px + env(safe-area-inset-bottom))!important}
+ .app-shell.gmao-v2 .page-content{flex:1 0 auto!important;overflow:visible!important;max-width:100%!important;padding:18px 14px calc(28px + env(safe-area-inset-bottom))!important}
+ .app-shell.gmao-v2 .mobile-brand{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important}
+ .app-shell.gmao-v2 .mobile-brand .brand-mark{width:30px!important;height:30px!important;flex-basis:30px!important}
+ .app-shell.gmao-v2 .mobile-brand .app-brand-image{width:22px!important;height:22px!important}
+}

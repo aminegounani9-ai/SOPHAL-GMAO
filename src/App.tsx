@@ -15,7 +15,7 @@ export default function App() {
     <main className="boot-screen" role="status" aria-live="polite">
       <div className="boot-orbit boot-orbit-one" />
       <div className="boot-orbit boot-orbit-two" />
-      <div className="boot-brand"><img src="/stock-pro/sophal-mark.svg" alt="" /></div>
+      <div className="boot-brand"><span aria-hidden="true">S</span></div>
       <span className="boot-kicker">ENGINEERING · MAINTENANCE · STOCK</span>
       <h1>SOPHAL <em>GMAO</em></h1>
       <p>Plateforme unifiée de maintenance et de gestion de stock</p>
