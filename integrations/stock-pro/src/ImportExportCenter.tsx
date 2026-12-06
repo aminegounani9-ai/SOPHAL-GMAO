@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { Download, FileSpreadsheet, Upload, X, AlertCircle, CheckCircle2 } from "lucide-react";
-import * as XLSX from "xlsx";
 import { supabase } from "./lib/supabase";
 import { fetchAllRows } from "./lib/fetchAllRows";
 
@@ -73,7 +72,7 @@ export default function ImportExportCenter({companyId,lang,canImport,onClose,onD
  };
  const template=async()=>{
   if(!supabase)return;setBusy(true);setMessage("");try{
-   const refs=await refsFor(),wb=XLSX.utils.book_new();
+   const [XLSX,refs]=await Promise.all([import("xlsx"),refsFor()]),wb=XLSX.utils.book_new();
    const sample=[ds.fields.map(f=>f.key),ds.fields.map(()=> "")];
    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sample),"Data");
    const instructions=[["INSTRUCTIONS / INSTRUCTIONS"],["Module",ds.label],["Table",ds.table],["Clé de mise à jour",ds.key],["Champs obligatoires",ds.fields.filter(f=>f.required).map(f=>f.key).join(", ")||"Aucun"],["Règles","Ne pas modifier les en-têtes. Une ligne = un enregistrement."],["Relations","Utiliser les codes exacts affichés dans la feuille Références."],["Import","Les lignes sont traitées séparément. Les lignes existantes sont mises à jour. Aucune suppression."],["Valeurs booléennes","true / false"],["Nombres","Utiliser des nombres, sans unité ni séparateur de milliers."],["Date","Format YYYY-MM-DD si un champ date est proposé."]];
@@ -84,7 +83,7 @@ export default function ImportExportCenter({companyId,lang,canImport,onClose,onD
  };
  const exportData=async()=>{
   if(!supabase)return;setBusy(true);setMessage("");try{
-   const rows=await getRows(ds.table);let out:any[]=[];
+   const XLSX=await import("xlsx");const rows=await getRows(ds.table);let out:any[]=[];
    const refs=await refsFor();
    const name=(table:string,id:any,field="code")=>refs[table]?.find((x:any)=>x.id===id)?.[field]||"";
    if(ds.id==="spare_parts"){
@@ -109,6 +108,7 @@ export default function ImportExportCenter({companyId,lang,canImport,onClose,onD
   const issues:string[]=[];let success=0;
   try{
    if(file.size>MAX_IMPORT_FILE_BYTES)throw new Error("Fichier trop volumineux : limite de 10 Mo.");
+   const XLSX=await import("xlsx");
    const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellFormula:false,cellHTML:false,sheetRows:MAX_IMPORT_ROWS+2,WTF:false}),sheet=wb.Sheets.Data||wb.Sheets[wb.SheetNames[0]];if(!sheet)throw new Error("Feuille Data introuvable");
    const raw=XLSX.utils.sheet_to_json<Record<string,any>>(sheet,{defval:"",raw:false});if(!raw.length)throw new Error("Aucune ligne à importer");
    if(raw.length>MAX_IMPORT_ROWS)throw new Error("Import limité à 5 000 lignes par fichier.");
