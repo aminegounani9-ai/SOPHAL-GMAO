@@ -703,9 +703,9 @@ export default function App() {
     }
     setBusy(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
-      if (error) throw error;
-      const { data: completion, error: completionError } = await supabase.functions.invoke("employee-password-change-complete");
+      const { data: completion, error: completionError } = await supabase.functions.invoke("employee-password-change-complete", {
+        body: { new_password: newPassword }
+      });
       if (completionError) throw completionError;
       if (completion?.error) throw new Error(completion.error);
       const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
