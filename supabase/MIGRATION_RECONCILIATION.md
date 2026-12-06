@@ -96,3 +96,10 @@ Their commit times closely correspond to the two Supabase history versions `2026
 The live canonical function matches the later, strengthened implementation: `SECURITY DEFINER`, fixed empty `search_path`, authenticated execute allowed, anon execute denied. The legacy compatibility function is `SECURITY INVOKER`, also has a fixed empty `search_path`, and denies anon execution.
 
 This reduces the duplicate-name concern: it appears to represent a deliberate two-step migration evolution rather than an unexplained repeated operation. Keep the current final SQL source; do not rewrite historical migration records.
+
+### Branch-wide source recovery check — 2026-12-06
+
+The repository's eight non-main branches were also checked by resolving each branch head and listing its tracked `supabase/migrations/` files. The check did not recover any of the 13 missing applied migration sources listed above. The feature branches retain copies of the four already-known migration files with version/name drift, but no additional original SQL for the missing baseline migrations was found.
+
+This was a read-only branch/tree inspection. No branch was merged, no file was copied into `main`, and no migration history or database object was changed. The 13 original sources remain unrecovered; the safe operating rule above remains in force.
+
