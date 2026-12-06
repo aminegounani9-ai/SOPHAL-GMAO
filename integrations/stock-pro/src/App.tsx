@@ -893,24 +893,6 @@ export default function App() {
     catch (error:any) { flash("error",error.message||"Impossible de changer de société."); }
   }
 
-  async function createCompany(e: FormEvent) {
-    e.preventDefault();
-    if (!supabase || !session?.user || !isPlatformOwner || !companyName.trim()) return;
-    setBusy(true);
-    try {
-      const slug = companyName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,55) + "-" + crypto.randomUUID().slice(0,6);
-      const {data,error} = await supabase.rpc("create_company_for_platform_owner",{p_name:companyName.trim(),p_slug:slug});
-      if (error) throw error;
-      const created = (Array.isArray(data) ? data[0] : data) as Company | null;
-      if (!created?.id) throw new Error("La société a été créée mais sa confirmation est introuvable. Actualisez la page.");
-      setCompanyName("");
-      setSettingsForm({name:created.name,legal_name:"",tax_number:"",phone:"",email:"",address:"",city:"",country:"Algeria",currency_code:created.currency_code||"DZD",brand_display_name:"",brand_logo_url:"",brand_primary_color:"#315FAE",brand_secondary_color:"#1E3A5F",brand_accent_color:"#38A6A0",custom_domain:"",custom_domain_status:"not_configured"});setBrandLogoFile(null);
-      await loadCompanies(session.user.id,created.id);
-      flash("success",t.companyCreated);
-    } catch (e:any) { flash("error",e.message); }
-    finally { setBusy(false); }
-  }
-
   async function deleteRecord(kind:"products"|"warehouses",row:any){if(!supabase||!company)return;const label=row.name||row.sku||"cet enregistrement";if(!window.confirm("Supprimer définitivement « "+label+" » ? Si des opérations y sont liées, la base refusera la suppression."))return;try{const {error}=await supabase!.from(kind).delete().eq("id",row.id).eq("company_id",company.id);if(error)throw error;await loadWorkspace(company.id);flash("success","Enregistrement supprimé.");}catch(e:any){flash("error","Suppression impossible : "+e.message);}}
 
   async function openWarehouseEditor(row?:any) {
