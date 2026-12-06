@@ -2,7 +2,7 @@
 
 ## Current status
 
-<badge>Source recovery complete; provenance review open</badge>
+**Status:** Source recovery complete; provenance review open.
 
 Production project `hjuidamnavreywfguhww` contains **31 applied migration records**. The current `main` branch contains **21 SQL files** in `supabase/migrations`.
 
