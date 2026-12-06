@@ -10,7 +10,7 @@ A new access-control layer for SOPHAL SPA, company id `496c6d2b-df22-4859-af96-4
 - Legacy access data: `company_members` 18 rows, `user_module_permissions` 210 rows, `user_scope_assignments` 66 rows, and `warehouse_user_access` 12 rows.
 - The existing helper signature is `private.has_company_access(_company_id uuid, _roles text[])`, SECURITY DEFINER.
 - The existing audit table is `platform_audit_logs`; the new V2 audit table is separately named `access_audit_logs`. Do not confuse the two.
-- Supabase currently reports applied migrations through `20261206064310_remove_duplicate_management_read_policies`. This inventory alone does not prove that repository migration files and production history are reconciled; do not apply the new SQL until that comparison is complete.
+- Supabase reports 27 applied migration versions through `20261206064310_remove_duplicate_management_read_policies`, while the repository migration directory currently exposes a different set of timestamped filenames (including `20261204193000_*`, `20261204210000_*`, and `20261206064101_*`). The version/name sets do not line up one-to-one, so migration-history drift is confirmed. Do not apply the new SQL, run `db push`, repair versions, or edit `schema_migrations` until every applied version is reconciled to its exact SQL source and every repository-only migration is accounted for.
 - Supabase's security inspection reports `private.employee_login_rate_limits` has RLS disabled. Do not auto-enable it without designing and reviewing the required policies; the security finding must remain visible until explicitly remediated.
 
 ## Target model
