@@ -25,6 +25,7 @@
     "vite": "^6.0.0",
     "wrangler": "^4.0.0",
     "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0"
+    "@types/react-dom": "^19.0.0",
+    "@types/qrcode": "^1.5.5"
   }
 }
