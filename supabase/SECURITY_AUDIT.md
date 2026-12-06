@@ -642,3 +642,25 @@ Post-change verification:
 - Current request-line row count: 12; no rows were changed by this remediation.
 
 No production request, approval, issue, or stock movement was generated as a test. No data was inserted, updated, or deleted. The direct database change is documented but not added to the migration directory while migration-history reconciliation remains unresolved; do not run `db push` or migration repair to replay it.
+
+
+
+### Serialized-stock column privilege hardening — 2026-12-06
+
+The serial-number UI in `integrations/stock-pro/src/SpareParts.tsx` inserts serial records on receipt and updates only the `status` column when the user changes a serial's state. The previous table-level UPDATE grant allowed an authenticated client with the relevant warehouse scope to change other fields as well, including product, warehouse, location, serial number, and received timestamp.
+
+Applied directly to the target Supabase project:
+- Revoked table-level UPDATE from PUBLIC, anon, and authenticated on `public.stock_serial_numbers`.
+- Granted authenticated users column-level UPDATE on `status` only.
+- Kept the existing scoped UPDATE RLS policy, which still requires lots/stock edit permission and warehouse edit scope.
+- Kept INSERT and SELECT behavior unchanged.
+
+Verification:
+- Authenticated table-level UPDATE=false.
+- Authenticated UPDATE(status)=true.
+- Authenticated UPDATE(warehouse_id/product_id/serial_number)=false.
+- Anon UPDATE(status)=false.
+- The table currently contains no serial-number rows; no operational data changed.
+- No production status-change transaction was generated as a test.
+
+The current UI's status choices remain constrained by the existing database CHECK constraint (`in_stock`, `reserved`, `sold`, `returned`, `quarantine`, `scrapped`). This pass did not add business transition rules or connect serial status changes to stock movements; those semantics require a separate workflow design. No migration file was added while migration-history reconciliation remains unresolved.
