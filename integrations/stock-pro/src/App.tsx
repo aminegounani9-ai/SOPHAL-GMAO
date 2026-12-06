@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import {
   Activity, Bell, Boxes, Building2, CheckCheck, ChevronDown, CircleHelp, FileSpreadsheet, Download, FolderKanban, Map as MapIcon, Gauge,
   LayoutDashboard, LogOut, Package, Plus, Search, Settings,
-  Users, Warehouse, Smartphone, X, Languages, ShieldCheck, ArrowLeftRight, ClipboardCheck, BarChart3, ScanBarcode, Wrench, Trash2, Menu, Moon, Sun
+  Users, Warehouse, Smartphone, X, Languages, ShieldCheck, ArrowLeftRight, ClipboardCheck, BarChart3, ScanBarcode, Wrench, Trash2, Menu, Moon, Sun, PlayCircle
 } from "lucide-react";
 import ModuleErrorBoundary from "./ModuleErrorBoundary";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
@@ -194,7 +194,6 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [newPassword, setNewPassword] = useState("");
-  const [companies, setCompanies] = useState<Company[]>([]);
   const [accessPending, setAccessPending] = useState(false);
   const [company, setCompany] = useState<Company|null>(null);
   useEffect(()=>{if(!company)return;setBrandLogo(company.brand_logo_url||"");},[company?.id,company?.brand_logo_url]);
@@ -213,7 +212,6 @@ export default function App() {
   const [members, setMembers] = useState<any[]>([]);
   const [onlineTeamUsers,setOnlineTeamUsers]=useState<Record<string,{name:string;since:string}>>({});
   const [myScopeAssignments,setMyScopeAssignments]=useState<any[]>([]);
-  const [companyRoles, setCompanyRoles] = useState<Record<string,string>>({});
   const [currentRole, setCurrentRole] = useState("viewer");
   useEffect(()=>{
     if(!supabase||!session?.user?.id||!company?.id){setOnlineTeamUsers({});return;}
@@ -554,28 +552,24 @@ export default function App() {
     setNotifications(rows);
   },[company?.id,session?.user?.id,soundEnabled,desktopNotificationsEnabled,playNotificationSound]);
 
-  const loadCompanies = useCallback(async (userId: string, preferredCompanyId?: string) => {
+  const loadCompanies = useCallback(async (userId: string) => {
     if (!supabase) return;
     const {data: memberships,error} = await fetchAllRows(() => supabase!.from("company_members").select("company_id,role").eq("user_id",userId).eq("company_id",SOPHAL_COMPANY_ID).eq("is_active",true).order("company_id"));
     if (error) throw error;
-    const ids = (memberships ?? []).map((m:any) => m.company_id).filter((id:string) => id === SOPHAL_COMPANY_ID);
-    const roleMap = Object.fromEntries((memberships ?? []).map((m:any)=>[m.company_id,m.role]));
-    setCompanyRoles(roleMap);
     if (!ids.length) {
       const {data: pendingMemberships,error: pendingError}=await supabase!.from("company_members").select("company_id").eq("user_id",userId).eq("company_id",SOPHAL_COMPANY_ID).eq("is_active",false).limit(1);
       setAccessPending(!pendingError&&Boolean(pendingMemberships?.length));
-      setCompanies([]); setCompany(null); setCurrentRole("viewer"); setIsAdmin(false); setModulePermissions({}); return;
+      setCompany(null); setCurrentRole("viewer"); setIsAdmin(false); setModulePermissions({}); return;
     }
     setAccessPending(false);
-    const {data,error: companyError} = await fetchAllRows(() => supabase!.from("companies").select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").in("id",ids).order("created_at").order("id"));
+    const {data,error: companyError} = await fetchAllRows(() => supabase!.from("companies").select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").eq("id",SOPHAL_COMPANY_ID));
     if (companyError) throw companyError;
     const list = (data ?? []) as Company[];
-    setCompanies(list);
-    const chosen = (preferredCompanyId ? list.find(item=>item.id===preferredCompanyId) : null) ?? list[0] ?? null;
+    const chosen = list[0] ?? null;
     setCompany(chosen);
     setBrandLogoFile(null);
     setSettingsForm({name:chosen?.name||"",legal_name:chosen?.legal_name||"",tax_number:chosen?.tax_number||"",phone:chosen?.phone||"",email:chosen?.email||"",address:chosen?.address||"",city:chosen?.city||"",country:chosen?.country||"Algeria",currency_code:chosen?.currency_code||"DZD",brand_display_name:chosen?.brand_display_name||"",brand_logo_url:chosen?.brand_logo_url||"",brand_primary_color:chosen?.brand_primary_color||"#315FAE",brand_secondary_color:chosen?.brand_secondary_color||"#1E3A5F",brand_accent_color:chosen?.brand_accent_color||"#38A6A0",custom_domain:chosen?.custom_domain||"",custom_domain_status:chosen?.custom_domain_status||"not_configured"});
-    const chosenRole = chosen ? (roleMap[chosen.id]||"viewer") : "viewer";
+    const chosenRole = chosen ? ((memberships ?? [])[0]?.role || "viewer") : "viewer";
     setCurrentRole(chosenRole);
     const chosenIsAdmin = ["owner","admin"].includes(chosenRole);
     setIsAdmin(chosenIsAdmin);
@@ -911,7 +905,7 @@ export default function App() {
     try{
       const payload={name:settingsForm.name?.trim(),legal_name:settingsForm.legal_name?.trim()||null,tax_number:settingsForm.tax_number?.trim()||null,phone:settingsForm.phone?.trim()||null,email:settingsForm.email?.trim()||null,address:settingsForm.address?.trim()||null,city:settingsForm.city?.trim()||null,country:settingsForm.country?.trim()||"Algeria",currency_code:settingsForm.currency_code||"DZD"};
       const {data,error}=await supabase!.from("companies").update(payload).eq("id",company.id).select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").single();
-      if(error)throw error;setCompany(data as Company);setCompanies(list=>list.map(x=>x.id===company.id?data as Company:x));flash("success","Paramètres de l'entreprise enregistrés.");
+      if(error)throw error;setCompany(data as Company);flash("success","Paramètres SOPHAL enregistrés.");
     }catch(e:any){flash("error",e.message)}finally{setBusy(false)}
   }
 
@@ -933,13 +927,13 @@ export default function App() {
       const domainChanged=rawDomain!==(company.custom_domain||"");
       const payload={brand_display_name:settingsForm.brand_display_name?.trim()||null,brand_logo_url:logoUrl,brand_primary_color:settingsForm.brand_primary_color||"#315FAE",brand_secondary_color:settingsForm.brand_secondary_color||"#1E3A5F",brand_accent_color:settingsForm.brand_accent_color||"#38A6A0",custom_domain:rawDomain||null,custom_domain_status:rawDomain?(domainChanged?"pending":(company.custom_domain_status||"pending")):"not_configured"};
       const {data,error}=await supabase!.from("companies").update(payload).eq("id",company.id).select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").single();
-      if(error)throw error;setCompany(data as Company);setCompanies(list=>list.map(x=>x.id===company.id?{...x,...data} as Company:x));setSettingsForm(v=>({...v,brand_logo_url:logoUrl||"",custom_domain:rawDomain,custom_domain_status:payload.custom_domain_status}));setBrandLogoFile(null);flash("success",lang==="ar"?"تم حفظ الهوية البصرية للشركة.":lang==="en"?"Company branding saved.":"Identité visuelle de l'entreprise enregistrée.");
+      if(error)throw error;setCompany(data as Company);setSettingsForm(v=>({...v,brand_logo_url:logoUrl||"",custom_domain:rawDomain,custom_domain_status:payload.custom_domain_status}));setBrandLogoFile(null);flash("success",lang==="ar"?"تم حفظ الهوية البصرية للشركة.":lang==="en"?"Company branding saved.":"Identité visuelle de l'entreprise enregistrée.");
     }catch(error:any){flash("error",error.message||"Impossible d'enregistrer la marque.");}finally{setBusy(false);}
   }
 
   async function signOut() {
     if (supabase) await supabase.auth.signOut();
-    setSession(null); setCompany(null); setCompanies([]); setProducts([]); setMembers([]); setCompanyRoles({}); setCurrentRole("viewer"); setIsAdmin(false);
+    setSession(null); setCompany(null); setProducts([]); setMembers([]); setCurrentRole("viewer"); setIsAdmin(false);
   }
 
   async function refreshTeam(){if(!supabase||!company)return;const team=await supabase.rpc("list_company_users_with_names",{p_company_id:company.id});if(team.error)flash("error",team.error.message);else setMembers((team.data??[]).filter((m:any)=>String(m.email||"").toLowerCase()!=="gnnamine@gmail.com"));}
