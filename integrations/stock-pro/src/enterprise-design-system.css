@@ -398,7 +398,7 @@ html[data-theme="light"] .gsp-modal-portal-root{color-scheme:light}
 
 /* v2.2 — polished visual language across every module */
 .app-shell.gmao-v2{
-  --sg-font:"Inter","Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  --sg-font:'DM Sans','Manrope','Segoe UI',system-ui,-apple-system,sans-serif;
   --sg-bg:#eef3f1;--sg-surface:#ffffff;--sg-surface-2:#f7faf8;--sg-surface-3:#eaf2ee;
   --sg-text:#172f3a;--sg-muted:#687f83;--sg-line:#d8e5df;--sg-line-strong:#bfd3c9;
   --sg-primary:#087f78;--sg-primary-hover:#066b67;--sg-primary-soft:#e2f4ee;
@@ -578,7 +578,7 @@ html[data-theme="dark"] .gsp-modal-portal-root td{background:transparent!importa
 
 /* v2.3 — component coverage for real SOPHAL action classes and dense data views */
 .app-shell.gmao-v2{
-  font-family:Inter,"Plus Jakarta Sans","Segoe UI",Arial,sans-serif!important;
+  font-family:'DM Sans','Manrope','Segoe UI',Arial,sans-serif!important;
 }
 .app-shell.gmao-v2 :is(button,.icon-btn,.ops-icon-btn,.eng-icon-btn,.pm-icon-action,.pm-delete-btn,.request-action,.excel-action-btn,.mwa-scan-btn,.pms-generate-pdf-btn){
   font-family:inherit;cursor:pointer;transition:background 170ms ease,border-color 170ms ease,color 170ms ease,box-shadow 170ms ease,transform 170ms ease,opacity 170ms ease
