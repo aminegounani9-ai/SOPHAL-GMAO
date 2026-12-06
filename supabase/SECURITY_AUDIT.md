@@ -552,3 +552,17 @@ Reviewed the production schema, RLS policies, frontend flow in `integrations/sto
 
 - Catalog/function/RLS inspection only; no production transaction or end-to-end transfer/notification tests were run.
 - The migration-history reconciliation remains unresolved. No migration repair, `db push`, or guessed migration replay was performed.
+
+
+## Project task assignment membership guard — 2026-12-06
+
+Reviewed `project_tasks.assigned_to`, `project_task_assignees.user_id`, and `project_team_members.user_id` against active `company_members`.
+
+- Three existing `project_tasks.assigned_to` values do not match an active membership in the same company. They are legacy records; no user mapping was inferred and no task rows were changed.
+- `project_team_members` already has a SECURITY DEFINER validation trigger checking the assigned user and assigning user are active members of the same company.
+- `project_task_assignees` had no equivalent membership trigger and has no current rows.
+- Added `private.validate_project_task_assignee_membership()` with fixed empty search_path. On new tasks and changed task assignees, it requires the assigned user to be an active member of the task company. For existing legacy task rows, an unchanged historical `assigned_to` value is allowed so unrelated task edits are not blocked. New/updated task-assignee rows require both the target user and assigning user to be active members of the same company.
+- Attached BEFORE INSERT / UPDATE triggers to `project_tasks` and `project_task_assignees`.
+- Revoked direct EXECUTE from PUBLIC, anon, and authenticated; the trigger owner retains execution. Verified anon/authenticated EXECUTE=false and fixed search_path.
+- Verified triggers exist on both tables and row counts remain `project_tasks=5`, `project_team_members=0`, `project_task_assignees=0`. No operational data was inserted, updated, or deleted.
+- No production transaction tests were run. No migration file was added because migration-history reconciliation remains unresolved; this direct target database change is documented here pending reconciliation.
