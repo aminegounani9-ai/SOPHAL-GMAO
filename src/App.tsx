@@ -7,6 +7,8 @@ const StockProApp = lazy(async () => {
   await import("../integrations/stock-pro/src/sophal-theme.css");
   await import("../integrations/stock-pro/src/sophal-portal-theme.css");
   await import("../integrations/stock-pro/src/enterprise-design-system.css");
+  // Load Equipment last so its isolated layout wins over shared legacy selectors.
+  await import("../integrations/stock-pro/src/EquipmentManagement.css");
   return import("../integrations/stock-pro/src/App");
 });
 
