@@ -209,7 +209,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     if (!qrMachine) { setQrImageData(""); return; }
     setQrImageData("");
     QRCode.toDataURL(equipmentQrPayload(qrMachine), { errorCorrectionLevel: "H", width: 600, margin: 3 })
-      .then(source => new Promise<string>(resolve => {
+      .then((source: string) => new Promise<string>(resolve => {
         const canvas = document.createElement("canvas"); canvas.width = 600; canvas.height = 600;
         const context = canvas.getContext("2d");
         if (!context) { resolve(source); return; }
@@ -226,7 +226,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         };
         qr.onerror = () => resolve(source); qr.src = source;
       }))
-      .then(data => { if (!cancelled) setQrImageData(data); })
+      .then((data: string) => { if (!cancelled) setQrImageData(data); })
       .catch(() => { if (!cancelled) setError("Génération locale du QR impossible pour cet équipement."); });
     return () => { cancelled = true; };
   }, [qrMachine]);
