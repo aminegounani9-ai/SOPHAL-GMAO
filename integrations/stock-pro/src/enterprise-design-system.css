@@ -174,7 +174,7 @@ html[data-theme="light"] .gsp-modal-portal-root{color-scheme:light}
  .app-shell.gmao-v2 .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:760px){
- .app-shell.gmao-v2 .sidebar{position:fixed;z-index:40;inset:0 auto 0 0;width:min(292px,86vw);height:100dvh;min-height:0;transform:translateX(-105%);transition:transform 220ms ease;overflow-y:auto;box-shadow:20px 0 50px rgba(0,0,0,.24)!important}
+ .app-shell.gmao-v2 .sidebar{position:fixed;z-index:10020;inset:0 auto 0 0;width:min(292px,86vw);height:100dvh;min-height:0;transform:translateX(-105%);transition:transform 220ms ease;overflow-y:auto;box-shadow:20px 0 50px rgba(0,0,0,.24)!important}
  .app-shell.gmao-v2[dir="rtl"] .sidebar{inset:0 0 0 auto;transform:translateX(105%)}
  .app-shell.gmao-v2 .sidebar.mobile-nav-open{transform:translateX(0)}
  .app-shell.gmao-v2 .topbar{position:sticky;min-height:58px;padding:8px 12px;gap:8px;flex-wrap:wrap}
@@ -344,4 +344,17 @@ html[data-theme="light"] .gsp-modal-portal-root{color-scheme:light}
 @media(max-width:420px){
  .app-shell.gmao-v2 :is(.ops-kpis,.pm-kpis,.equipment-kpis,.request-kpi-grid,.sp-compat-dashboard){grid-template-columns:minmax(0,1fr)}
  .app-shell.gmao-v2 :is(.pm-tabs,.pms-nav){grid-template-columns:minmax(0,1fr)}
+}
+
+
+/* Mobile drawer layering and dark-mode navigation control contrast. */
+.app-shell.gmao-v2 .mobile-nav-backdrop{z-index:10010!important}
+.app-shell.gmao-v2 .sidebar.mobile-nav-open{z-index:10020!important}
+.app-shell.gmao-v2.theme-dark .mobile-nav-trigger{background:var(--sg-surface-2)!important;border-color:var(--sg-line)!important;color:var(--sg-text)!important}
+.app-shell.gmao-v2.theme-dark .mobile-nav-trigger:hover{background:var(--sg-surface-3)!important;border-color:var(--sg-line-strong)!important}
+.app-shell.gmao-v2 .mobile-nav-trigger:focus-visible{outline:3px solid color-mix(in srgb,var(--sg-primary) 45%,transparent)!important;outline-offset:3px!important}
+@media(max-width:760px){
+ .app-shell.gmao-v2 .sidebar{z-index:10020}
+ .app-shell.gmao-v2 .mobile-nav-backdrop{z-index:10010;display:block;position:fixed;inset:0;width:100%;height:100%;border:0}
+ .app-shell.gmao-v2 .sidebar.mobile-nav-open{transform:translateX(0);visibility:visible}
 }
