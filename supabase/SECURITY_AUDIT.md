@@ -617,3 +617,28 @@ Applied directly to the target Supabase project:
 Post-change verification confirmed the new policies and unchanged data-integrity counts: 1,331 rows, 3 unresolved historic machine tags, 0 equipment-ID mismatches, and 0 parent mismatches. Those 3 legacy rows may remain blocked for UPDATE/DELETE until their equipment mapping is verified; no mapping was inferred and no history was rewritten.
 
 No operational data was inserted, updated, or deleted. No authenticated transaction/E2E test was run. The changes were applied directly and documented here, not added to the migration directory while migration-history reconciliation remains unresolved. Do not run `db push` or migration repair to replay them.
+
+
+
+### Spare-part request line direct-write hardening — 2026-12-06
+
+A frontend call-site review of `integrations/stock-pro/src/SpareParts.tsx` confirmed that request creation and approval/rejection/issue actions use the controlled RPCs:
+- `create_spare_part_issue_request`
+- `create_engineering_linked_spare_part_request`
+- `process_spare_part_request`
+
+No direct request-line UPDATE or DELETE call site was found. The table's previous UPDATE policy allowed users with approve/issue request scope to directly change request-line quantities and other fields, bypassing the state transitions and stock-ledger logic in `process_spare_part_request`. Authenticated also held direct UPDATE and DELETE table privileges.
+
+Applied directly to the target Supabase project:
+- Dropped `spare_part_request_items_update_scoped`.
+- Revoked direct UPDATE and DELETE table privileges from `anon` and `authenticated`.
+- Kept scoped SELECT and the existing scoped INSERT policy for draft requests. Request creation continues through the SECURITY DEFINER RPCs; the INSERT policy remains limited to the caller's own draft request, active company permissions, product/unit assignment, and warehouse view scope.
+- Confirmed the three RPCs remain SECURITY DEFINER, use fixed empty search_path, are executable by authenticated, and are not executable by anon.
+
+Post-change verification:
+- Policies remaining: scoped SELECT and scoped INSERT only.
+- Authenticated privileges: SELECT=true, INSERT=true, UPDATE=false, DELETE=false.
+- Anon UPDATE=false.
+- Current request-line row count: 12; no rows were changed by this remediation.
+
+No production request, approval, issue, or stock movement was generated as a test. No data was inserted, updated, or deleted. The direct database change is documented but not added to the migration directory while migration-history reconciliation remains unresolved; do not run `db push` or migration repair to replay it.
