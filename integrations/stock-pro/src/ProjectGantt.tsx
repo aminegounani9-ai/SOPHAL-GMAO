@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, GanttChartSquare, ListChecks } from "lucide-react";
+import "./project-gantt.css";
 type Task=Record<string,any>&{id:string;project_id:string;title:string;status:string;progress:number;start_date?:string|null;due_date?:string|null;parent_task_id?:string|null};
 type Project=Record<string,any>&{id:string;name:string;project_code:string;start_date?:string|null;target_end_date?:string|null};
 type Props={tasks:Task[];projects:Project[];lang:"fr"|"en"|"ar";selectedProjectId?:string;onProjectChange?:(id:string)=>void;onOpenTask:(task:Task)=>void};
