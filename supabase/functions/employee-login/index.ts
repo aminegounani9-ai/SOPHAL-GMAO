@@ -86,13 +86,28 @@ Deno.serve(async (req: Request) => {
       console.error("employee-login directory lookup failed", employeeError.code || "database_error");
       return json({ error: "Service de connexion momentanément indisponible." }, 503);
     }
-    if (!employee || employee.actif !== true || !employee.email) return json({ error: "Identifiants incorrects ou compte non activé." }, 401);
 
-    const isTemporaryMatricule = password === String(employee.matricule || "").trim();
+    let loginEmail: string | null = employee?.actif === true && employee.email ? employee.email : null;
+    if (!loginEmail) {
+      const { data: alias, error: aliasError } = await admin
+        .from("account_login_aliases")
+        .select("login_email,is_active")
+        .ilike("username", username)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (aliasError) {
+        console.error("employee-login alias lookup failed", aliasError.code || "database_error");
+        return json({ error: "Service de connexion momentanément indisponible." }, 503);
+      }
+      if (alias?.is_active === true && alias.login_email) loginEmail = alias.login_email;
+    }
+    if (!loginEmail) return json({ error: "Identifiants incorrects ou compte non activé." }, 401);
+
+    const isTemporaryMatricule = Boolean(employee?.actif === true && employee.matricule) && password === String(employee.matricule).trim();
     const authPassword = isTemporaryMatricule
-      ? await deriveBootstrapPassword(serviceRoleKey, String(employee.id), String(employee.matricule).trim())
+      ? await deriveBootstrapPassword(serviceRoleKey, String(employee!.id), String(employee!.matricule).trim())
       : password;
-    const { data, error } = await publicAuth.auth.signInWithPassword({ email: employee.email, password: authPassword });
+    const { data, error } = await publicAuth.auth.signInWithPassword({ email: loginEmail, password: authPassword });
     if (error || !data.session) return json({ error: "Identifiants incorrects ou compte non provisionné." }, 401);
 
     return json({
