@@ -11,13 +11,23 @@
   --eng-shadow:0 10px 30px rgba(21,58,53,.065);
 }
 .engineering-app{
+  /* Consume the shared SOPHAL tokens when embedded in the unified shell,
+     while retaining standalone Engineering fallbacks. */
+  --eng-canvas:var(--sg-bg,#f1f5f2);
+  --eng-surface:var(--sg-surface,#ffffff);
+  --eng-surface-soft:var(--sg-surface-2,#f7faf8);
+  --eng-ink:var(--sg-text,#18343a);
+  --eng-muted:var(--sg-muted,#72858a);
+  --eng-line:var(--sg-line,#dce7e1);
+  --eng-accent:var(--sg-primary,#087e78);
+  --eng-accent-dark:var(--sg-primary-hover,#08645f);
   min-height:100%;
   width:100%;
   color:var(--eng-ink);
   background:
     radial-gradient(ellipse at 92% 0%,rgba(188,218,197,.22),transparent 34%),
     var(--eng-canvas);
-  font-family:Inter,"Segoe UI",system-ui,sans-serif;
+  font-family:var(--sg-font,Inter),"Segoe UI",system-ui,sans-serif;
   font-size:13px;
 }
 .engineering-app *{box-sizing:border-box}
