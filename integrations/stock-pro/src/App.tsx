@@ -556,7 +556,7 @@ export default function App() {
     if (!supabase) return;
     const {data: memberships,error} = await fetchAllRows(() => supabase!.from("company_members").select("company_id,role").eq("user_id",userId).eq("company_id",SOPHAL_COMPANY_ID).eq("is_active",true).order("company_id"));
     if (error) throw error;
-    if (!ids.length) {
+    if (!(memberships ?? []).length) {
       const {data: pendingMemberships,error: pendingError}=await supabase!.from("company_members").select("company_id").eq("user_id",userId).eq("company_id",SOPHAL_COMPANY_ID).eq("is_active",false).limit(1);
       setAccessPending(!pendingError&&Boolean(pendingMemberships?.length));
       setCompany(null); setCurrentRole("viewer"); setIsAdmin(false); setModulePermissions({}); return;
