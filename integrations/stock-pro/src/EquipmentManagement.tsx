@@ -3,7 +3,6 @@ import ModalPortal from "./ModalPortal";
 import type { FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 import { fetchAllRows } from "./lib/fetchAllRows";
-import "./EquipmentManagement.css";
 import { resolveAssignedContext, applyAssignedScopeFilter } from "./lib/assignmentScope";
 import { Search, Wrench, Package, History, Plus, X, Printer, Pencil, Trash2, RefreshCw, ClipboardList, FileDown, ChevronLeft, ChevronRight } from "lucide-react";
 
