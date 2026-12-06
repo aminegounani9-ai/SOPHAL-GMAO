@@ -728,3 +728,38 @@ Project governance review:
 - Existing project assignment membership triggers and active-member selector filtering remain in place.
 
 No operational data was inserted, updated, or deleted. No migration file was added because migration-history reconciliation remains unresolved. The direct SOP default change is documented here; do not run `db push` or migration repair to replay it.
+
+
+
+### Project change-request approval integrity guard — 2026-12-06
+
+Review found that the Project Management UI allowed a creator to choose an initial non-pending status and select any active member as `approved_by`. The INSERT RLS policy checked project-create permission, not project-approve permission, so a user who could create a change request could potentially insert it already marked approved. On updates, the UI could also submit a different approver identity.
+
+Preflight:
+- `project_change_requests` contains 0 rows.
+- Existing UPDATE RLS remains restricted to `private.can_manage_project_action(company_id, project_id, 'approve')`.
+- Existing INSERT RLS requires `requested_by=auth.uid()` and project-create action.
+- The UI creates new requests as pending by default and has a status editor only for existing requests after this change.
+
+Applied directly to target Supabase:
+- Added private trigger function `private.guard_project_change_request_workflow()`, SECURITY INVOKER, fixed empty search_path; EXECUTE revoked from PUBLIC, anon, authenticated (trigger execution only).
+- Added BEFORE INSERT OR UPDATE trigger on `project_change_requests`.
+- Authenticated INSERT must be by the current requester and must start as `pending` with no approver/decision timestamp.
+- Authenticated UPDATE cannot change company, project, requester, or request timestamp.
+- On transition to `approved` or `rejected`, the database stamps `approved_by=auth.uid()` and `decision_at=clock_timestamp()`; the client cannot impersonate another approver.
+- `implemented` is allowed only from `approved` and preserves the original approver and decision timestamp.
+- `under_review` and non-final `pending` transitions clear approval metadata; final decisions cannot be reopened as pending or moved back to review.
+- If status is unchanged, the trigger preserves existing approval identity/timestamp regardless of client payload.
+
+Frontend update:
+- `ProjectManagementSuite.tsx` no longer offers an arbitrary approver selector.
+- New change requests cannot select an initial status; they start pending.
+- Existing change requests expose status editing; approval identity and timestamp are supplied by the database trigger.
+
+Post-change catalog verification:
+- Trigger is present on `project_change_requests`.
+- Function is SECURITY INVOKER, fixed empty search_path, anon/authenticated EXECUTE=false.
+- Row count remains 0; no production request was created or modified.
+- No production approval/rejection/implementation transaction or E2E test was run. Workflow behavior was verified by code and catalog review only.
+
+This direct database change is documented but not added to the migration directory while migration-history reconciliation remains unresolved. Do not run `db push` or migration repair to replay it.
