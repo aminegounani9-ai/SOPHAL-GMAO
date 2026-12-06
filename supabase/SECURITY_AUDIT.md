@@ -237,3 +237,40 @@ Approved hardening applied to production migration `20261206063600_validate_pm_t
 - Migration `20261206064310_remove_duplicate_management_read_policies` removed only the two redundant SELECT policies. The corresponding `ALL` policies remain and continue to govern SELECT/INSERT/UPDATE/DELETE with unchanged company-role checks.
 - Post-apply verification confirmed each table now has only its original `ALL` policy; no table rows, grants, or company-role rules were changed.
 - Supabase performance lint's multiple-permissive-policy count decreased from 6 to 4. Remaining policies are intentionally distinct (scoped warehouse reads vs admin access; admin vs scoped project creation) and were not merged.
+
+
+### Exact duplicate index cleanup — applied 2026-12-06
+
+A catalog preflight compared index definitions at the PostgreSQL catalog level (access method, key columns, opclasses, collations, sort options, predicates, expressions, uniqueness and key/include column counts). It found 22 exact duplicate pairs across 16 tables.
+
+Before removal, each candidate was checked for constraint ownership:
+- For 14 company-scoped unique-index pairs, the retained `*_key` / `*_uniq` index was the one owned by the UNIQUE constraint and/or referenced by foreign-key constraints. The duplicate `ux_*` index had no constraint dependency.
+- Seven duplicate single-column indexes on `spare_part_details` and one duplicate composite index on `spare_part_request_items` were non-constraint indexes with identical definitions.
+
+Applied cleanup removed only the redundant, non-constraint copies:
+- `ux_inventory_counts_company_id_id`
+- `ux_org_departments_company_id_id`
+- `ux_org_equipment_company_id_id`
+- `ux_org_managements_company_id_id`
+- `ux_org_services_company_id_id`
+- `ux_org_sites_company_id_id`
+- `ux_org_units_company_id_id`
+- `ux_product_categories_company_id_id`
+- `ux_products_company_id_id`
+- `ux_project_tasks_company_project_id`
+- `ux_projects_company_id_id`
+- `ux_spare_part_requests_company_id_id`
+- `ux_storage_locations_company_id_id`
+- `ux_warehouses_company_id_id`
+- `spare_part_details_department_id_idx`
+- `spare_part_details_equipment_id_idx`
+- `spare_part_details_storage_location_id_idx`
+- `spare_part_details_service_id_idx`
+- `spare_part_details_site_id_idx`
+- `spare_part_details_unit_id_idx`
+- `spare_part_details_warehouse_id_idx`
+- `idx_spare_part_request_items_company_request`
+
+Post-change verification returned zero remaining exact duplicate index pairs in the public schema. All constraint-owned indexes were retained. No table rows, constraints, RLS policies, grants, or application workflows were changed. Index storage reclaimed is approximately 0.4 MB based on pre-change catalog sizes.
+
+The change was executed directly against the target database after preflight. It has not been added to Supabase migration history because the repository/production migration-history reconciliation remains unresolved; do not run `db push` or migration repair as a shortcut. The exact SQL above should be retained as an applied-change record and reconciled into the migration source history only after the baseline mismatch is resolved.
