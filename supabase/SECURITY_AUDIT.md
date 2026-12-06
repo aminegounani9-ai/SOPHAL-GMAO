@@ -274,3 +274,14 @@ Applied cleanup removed only the redundant, non-constraint copies:
 Post-change verification returned zero remaining exact duplicate index pairs in the public schema. All constraint-owned indexes were retained. No table rows, constraints, RLS policies, grants, or application workflows were changed. Index storage reclaimed is approximately 0.4 MB based on pre-change catalog sizes.
 
 The change was executed directly against the target database after preflight. It has not been added to Supabase migration history because the repository/production migration-history reconciliation remains unresolved; do not run `db push` or migration repair as a shortcut. The exact SQL above should be retained as an applied-change record and reconciled into the migration source history only after the baseline mismatch is resolved.
+
+
+### Post-cleanup performance Advisor snapshot — 2026-12-06
+
+After the duplicate-index cleanup, Supabase Performance Advisor reports:
+- 35 unindexed foreign-key findings remain.
+- 123 unused-index informational findings remain.
+- 4 multiple-permissive-policy warnings remain (the same four distinct policy combinations previously reviewed).
+- A fresh PostgreSQL catalog comparison reports zero exact duplicate index pairs in schema `public`.
+
+The unindexed-FK findings were not auto-fixed. They require prioritization by table growth, query plans, write overhead, and the exact composite column order. Several affected tables are currently small or have low/unknown row estimates, and blindly adding every suggested index would increase write and storage costs. The unused-index findings were also not treated as a drop list: usage statistics may reset after restarts and indexes may support infrequent maintenance, FK enforcement, or future workflows. No further index changes were made in this pass.
