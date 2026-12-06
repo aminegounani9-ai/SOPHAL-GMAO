@@ -14,7 +14,7 @@ html[data-theme="dark"] .gsp-modal-portal-root{
 html[data-theme="dark"] .gsp-modal-portal-root :is(
   .modal,.modal-card,.modal-content,.dialog,.dialog-content,.drawer,.drawer-panel,
   .gsp-modal,.gsp-modal-card,.gsp-spare-form-dialog,.gsp-spare-form-overlay,
-  .confirm-dialog,.confirmation-dialog,.equipment-modal,.equipment-detail-modal,
+  .confirm-dialog,.confirmation-dialog,
   .mwa-equipment-detail-modal,.project-modal,.owner-modal
 ){
   background:var(--portal-surface)!important;border-color:var(--portal-line)!important;
@@ -41,7 +41,7 @@ html[data-theme="dark"] .gsp-modal-portal-root :is(
 }
 html[data-theme="dark"] .gsp-modal-portal-root :is(input,textarea)::placeholder{color:#819b94!important;opacity:1!important}
 html[data-theme="dark"] .gsp-modal-portal-root select option{background:#12272f!important;color:#e5efea!important}
-html[data-theme="dark"] .gsp-modal-portal-root input[type=checkbox],
+html[data-theme="dark"] .gsp-modal-portal-root input[type=checkbox], 
 html[data-theme="dark"] .gsp-modal-portal-root input[type=radio]{accent-color:#a8cf83}
 html[data-theme="dark"] .gsp-modal-portal-root :is(table,th,td){border-color:#2a444a!important}
 html[data-theme="dark"] .gsp-modal-portal-root th{background:#1b373e!important;color:#b9cdc4!important}
@@ -85,8 +85,7 @@ html[data-theme="light"] .gsp-modal-portal-root :is(.modal-backdrop,.dialog-back
 }
 html[data-theme="light"] .gsp-modal-portal-root :is(
   .modal-card,.modal,.modal-content,.dialog,.dialog-content,.drawer,.drawer-panel,
-  .gsp-modal,.gsp-modal-card,.gsp-spare-form-dialog,.confirm-dialog,.confirmation-dialog,
-  .equipment-modal,.equipment-detail-modal,.mwa-equipment-detail-modal,.project-modal,.owner-modal
+  .gsp-modal,.gsp-modal-card,.gsp-spare-form-dialog,.confirm-dialog,.confirmation-dialog,.mwa-equipment-detail-modal,.project-modal,.owner-modal
 ){
   background:#fffefa!important;border-color:#dce5dd!important;color:#18343a!important;
   box-shadow:0 22px 65px rgba(23,55,49,.16)!important
@@ -123,10 +122,10 @@ html[data-theme="dark"] .gsp-modal-portal-root{
   --portal-surface:#122330;--portal-surface-soft:#192d3b;--portal-line:#2a414f;
   --portal-text:#e7eff4;--portal-muted:#9bb0bc;--portal-input:#0e202c;
 }
-html[data-theme="light"] .gsp-modal-portal-root :is(.modal-card,.modal,.modal-content,.dialog,.dialog-content,.drawer,.drawer-panel,.gsp-modal,.gsp-modal-card,.gsp-spare-form-dialog,.confirm-dialog,.confirmation-dialog,.equipment-modal,.equipment-detail-modal,.mwa-equipment-detail-modal,.project-modal,.owner-modal){
+html[data-theme="light"] .gsp-modal-portal-root :is(.modal-card,.modal,.modal-content,.dialog,.dialog-content,.drawer,.drawer-panel,.gsp-modal,.gsp-modal-card,.gsp-spare-form-dialog,.confirm-dialog,.confirmation-dialog,.mwa-equipment-detail-modal,.project-modal,.owner-modal){
   background:#fff!important;border:1px solid #dce4e9!important;color:#183244!important;box-shadow:0 24px 70px rgba(4,25,40,.17)!important;border-radius:16px!important;
 }
-html[data-theme="dark"] .gsp-modal-portal-root :is(.modal-card,.modal,.modal-content,.dialog,.dialog-content,.drawer,.drawer-panel,.gsp-modal,.gsp-modal-card,.gsp-spare-form-dialog,.confirm-dialog,.confirmation-dialog,.equipment-modal,.equipment-detail-modal,.mwa-equipment-detail-modal,.project-modal,.owner-modal){
+html[data-theme="dark"] .gsp-modal-portal-root :is(.modal-card,.modal,.modal-content,.dialog,.dialog-content,.drawer,.drawer-panel,.gsp-modal,.gsp-modal-card,.gsp-spare-form-dialog,.confirm-dialog,.confirmation-dialog,.mwa-equipment-detail-modal,.project-modal,.owner-modal){
   background:#122330!important;border:1px solid #2a414f!important;color:#e7eff4!important;box-shadow:0 24px 70px rgba(0,0,0,.35)!important;border-radius:16px!important;
 }
 html[data-theme="light"] .gsp-modal-portal-root :is(h1,h2,h3,h4,strong,b,label,.field-label,.form-label,.modal-title,.dialog-title){color:#183244!important}
