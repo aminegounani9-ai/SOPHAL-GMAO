@@ -195,6 +195,7 @@ export default function App() {
   const [newPassword, setNewPassword] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [accessPending, setAccessPending] = useState(false);
   const [company, setCompany] = useState<Company|null>(null);
   useEffect(()=>{if(!company)return;setBrandLogo(company.brand_logo_url||"");},[company?.id,company?.brand_logo_url]);
   const [settingsForm,setSettingsForm] = useState<Record<string,string>>({});
@@ -560,7 +561,12 @@ export default function App() {
     const ids = (memberships ?? []).map((m:any) => m.company_id);
     const roleMap = Object.fromEntries((memberships ?? []).map((m:any)=>[m.company_id,m.role]));
     setCompanyRoles(roleMap);
-    if (!ids.length) { setCompanies([]); setCompany(null); setCurrentRole("viewer"); setIsAdmin(false); setModulePermissions({}); return; }
+    if (!ids.length) {
+      const {data: pendingMemberships,error: pendingError}=await supabase!.from("company_members").select("company_id").eq("user_id",userId).eq("is_active",false).limit(1);
+      setAccessPending(!pendingError&&Boolean(pendingMemberships?.length));
+      setCompanies([]); setCompany(null); setCurrentRole("viewer"); setIsAdmin(false); setModulePermissions({}); return;
+    }
+    setAccessPending(false);
     const {data,error: companyError} = await fetchAllRows(() => supabase!.from("companies").select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").in("id",ids).order("created_at").order("id"));
     if (companyError) throw companyError;
     const list = (data ?? []) as Company[];
@@ -1106,7 +1112,7 @@ export default function App() {
   </div>;
 
   const isPlatformOwner = session?.user?.id === "710901a9-7967-45ab-8e5a-038da8081ce2" && session?.user?.email?.toLowerCase() === "gnnamine@gmail.com";
-  if (!company) return <div className={"setup-screen theme-"+theme} dir={rtl?"rtl":"ltr"}><div className="setup-card"><span className="brand-mark"><Building2/></span><h1>{t.companySetup}</h1><p>{isPlatformOwner ? (lang==="ar"?"أنشئ أول شركة لإعداد مساحة العمل.":"Créez la première société pour initialiser votre espace.") : (lang==="ar"?"لا يوجد حساب شركة مرتبط بك. يرجى الاتصال بمالك المنصة.":lang==="en"?"No company is linked to your account. Please contact the platform owner.":"Aucune société n'est associée à votre compte. Contactez le propriétaire de la plateforme.")}</p>{isPlatformOwner&&<form onSubmit={createCompany}><label>{t.company}<input value={companyName} onChange={e=>setCompanyName(e.target.value)} required minLength={2}/></label><button type="submit" className="primary-btn full" disabled={busy}>{busy?t.loading:t.createCompany}</button></form>}<button className="text-btn" onClick={signOut}>{t.logout}</button></div>{notice&&<div className={"toast "+notice.type}>{notice.text}</div>}</div>;
+  if (!company) return <div className={"setup-screen theme-"+theme} dir={rtl?"rtl":"ltr"}><div className="setup-card"><span className="brand-mark"><Building2/></span><h1>{t.companySetup}</h1><p>{isPlatformOwner ? (lang==="ar"?"أنشئ أول شركة لإعداد مساحة العمل.":"Créez la première société pour initialiser votre espace.") : (accessPending?(lang==="ar"?"تم تغيير كلمة المرور بنجاح. حسابك الآن بانتظار موافقة المسؤول وتحديد صلاحياتك.":lang==="en"?"Your password is set. Your account is waiting for administrator approval and module permissions.":"Votre mot de passe est défini. Votre compte est en attente de l’approbation de l’administrateur et de l’attribution des permissions."):(lang==="ar"?"لا يوجد حساب شركة مرتبط بك. يرجى الاتصال بمالك المنصة.":lang==="en"?"No company is linked to your account. Please contact the platform owner.":"Aucune société n'est associée à votre compte. Contactez le propriétaire de la plateforme."))}</p>{isPlatformOwner&&<form onSubmit={createCompany}><label>{t.company}<input value={companyName} onChange={e=>setCompanyName(e.target.value)} required minLength={2}/></label><button type="submit" className="primary-btn full" disabled={busy}>{busy?t.loading:t.createCompany}</button></form>}<button className="text-btn" onClick={signOut}>{t.logout}</button></div>{notice&&<div className={"toast "+notice.type}>{notice.text}</div>}</div>;
 
   return <div className={"app-shell gmao-v2 theme-"+theme+" "+(isFieldMobileUser?"field-mobile-shell":"")} dir={rtl?"rtl":"ltr"} style={{"--company-primary":company?.brand_primary_color||"#315FAE","--company-secondary":company?.brand_secondary_color||"#1E3A5F","--company-accent":company?.brand_accent_color||"#38A6A0"} as any}>
     {mobileNavOpen&&<button type="button" className="mobile-nav-backdrop" aria-label={tr(lang,"Fermer le menu","Close navigation","إغلاق القائمة")} onClick={()=>setMobileNavOpen(false)}/>}
