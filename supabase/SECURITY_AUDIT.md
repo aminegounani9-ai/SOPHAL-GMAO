@@ -566,3 +566,11 @@ Reviewed `project_tasks.assigned_to`, `project_task_assignees.user_id`, and `pro
 - Revoked direct EXECUTE from PUBLIC, anon, and authenticated; the trigger owner retains execution. Verified anon/authenticated EXECUTE=false and fixed search_path.
 - Verified triggers exist on both tables and row counts remain `project_tasks=5`, `project_team_members=0`, `project_task_assignees=0`. No operational data was inserted, updated, or deleted.
 - No production transaction tests were run. No migration file was added because migration-history reconciliation remains unresolved; this direct target database change is documented here pending reconciliation.
+
+
+## Active-member selection in project UI — 2026-12-06
+
+- The company user-list RPC returns an `is_active` field, including inactive historical users for display and audit continuity.
+- Project forms previously used the full member list for new task assignments, milestone/risk owners, issue assignees, RACI entries, change approvers, and project manager/responsible selection.
+- Updated `ProjectManagement.tsx` and `ProjectManagementSuite.tsx` to use only `is_active=true` users in assignment selectors. Historical display/name resolution continues to use the full member list.
+- This aligns the UI with the database membership-validation triggers and avoids offering inactive accounts for new assignments. No data changed.
