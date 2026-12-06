@@ -2,7 +2,7 @@
    Central visual layer. Loaded after legacy module styles; no business logic or data changes. */
 :root{
   color-scheme:light;
-  --sg-font:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --sg-font:'DM Sans',Manrope,'Segoe UI',system-ui,-apple-system,sans-serif;
   --sg-radius-xs:7px;--sg-radius-sm:10px;--sg-radius-md:14px;--sg-radius-lg:18px;
   --sg-shadow-sm:0 1px 2px rgba(17,38,54,.04),0 5px 16px rgba(17,38,54,.035);
   --sg-shadow-md:0 12px 32px rgba(17,38,54,.075);
