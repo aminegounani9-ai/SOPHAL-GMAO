@@ -678,17 +678,17 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     const machine = machineByTag.get(x.machine);
     return inDashboardRange(x.date_jour) && (!dashboardUnit || normalizeUnitCode(machine?.unite) === dashboardUnit);
   });
-  const dashboardPlanned = planned.filter(x => inDashboardRange(x.date_prevue) && (!dashboardUnit || normalizeUnitCode(x.unite) === dashboardUnit));
-  const dashboardCompleted = completed.filter(x => {
+  const dashboardPlanned = planned.filter(x => dashboardType !== "corrective" && inDashboardRange(x.date_prevue) && (!dashboardUnit || normalizeUnitCode(x.unite) === dashboardUnit));
+  const dashboardCompleted = completed.filter(x => dashboardType !== "corrective" && (() => {
     const machine = machineByTag.get(x.machine_tag || x.machine);
     const date = x.date_realisation || x.date_fin || x.date_execution || x.date_creation;
     return inDashboardRange(date) && (!dashboardUnit || normalizeUnitCode(x.unite || machine?.unite) === dashboardUnit);
-  });
+  })());
   const dashboardReliability = calculateReliabilityKpis({
     breakdowns: dashboardBreakdowns, operating: dashboardOperating,
     plannedPmCount: dashboardPlanned.length, completedPmCount: dashboardCompleted.length
   });
-  const dashboardOpen = dashboardBreakdowns.filter(x => !isClosedGmaoStatus(x.statut)).length;
+  const dashboardOpen = dashboardBreakdowns.filter(x => !isClosedGmaoStatus(x.statut) && !/progress|cours/i.test(String(x.statut || ""))).length;
   const dashboardInProgress = dashboardBreakdowns.filter(x => /progress|cours/i.test(String(x.statut || ""))).length;
   const dashboardClosed = dashboardBreakdowns.filter(x => isClosedGmaoStatus(x.statut)).length;
   const dashboardLatePM = dashboardPlanned.filter(x => String(x.date_prevue || "") < today() && !/réalis|annul/i.test(String(x.statut || ""))).length;
