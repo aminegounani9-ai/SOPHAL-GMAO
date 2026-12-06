@@ -56,8 +56,8 @@ Deno.serve(async (req: Request) => {
       .eq("company_id", companyId).eq("user_id", userId).maybeSingle();
     if (targetMembershipError) return json({ error: "Lecture du compte impossible." }, 503);
     if (!targetMembership) return json({ error: "Compte membre introuvable." }, 404);
-    if (["owner", "admin"].includes(String(targetMembership.role))) {
-      return json({ error: "Cette fonction ne peut pas promouvoir ou modifier un compte administrateur." }, 403);
+    if (String(targetMembership.role) !== "technician") {
+      return json({ error: "Cette fonction active uniquement les comptes employés au rôle technicien initial." }, 403);
     }
 
     const { data: targetAuth, error: targetAuthError } = await admin.auth.admin.getUserById(userId);
@@ -67,6 +67,13 @@ Deno.serve(async (req: Request) => {
     if (appMetadata.must_change_password === true) {
       return json({ error: "L'employé doit d'abord remplacer son matricule par un mot de passe personnel." }, 409);
     }
+    const { data: employee, error: employeeError } = await admin
+      .from("effectif").select("id,actif")
+      .eq("id", String(appMetadata.employee_id))
+      .eq("company_id", companyId)
+      .maybeSingle();
+    if (employeeError) return json({ error: "Vérification de l'effectif impossible." }, 503);
+    if (!employee || employee.actif !== true) return json({ error: "Cet effectif n'est plus actif dans cette société." }, 403);
 
     const { data: permissions, error: permissionsError } = await admin
       .from("user_module_permissions").select("module_key")
