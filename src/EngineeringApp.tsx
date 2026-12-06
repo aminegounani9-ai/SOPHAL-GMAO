@@ -459,7 +459,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     const downtime = computed !== "" ? Number(computed) : Number(completeForm.downtime || 0);
     setBusy(true); setError(""); setNotice("");
     const { error } = await db.rpc("complete_engineering_pm", {
-      p_pm_id: Number(completeForm.pmId), p_technicien: completeForm.technicien.trim() || user?.email || "Technicien",
+      p_pm_id: Number(completeForm.pmId), p_technicien: completeForm.technicien.trim(),
       p_date_debut: dbDateTime(completeForm.date_debut), p_date_fin: dbDateTime(completeForm.date_fin),
       p_downtime: Math.max(0, downtime), p_commentaire: completeForm.commentaire || null
     });
@@ -760,7 +760,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <Field label="Date fin"><input type="datetime-local" value={completeForm.date_fin} onChange={e=>setCompleteForm({...completeForm,date_fin:e.target.value})}/></Field>
             <Field label="Downtime (min)"><input type="number" min="0" value={durationMinutes(completeForm.date_debut,completeForm.date_fin)||completeForm.downtime} onChange={e=>setCompleteForm({...completeForm,downtime:e.target.value})}/></Field>
             <Field label="Commentaire" wide><textarea rows={2} value={completeForm.commentaire} onChange={e=>setCompleteForm({...completeForm,commentaire:e.target.value})}/></Field>
-            <div className="eng-form-actions"><button className="eng-primary" disabled={busy||!completeForm.pmId}><CheckCircle2 size={15}/> Valider l'exécution</button></div>
+            <div className="eng-form-actions"><button className="eng-primary" disabled={busy||!completeForm.pmId||!completeForm.technicien.trim()}><CheckCircle2 size={15}/> Valider l'exécution</button></div>
           </form>
         </section><section className="eng-panel"><PanelTitle title="Planning PM" meta={filteredPM.length+" programmées"}/>
           <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Tag","Désignation","Unité","Fréquence","Date prévue","Tolérance","Responsable","Service","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredPM.map(x=><tr key={x.id}><td><strong>{x.machine_tag}</strong></td><td>{x.machine_designation||"—"}</td><td>{x.unite}</td><td>{x.frequence}</td><td>{x.date_prevue}</td><td>± {x.tolerance_jours} j</td><td>{x.responsable||"—"}</td><td>{x.service_intervenant||"—"}</td><td><StatusPill value={x.statut}/></td><td>{canPlanPM&&<button className="eng-icon-btn" onClick={()=>openPM(x)} title="Modifier"><Pencil size={14}/></button>}</td></tr>)}</tbody></table></div>
