@@ -57,6 +57,7 @@ create table if not exists public.access_user_assignments (
   is_active boolean not null default true,
   assigned_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
+  unique(company_id,id),
   unique(company_id,user_id,assignment_type,assignment_id)
 );
 
@@ -65,12 +66,15 @@ create table if not exists public.access_user_assignments (
 create table if not exists public.access_user_assignment_permissions (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies(id) on delete restrict,
-  assignment_id uuid not null references public.access_user_assignments(id) on delete cascade,
+  assignment_id uuid not null,
   module_key text not null,
   action_key text not null check (action_key in
     ('view','create','edit','delete','approve','validate','export','assign','manage','issue','receive','transfer','inventory')),
   allowed boolean not null default false,
   created_at timestamptz not null default now(),
+  constraint access_assignment_permissions_assignment_company_fk
+    foreign key(company_id,assignment_id)
+    references public.access_user_assignments(company_id,id) on delete cascade,
   unique(company_id,assignment_id,module_key,action_key)
 );
 
