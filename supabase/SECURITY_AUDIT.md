@@ -207,3 +207,15 @@ As of 2026-12-06:
 - 1 informational `RLS Enabled No Policy` finding remains for `engineering_equipment_sync_nonces`; this is expected because client-role table privileges were revoked and no client policy should be added just to silence the notice.
 - 1 warning remains for disabled leaked-password protection; this requires the supported Supabase Auth dashboard setting and was not changed through SQL.
 
+
+
+### PM technician validation — applied 2026-12-06
+
+Approved hardening applied to production migration `20261206063600_validate_pm_technician_against_active_company_staff`:
+- `complete_engineering_pm` now rejects an empty technician or a name that does not match an `effectif` row with the same `company_id` and `actif = true`.
+- Matching is case-insensitive and normalizes repeated whitespace; the stored display label is trimmed.
+- Existing authentication, active company membership, role, equipment-scope, duplicate-completion, and date validations remain in place.
+- Only new PM completion calls are affected. No historical `pm_realisees` rows or personnel records were changed.
+- Frontend no longer substitutes the current user's email or a generic label; a technician must be selected from the active staff dropdown before submission.
+- Production verification confirmed the function still has fixed empty `search_path`, remains SECURITY DEFINER, is executable by authenticated users only (not anon), and includes the active-company-effectif check. Security Advisor still reports the expected authenticated SECURITY DEFINER warning; this change does not eliminate that category.
+- No production PM completion transaction was created as a test. Authenticated end-to-end validation remains pending.
