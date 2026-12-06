@@ -28,7 +28,6 @@ Deno.serve(async (req: Request) => {
     const raw = await req.json().catch(() => null);
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return json({ suggestions: [] }, 400);
     const prefix = typeof raw.prefix === "string" ? raw.prefix.trim() : "";
-    // Require three characters and reject wildcard/control characters to limit directory enumeration.
     if (prefix.length < 3 || prefix.length > 80 || !/^[\p{L}\p{N} .'-]+$/u.test(prefix)) {
       return json({ suggestions: [] });
     }
@@ -53,22 +52,22 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data, error } = await admin
-      .from("effectif")
-      .select("username")
-      .eq("actif", true)
-      .ilike("username", prefix + "%")
-      .order("username", { ascending: true })
-      .limit(8);
+    const [employees, aliases] = await Promise.all([
+      admin.from("effectif").select("username").eq("actif", true).ilike("username", prefix + "%").order("username", { ascending: true }).limit(8),
+      admin.from("account_login_aliases").select("username").eq("is_active", true).ilike("username", prefix + "%").order("username", { ascending: true }).limit(8),
+    ]);
 
-    if (error) {
-      console.error("employee-suggest lookup failed", error.code || "database_error");
+    if (employees.error || aliases.error) {
+      console.error("employee-suggest lookup failed", employees.error?.code || aliases.error?.code || "database_error");
       return json({ suggestions: [] }, 503);
     }
 
-    const suggestions = [...new Set((data || [])
-      .map((row: { username: string | null }) => String(row.username || "").trim())
-      .filter((username: string) => username.length > 0))];
+    const suggestions = [...new Set([
+      ...(employees.data || []).map((row: { username: string | null }) => String(row.username || "").trim()),
+      ...(aliases.data || []).map((row: { username: string | null }) => String(row.username || "").trim()),
+    ].filter((username: string) => username.length > 0))]
+      .sort((a, b) => a.localeCompare(b))
+      .slice(0, 8);
     return json({ suggestions });
   } catch {
     return json({ suggestions: [] }, 500);
