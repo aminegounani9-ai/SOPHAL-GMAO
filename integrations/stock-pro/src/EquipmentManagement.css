@@ -699,3 +699,46 @@
 @keyframes eq-card-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes eq-content-enter { from { opacity: .55; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes eq-dialog-enter { from { opacity: 0; transform: translateY(7px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+
+/* Responsive integrity: keep the intervention history visible on phones.
+   Only the spare-parts table is replaced by its compact card representation. */
+@media (max-width: 640px) {
+  .app-shell.gmao-v2 .equipment-module .equipment-detail .table-wrap {
+    display: block !important;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .app-shell.gmao-v2 .equipment-module .equipment-detail > section.panel:has(.equipment-part-cards) .table-wrap {
+    display: none !important;
+  }
+  .app-shell.gmao-v2 .equipment-module .equipment-detail > section.panel .table-wrap table {
+    min-width: 700px;
+  }
+}
+
+/* Portal forms follow the workspace theme even though they render under body. */
+html:has(.app-shell.gmao-v2.theme-dark) .gsp-modal-portal-root .equipment-create-modal,
+html:has(.app-shell.gmao-v2.theme-dark) .gsp-modal-portal-root .equipment-part-modal {
+  color-scheme: dark;
+  background: #192d37 !important;
+  border-color: #304a54 !important;
+  color: #e7f0f1 !important;
+}
+html:has(.app-shell.gmao-v2.theme-dark) .gsp-modal-portal-root :is(.equipment-create-modal,.equipment-part-modal) .modal-head,
+html:has(.app-shell.gmao-v2.theme-dark) .gsp-modal-portal-root :is(.equipment-create-modal,.equipment-part-modal) .modal-actions {
+  background: #192d37 !important;
+  border-color: #304a54 !important;
+}
+html:has(.app-shell.gmao-v2.theme-dark) .gsp-modal-portal-root :is(.equipment-create-modal,.equipment-part-modal) .modal-head h2,
+html:has(.app-shell.gmao-v2.theme-dark) .gsp-modal-portal-root :is(.equipment-create-modal,.equipment-part-modal) .form-grid label {
+  color: #e0ecee !important;
+}
+html:has(.app-shell.gmao-v2.theme-dark) .gsp-modal-portal-root :is(.equipment-create-modal,.equipment-part-modal) .form-grid :is(input,select,textarea) {
+  background: #122630 !important;
+  border-color: #405b64 !important;
+  color: #e4eff0 !important;
+}
+html:has(.app-shell.gmao-v2.theme-dark) .gsp-modal-portal-root :is(.equipment-create-modal,.equipment-part-modal) .form-grid small {
+  color: #a8bdc1 !important;
+}
