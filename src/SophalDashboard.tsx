@@ -3,6 +3,7 @@ import { Activity, AlertTriangle, ArrowLeftRight, ArrowRight, BarChart3, Boxes, 
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import { fetchAllRows } from "../integrations/stock-pro/src/lib/fetchAllRows";
 import { isClosedGmaoStatus } from "./gmao-domain";
+import "./sophal-dashboard.css";
 
 type Row = Record<string, any>;
 type Props = { companyId: string; currency?: string; lang?: "fr" | "en" | "ar"; onNavigate: (page: any) => void; visibleModuleIds?: string[] };
