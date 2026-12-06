@@ -480,3 +480,26 @@ The latest Security Advisor still reports:
 - 1 leaked-password-protection warning (Auth setting remains unconfirmed as enabled).
 
 No production transaction tests were run.
+
+
+### Additional client-role privilege minimization — 2026-12-06
+
+A further ACL audit found that `authenticated` held table-level `TRIGGER`, `REFERENCES`, and `MAINTAIN` privileges on 66 of the 67 public relations. These are schema/maintenance capabilities and are not used by the browser application. Neither `anon` nor `authenticated` has `CREATE` on schema `public`.
+
+Applied directly:
+
+```sql
+REVOKE TRIGGER, REFERENCES, MAINTAIN
+ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+REVOKE TRIGGER, REFERENCES, MAINTAIN
+ON TABLES FROM anon, authenticated;
+```
+
+Post-change verification across 67 public relations:
+- `authenticated`: SELECT 66, INSERT 65, UPDATE 66, DELETE 66; TRUNCATE 0, TRIGGER 0, REFERENCES 0, MAINTAIN 0.
+- `anon`: SELECT 0, INSERT 0, UPDATE 0, DELETE 0, TRUNCATE 0, TRIGGER 0, REFERENCES 0, MAINTAIN 0.
+- The two views are read-only for authenticated users; one relation has no direct INSERT grant, consistent with its relation type/purpose.
+- The `postgres` default ACL has been narrowed. The separate `supabase_admin` default ACL still needs an authorized owner session to remove the same unnecessary future-table grants, alongside the anonymous grants listed above.
+
+No RLS policies, application CRUD grants, operational rows, or table definitions were changed. No transaction tests were run.
