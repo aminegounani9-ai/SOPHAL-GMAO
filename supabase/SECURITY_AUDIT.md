@@ -330,3 +330,24 @@ Post-change verification:
 The application already completes PM through this RPC; no frontend change was needed. No PM history rows were inserted, updated or deleted. No production transaction test was run.
 
 This was applied directly to the target database and documented here. It was not added to the normal migration chain because production migration-history reconciliation remains unresolved; do not use `db push` or migration repair to replay it.
+
+
+### Platform audit trigger search_path hardening — 2026-12-06
+
+Reviewed `public.capture_platform_audit_change()`, a SECURITY DEFINER trigger function attached to 10 audit triggers. It used `search_path = pg_catalog, public`; all application objects in its body are already schema-qualified, and built-ins resolve from `pg_catalog`.
+
+Applied a behavior-preserving hardening:
+```sql
+CREATE OR REPLACE FUNCTION public.capture_platform_audit_change()
+-- same existing body; only function setting changed
+SET search_path TO pg_catalog;
+```
+
+Verified after change:
+- SECURITY DEFINER retained.
+- `search_path=pg_catalog`.
+- EXECUTE remains false for anon and authenticated.
+- All 10 existing triggers remain attached.
+- No table rows, trigger definitions, or application grants were changed.
+
+Applied directly to the target database and recorded here. Not added to migration history while repository/database migration reconciliation remains unresolved.
