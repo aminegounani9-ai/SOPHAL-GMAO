@@ -375,3 +375,13 @@ Items intentionally left unchanged pending a dedicated access-model review:
 Advisor snapshot: 4 multiple-permissive-policy warnings and 34 unindexed foreign-key findings remain; 123 unused-index informational findings are not a safe removal instruction. Existing SECURITY DEFINER advisor findings remain individually reviewed; do not blindly convert or revoke privileged RPCs.
 
 No operational rows were inserted, updated or deleted during this review. No stock movement, PM completion, or production transaction test was run.
+
+
+### Auth identity reconciliation snapshot — 2026-12-06
+
+A fresh read-only comparison against `auth.users` confirmed:
+- `company_members`: 18 rows; 1 active, 17 inactive; 1 user ID matches Auth and 17 do not.
+- `user_module_permissions`: 14 distinct user IDs; 0 currently match Auth.
+- `user_scope_assignments`: 14 distinct user IDs; 0 currently match Auth.
+
+These permission/scope rows may be legacy identifiers, but their intended owners cannot be inferred safely. No user IDs, roles, active flags, module permissions, or scope assignments were modified. Before any RLS tightening based on these tables, obtain an authoritative account-to-person mapping and review the proposed mapping with the company administrator.
