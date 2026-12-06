@@ -10,7 +10,7 @@ A new access-control layer for SOPHAL SPA, company id `496c6d2b-df22-4859-af96-4
 - Legacy access data: `company_members` 18 rows, `user_module_permissions` 210 rows, `user_scope_assignments` 66 rows, and `warehouse_user_access` 12 rows.
 - The existing helper signature is `private.has_company_access(_company_id uuid, _roles text[])`, SECURITY DEFINER.
 - The existing audit table is `platform_audit_logs`; the new V2 audit table is separately named `access_audit_logs`. Do not confuse the two.
-- Supabase reports 27 applied migration versions through `20261206064310_remove_duplicate_management_read_policies`, while the repository migration directory currently exposes a different set of timestamped filenames (including `20261204193000_*`, `20261204210000_*`, and `20261206064101_*`). The version/name sets do not line up one-to-one, so migration-history drift is confirmed. Do not apply the new SQL, run `db push`, repair versions, or edit `schema_migrations` until every applied version is reconciled to its exact SQL source and every repository-only migration is accounted for.
+- Supabase reports 31 applied migration versions through `20261206064310_remove_duplicate_management_read_policies`; the current `main` branch contains 21 SQL files in `supabase/migrations`. The applied version/name inventory and repository filenames do not map one-to-one (including early foundation versions and later renamed/aligned files), so migration-history drift remains unresolved. The exact source SQL for every applied version and the disposition of every repository-only file must be reconciled before any database DDL. Do not apply the V2 SQL, run `db push`, repair versions, or edit `schema_migrations` while this discrepancy remains.
 - Supabase's security inspection reports `private.employee_login_rate_limits` has RLS disabled. Do not auto-enable it without designing and reviewing the required policies; the security finding must remain visible until explicitly remediated.
 
 ## Target model
@@ -33,7 +33,7 @@ A new access-control layer for SOPHAL SPA, company id `496c6d2b-df22-4859-af96-4
 6. Compare source/target counts, distinct user counts, distinct scope counts, action totals, and deterministic row hashes. Keep source tables read-only until every module and direct API/RLS test passes.
 
 ## New additive schema
-See `supabase/access-control-v2.sql`. It creates new tables only and intentionally does not drop, rename, truncate, or rewrite legacy tables.
+See `supabase/access-control-v2.sql`. It creates new tables only and intentionally does not drop, rename, truncate, or rewrite legacy tables. Assignment permission rows use a composite `(company_id, assignment_id)` foreign key so a permission row cannot point to an assignment belonging to another company.
 
 ## Migration / cutover sequence
 1. Compare every migration file in GitHub with the applied versions returned by Supabase; resolve missing/extra/duplicate versions before DDL. Do not use `db push`, migration repair, or edit `schema_migrations` while drift is unresolved.
