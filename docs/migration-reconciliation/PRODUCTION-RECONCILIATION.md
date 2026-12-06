@@ -157,3 +157,11 @@ The other 24 archived payloads contain no `DROP TABLE` or `DROP COLUMN` statemen
 ## Validation boundary
 
 The historical SQL has been recovered and source drift classified, but **migration provenance is not fully closed**: three schema effects have no ledger version, the commercial-module removal file is untracked and incompatible with the current catalog, and fourteen applied SQL payloads have no current repository source file. No migration push/repair or production change is authorized by this audit.
+
+### Ledger-content search for untracked effects
+
+A read-only text search across all 31 stored migration SQL payloads found no applied migration statement mentioning `ref_listes`, the four explicit Engineering ID sequence names, `private.enforce_nonnegative_stock_movement`, or `trg_guard_nonnegative_stock_movement`. The catalog confirms those effects exist. Their provenance is therefore outside the recorded 31 SQL payloads (for example, a manual SQL-editor execution or a different untracked deployment path); the exact origin cannot be established from current database metadata.
+
+The same search found only version `20261204191619` with `DROP TABLE` statements in the recorded migration SQL. It drops the five stock-return/lot/supplier tables listed above. No recorded migration SQL drops `customers`, `expenses`, or `sales`, although those tables are absent from the current catalog. The repository-only commercial/finance removal file contains those drops, but no matching ledger record exists. This is another untracked schema-provenance gap; do not infer that the exact file was executed merely from the current absence of the tables.
+
+The sequence ownership relation was verified with `pg_get_serial_sequence` for all four Engineering ID columns. The `ref_listes` catalog check verified its RLS flag, company FK, unique constraint, index, and the three expected policies and predicates. The stock guard catalog check verified the function and the BEFORE INSERT/UPDATE trigger.
