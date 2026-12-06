@@ -385,3 +385,23 @@ A fresh read-only comparison against `auth.users` confirmed:
 - `user_scope_assignments`: 14 distinct user IDs; 0 currently match Auth.
 
 These permission/scope rows may be legacy identifiers, but their intended owners cannot be inferred safely. No user IDs, roles, active flags, module permissions, or scope assignments were modified. Before any RLS tightening based on these tables, obtain an authoritative account-to-person mapping and review the proposed mapping with the company administrator.
+
+
+### Detailed account-to-staff reconciliation — 2026-12-06
+
+A further read-only audit compared the identity columns in `company_members`, `user_module_permissions`, `user_scope_assignments`, and `effectif` against `auth.users`, without returning personal email addresses or employee identifiers.
+
+Latest counts:
+- Company membership roles/status: 1 active owner with a matching Auth user; 17 inactive rows (3 admin, 1 owner, 1 shift_leader, 12 technician), none matching Auth.
+- `user_module_permissions`: 210 rows across 14 distinct user IDs; 0 rows match an Auth user.
+- `user_scope_assignments`: 66 rows across 14 distinct user IDs; 0 rows match an Auth user.
+- No active company membership exists for any user ID in either permission/scope set (0 permission users and 0 scope users with an active membership).
+- No direct foreign key from these three access tables to `auth.users` exists.
+- `effectif` has 106 active staff records; exact normalized email-to-Auth-email and username-to-Auth-email matches both returned zero. This is not proof that the records belong to different people; it means no deterministic mapping is available using those fields.
+
+RLS review confirms:
+- `user_module_permissions` and `user_scope_assignments` are readable by the matching user or company owner/admin; writes are owner/admin-only.
+- `company_members` self/admin/team visibility is policy-scoped; changes are restricted to owner/admin policies.
+- The existing SECURITY DEFINER listing RPCs require authenticated company access and filter assignment output to active company members where applicable.
+
+Decision: treat all 210 module-permission rows and 66 scope-assignment rows as unresolved legacy access configuration. Do not delete, reassign, activate, or recreate them based on names, employee numbers, usernames, or guessed email patterns. Obtain an approved mapping from the company administrator first, then validate each proposed Auth UUID and role/scope before a separately reviewed change. No production data or access configuration was modified in this pass.
