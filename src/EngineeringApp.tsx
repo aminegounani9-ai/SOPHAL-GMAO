@@ -8,6 +8,7 @@ import {
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import { fetchAllRows } from "../integrations/stock-pro/src/lib/fetchAllRows";
 import { calculateReliabilityKpis, isClosedGmaoStatus } from "./gmao-domain";
+import "./engineering.css";
 
 type Tab = "dashboard" | "equipment" | "people" | "breakdowns" | "breakdownList" | "pm" | "operating" | "parts" | "requests" | "sop" | "settings" | "stats";
 type Row = Record<string, any>;
