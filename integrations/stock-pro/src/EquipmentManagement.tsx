@@ -5,7 +5,8 @@ import { supabase } from "./lib/supabase";
 import { fetchAllRows } from "./lib/fetchAllRows";
 import "./EquipmentManagement.css";
 import { resolveAssignedContext, applyAssignedScopeFilter } from "./lib/assignmentScope";
-import { Search, Wrench, Package, History, Plus, X, Printer, Pencil, Trash2, RefreshCw, ClipboardList, FileDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Wrench, Package, History, Plus, X, Printer, Pencil, Trash2, RefreshCw, ClipboardList, FileDown, ChevronLeft, ChevronRight, Activity, CheckCircle2, AlertTriangle, QrCode } from "lucide-react";
+import QRCode from "qrcode";
 
 type Props={companyId:string;brandLogoUrl?:string;lang:"fr"|"en"|"ar";equipmentSeed?:string|null;autoPrintReport?:boolean;reportWindow?:Window|null;onReportPrinted?:()=>void;myScopes?:any[];access?:{canCreate?:boolean;isAdmin?:boolean};onRequestParts?:(equipmentId:string)=>void;onBackToList?:()=>void};
 type Equipment={id:string;equipment_tag:string;name:string;manufacturer?:string|null;model?:string|null;serial_number?:string|null;location?:string|null;notes?:string|null;site_id:string;unit_id?:string|null;service_id?:string|null;status:string;created_at?:string};
@@ -84,7 +85,15 @@ export default function EquipmentManagement({companyId,brandLogoUrl="",lang,equi
  useEffect(()=>{if(current&&equipment.length)void loadDetail(current.id);},[current?.id,equipment,products]);
  const consumed=history.reduce((n:number,r:any)=>n+(r.spare_part_request_items||[]).reduce((s:number,i:any)=>s+Number(i.issued_quantity||0),0),0);
  const qrUrl=current ? new URL("/?equipment="+encodeURIComponent(current.id),window.location.origin).toString() : "";
- const qrImage="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=1&ecc=H&data="+encodeURIComponent(qrUrl);
+ const [qrImage,setQrImage]=useState("");
+ useEffect(()=>{
+  let cancelled=false;
+  if(!qrUrl){setQrImage("");return;}
+  QRCode.toDataURL(qrUrl,{errorCorrectionLevel:"H",margin:1,width:480,color:{dark:"#17333b",light:"#FFFFFF"}})
+   .then(data=>{if(!cancelled)setQrImage(data);})
+   .catch(()=>{if(!cancelled)setQrImage("");});
+  return()=>{cancelled=true;};
+ },[qrUrl]);
  async function createEquipment(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!supabase)return;
   const tag=newEquipment.equipment_tag.trim();const name=newEquipment.name.trim();
@@ -112,11 +121,12 @@ export default function EquipmentManagement({companyId,brandLogoUrl="",lang,equi
    const {data:brand}=await supabase!.from("companies").select("name,brand_display_name,brand_logo_url,brand_primary_color").eq("id",companyId).maybeSingle();
    const brandName=brand?.brand_display_name||brand?.name||"SOPHAL GMAO",logo=brand?.brand_logo_url||brandLogoUrl,primary=/^#[0-9a-f]{6}$/i.test(brand?.brand_primary_color||"")?brand!.brand_primary_color!:"#315FAE";
    const esc=(v:any)=>String(v??"").replace(/[&<>"]/g,(m:string)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]??m));
-   const labelsHtml=items.map(e=>{
+   const labelsHtml=(await Promise.all(items.map(async e=>{
     const deepLink=new URL("/?equipment="+encodeURIComponent(e.id),window.location.origin).toString();
-    const src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=1&ecc=H&data="+encodeURIComponent(deepLink),unit=orgNames[e.unit_id||""]||"";
-    return "<article class='label'><div class='brand'>"+(logo?"<img class='company-logo' src='"+esc(logo)+"'>":"")+"<span>"+esc(brandName)+"</span></div><div class='qr-wrap'><img class='qr-code' src='"+src+"' alt='QR "+esc(e.equipment_tag)+"'><img class='qr-center-logo' src='"+esc(logo)+"' alt='SOPHAL'></div><h2>"+esc(e.name)+"</h2><p>"+esc(e.equipment_tag)+"</p>"+(unit?"<small>"+esc(unit)+"</small>":"")+"</article>";
-   }).join("");
+    const src=await QRCode.toDataURL(deepLink,{errorCorrectionLevel:"H",margin:1,width:720,color:{dark:"#17333b",light:"#FFFFFF"}});
+    const unit=orgNames[e.unit_id||""]||"";
+    return "<article class='label'><div class='brand'>"+(logo?"<img class='company-logo' src='"+esc(logo)+"'>":"")+"<span>"+esc(brandName)+"</span></div><div class='qr-wrap'><img class='qr-code' src='"+src+"' alt='QR "+esc(e.equipment_tag)+"'>"+(logo?"<img class='qr-center-logo' src='"+esc(logo)+"' alt='SOPHAL'>":"")+"</div><h2>"+esc(e.name)+"</h2><p>"+esc(e.equipment_tag)+"</p>"+(unit?"<small>"+esc(unit)+"</small>":"")+"</article>";
+   }))).join("");
    w.document.write("<!doctype html><html lang='fr'><head><meta charset='utf-8'><title>Étiquettes QR équipements</title><style>@page{size:A4;margin:9mm}*{box-sizing:border-box}body{font:10px Arial,sans-serif;color:#17233b;margin:0}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;align-content:start}.label{height:61mm;border:1.5px solid "+primary+";border-radius:3mm;padding:3mm;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;break-inside:avoid;overflow:hidden;background:linear-gradient(145deg,#fff 70%,#f3f6fc)}.brand{width:100%;display:flex;align-items:center;justify-content:center;gap:2mm;color:"+primary+";font-size:6.5pt;font-weight:800;letter-spacing:.4px;border-bottom:1px solid #dce4f0;padding-bottom:1.5mm}.company-logo{width:9mm;height:9mm;object-fit:contain}.qr-wrap{position:relative;width:24mm;height:24mm;margin:1.5mm auto 1mm;display:grid;place-items:center}.qr-code{width:24mm;height:24mm;object-fit:contain;display:block}.qr-center-logo{position:absolute;width:1.7mm;height:1.7mm;object-fit:contain;padding:.4mm;border:0;border-radius:.5mm;background:#fff;box-shadow:0 0 .5mm rgba(15,45,40,.18)}.label h2{font-size:10pt;line-height:1.2;margin:0 0 1mm;max-width:100%;overflow-wrap:anywhere;color:#172b4d}.label p{font-size:8pt;font-weight:800;letter-spacing:.5px;margin:0;color:"+primary+";overflow-wrap:anywhere}.label small{font-size:7pt;color:#66758c;margin-top:1mm}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><main class='sheet'>"+labelsHtml+"</main><script>window.onload=async()=>{const imgs=[...document.images];await Promise.all(imgs.map(i=>i.decode?i.decode().catch(()=>{}):new Promise(r=>{i.onload=r;i.onerror=r})));window.focus();window.print()}</script></body></html>");
    w.document.close();
   }catch(e:any){w.close();setError(e.message||"Impossible de préparer les étiquettes QR.");}
@@ -167,6 +177,13 @@ export default function EquipmentManagement({companyId,brandLogoUrl="",lang,equi
   return <div className="equipment-module" dir={lang==="ar"?"rtl":"ltr"}>
   <div className="page-heading"><div><h1>{t.title}</h1><p>{t.sub}</p></div><div className="equipment-heading-actions">{focusedEquipment&&<button className="secondary-btn" onClick={()=>onBackToList?.()}><ChevronLeft size={15}/>{lang==="ar"?"العودة إلى كل المعدات":lang==="en"?"Back to all equipment":"Retour à la liste"}</button>}{access?.isAdmin&&<button className="primary-btn" onClick={()=>{setCreateError("");setCreateOpen(true);}}><Plus size={16}/>{lang==="ar"?"إضافة معدة جديدة":lang==="en"?"Add equipment":"Ajouter un équipement"}</button>}<button className="secondary-btn" onClick={()=>void load()} title="Actualiser"><RefreshCw size={15}/></button></div></div>
   {error&&<div className="equipment-error">{error}</div>}{focusedEquipment&&current&&<div className="equipment-focus-note"><Wrench size={15}/><span>{lang==="ar"?"أنت تعرض ملف معدة واحدة فقط. قطع الغيار المتوافقة وسجل الطلبات أدناه خاصان بهذه المعدة.":lang==="en"?"Single-equipment view. Compatible parts and request history below belong only to this equipment.":"Vue dédiée à une seule machine : pièces compatibles et historique des demandes associés uniquement à cet équipement."}</span></div>}
+  {!focusedEquipment&&<section className="equipment-overview" aria-label="Synthèse du parc équipements">
+   <article className="equipment-overview-card"><span className="equipment-overview-icon"><Package size={18}/></span><div><small>{lang==="ar"?"إجمالي المعدات":lang==="en"?"Total equipment":"Total équipements"}</small><b>{equipment.length}</b></div></article>
+   <article className="equipment-overview-card"><span className="equipment-overview-icon is-active"><CheckCircle2 size={18}/></span><div><small>{lang==="ar"?"معدات نشطة":lang==="en"?"Active":"Actifs"}</small><b>{equipment.filter(e=>e.status==="active").length}</b></div></article>
+   <article className="equipment-overview-card"><span className="equipment-overview-icon is-maintenance"><Activity size={18}/></span><div><small>{lang==="ar"?"قيد الصيانة":lang==="en"?"In maintenance":"En maintenance"}</small><b>{equipment.filter(e=>e.status==="maintenance").length}</b></div></article>
+   <article className="equipment-overview-card"><span className="equipment-overview-icon is-inactive"><AlertTriangle size={18}/></span><div><small>{lang==="ar"?"خارج الخدمة / مؤرشف":lang==="en"?"Out of service / archived":"Hors service / archivés"}</small><b>{equipment.filter(e=>["out_of_service","inactive"].includes(e.status)).length}</b></div></article>
+   <article className="equipment-overview-card"><span className="equipment-overview-icon is-qr"><QrCode size={18}/></span><div><small>{lang==="ar"?"رموز QR":lang==="en"?"QR labels":"QR disponibles"}</small><b>{equipment.length}</b></div></article>
+  </section>}
   {!focusedEquipment&&<div className="equipment-control-grid">
     <section className="panel equipment-filter-panel"><div className="equipment-control-heading"><div><span className="equipment-control-icon"><Search size={17}/></span><div><h3>{lang==="ar"?"تصفية المعدات":lang==="en"?"Equipment filters":"Filtres des équipements"}</h3><p>{lang==="ar"?"حدد الموقع والمصلحة والوحدة":lang==="en"?"Narrow the equipment list":"Affinez la liste par organisation"}</p></div></div><button type="button" className="equipment-filter-reset" onClick={()=>{setSiteFilter("");setUnitFilter("");setServiceFilter("");setSearch("");}}>{lang==="ar"?"إعادة ضبط":lang==="en"?"Reset filters":"Réinitialiser"}</button></div><div className="equipment-filters equipment-filters-standalone">
      <label>{t.site}<select value={siteFilter} onChange={e=>{setSiteFilter(e.target.value);setUnitFilter("");setServiceFilter("");}}><option value="">{lang==="ar"?"كل المواقع":lang==="en"?"All sites":"Tous les sites"}</option>{filterSites.map(x=><option key={x.id} value={x.id}>{[x.code,x.name].filter(Boolean).join(" · ")}</option>)}</select></label>
