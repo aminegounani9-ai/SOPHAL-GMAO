@@ -351,3 +351,27 @@ Verified after change:
 - No table rows, trigger definitions, or application grants were changed.
 
 Applied directly to the target database and recorded here. Not added to migration history while repository/database migration reconciliation remains unresolved.
+
+
+### Cross-module direct-write and RLS review — 2026-12-06
+
+Read-only review covered the Engineering UI write paths, Stock UI write paths, public-table RLS catalog, key tenant foreign keys, and current Supabase security/performance advisor output.
+
+Verified:
+- All 65 public base tables have RLS enabled; none are missing RLS.
+- 219 public RLS policies were inspected; none target `anon` or `PUBLIC`.
+- Tenant-composite foreign keys are present for key records including breakdowns, breakdown parts, planned/completed PM, operating time, machine-part compatibility, spare requests/items, stock movements, transfers and transfer items.
+- Stock ledger has only scoped SELECT and INSERT policies; no direct UPDATE/DELETE policy was found.
+- The frontend creates PM completions through `complete_engineering_pm`; it does not directly insert into `pm_realisees`. Direct INSERT was therefore revoked as documented above.
+- Spare requests and request items have requester, draft-state, module, product/unit and warehouse checks.
+- The 4 remaining multiple-permissive-policy performance findings were reviewed: the two warehouse assignment read overlaps preserve admin read plus scoped read; project INSERT overlaps split admin and manager cases. No policy was removed.
+- Unused-index advisor findings were not treated as a deletion list; no index was dropped in this pass.
+
+Items intentionally left unchanged pending a dedicated access-model review:
+- Engineering direct-write policies for `pannes`, `panne_pieces`, `pm_programmees` and `operating_time` primarily gate by company role and do not consistently call the newer module/equipment-scope helpers. Tightening them without mapping every active user and UI workflow could block legitimate maintenance operations.
+- Current `company_members` has 18 rows, but only 1 is active and 17 are inactive. Previous identity audit also found only 1 `user_id` matching an Auth user. No automatic user remapping or activation was performed.
+- Because membership identity and equipment-scope mapping need reconciliation, no broad RLS policy or grant changes were made for these Engineering tables.
+
+Advisor snapshot: 4 multiple-permissive-policy warnings and 34 unindexed foreign-key findings remain; 123 unused-index informational findings are not a safe removal instruction. Existing SECURITY DEFINER advisor findings remain individually reviewed; do not blindly convert or revoke privileged RPCs.
+
+No operational rows were inserted, updated or deleted during this review. No stock movement, PM completion, or production transaction test was run.
