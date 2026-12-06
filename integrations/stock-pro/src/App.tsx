@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import {
   Activity, Bell, Boxes, Building2, CheckCheck, ChevronDown, CircleHelp, FileSpreadsheet, Download, FolderKanban, Map as MapIcon, Gauge,
   LayoutDashboard, LogOut, Package, Plus, Search, Settings,
-  Users, Warehouse, Smartphone, X, Languages, ShieldCheck, ArrowLeftRight, ClipboardCheck, BarChart3, ScanBarcode, Wrench, Trash2, PlayCircle, Menu, Moon, Sun
+  Users, Warehouse, Smartphone, X, Languages, ShieldCheck, ArrowLeftRight, ClipboardCheck, BarChart3, ScanBarcode, Wrench, Trash2, Menu, Moon, Sun
 } from "lucide-react";
 import ModuleErrorBoundary from "./ModuleErrorBoundary";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
@@ -855,43 +855,6 @@ export default function App() {
       window.removeEventListener("unhandledrejection", onRejection);
     };
   }, [session?.user?.id, company?.id, page]);
-
-  async function startDemoAccess() {
-    if (!supabase) return;
-    setBusy(true);
-    try {
-      const { data, error } = await supabase.auth.signInAnonymously();
-      if (error) {
-        if (/anonymous.*disabled|anonymous sign.?ins.*disabled/i.test(error.message)) {
-          throw new Error("L’accès Démo doit être activé dans Supabase : Authentication → Sign In / Providers → Allow anonymous sign-ins.");
-        }
-        throw error;
-      }
-      const user = data.user;
-      if (!user) throw new Error("La session de démonstration n’a pas pu être créée.");
-      const { data: demoCompanyId, error: demoError } = await supabase.rpc("start_demo_workspace");
-      if (demoError) {
-        await supabase.auth.signOut();
-        throw demoError;
-      }
-      await loadCompanies(user.id, demoCompanyId as string);
-      setPage("dashboard");
-      flash("success", "Bienvenue dans l’espace de démonstration. Toutes les données sont fictives.");
-    } catch (e: any) {
-      flash("error", e.message || "Impossible de démarrer la démonstration.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function switchCompany(companyId: string) {
-    if (!session?.user?.id) return;
-    const selected = companies.find(item=>item.id===companyId);
-    if (!selected || selected.id===company?.id) return;
-    setSettingsForm({name:selected.name,legal_name:selected.legal_name||"",tax_number:selected.tax_number||"",phone:selected.phone||"",email:selected.email||"",address:selected.address||"",city:selected.city||"",country:selected.country||"Algeria",currency_code:selected.currency_code||"DZD",brand_display_name:selected.brand_display_name||"",brand_logo_url:selected.brand_logo_url||"",brand_primary_color:selected.brand_primary_color||"#315FAE",brand_secondary_color:selected.brand_secondary_color||"#1E3A5F",brand_accent_color:selected.brand_accent_color||"#38A6A0",custom_domain:selected.custom_domain||"",custom_domain_status:selected.custom_domain_status||"not_configured"});setBrandLogoFile(null);
-    try { await loadCompanies(session.user.id,selected.id); setPage("dashboard"); }
-    catch (error:any) { flash("error",error.message||"Impossible de changer de société."); }
-  }
 
   async function deleteRecord(kind:"products"|"warehouses",row:any){if(!supabase||!company)return;const label=row.name||row.sku||"cet enregistrement";if(!window.confirm("Supprimer définitivement « "+label+" » ? Si des opérations y sont liées, la base refusera la suppression."))return;try{const {error}=await supabase!.from(kind).delete().eq("id",row.id).eq("company_id",company.id);if(error)throw error;await loadWorkspace(company.id);flash("success","Enregistrement supprimé.");}catch(e:any){flash("error","Suppression impossible : "+e.message);}}
 
