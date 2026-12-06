@@ -53,12 +53,16 @@ These are point-in-time read-only checks. They do not replace workflow testing o
 - The root app lazy-loads the unified Stock Pro application and Engineering entry points.
 - Source inspection found the `moduleSoon` string only in translation dictionaries; it was not found as a rendered placeholder reference in the inspected application file. This is not a substitute for a visual module-by-module test.
 - Production Auth currently has no matching Auth account for any of the 106 active Effectif employees. The deployed employee-login flow therefore cannot authenticate those employees until a trusted provisioning flow is implemented and approved.
+- The employee directory contains 106 active employees: 5 marked `admin`, 1 `superviseur`, and 100 `technicien`; all have a username, email, and matricule, and active employee emails are unique. These HR role labels are not automatically trusted as application access roles.
+- The company membership table contains 18 records (1 active `owner`, 17 inactive); all new employees must remain least-privilege and pending approval until module permissions and scopes are deliberately assigned.
+- The live Auth project has only one user and none of the 106 active employee emails match an Auth user. The employee-login Edge Function is live, but there is no deployed provisioning Edge Function. The existing UI calls `create-team-user` and `update-team-user`, neither of which is deployed in production; the old source-reference implementation assumes an auth.users trigger that does not exist in the current catalog. Do not deploy that legacy source unchanged.
+- Supabase's default SMTP is unsuitable for bulk production invitations: it restricts delivery to pre-authorized team addresses and has changeable rate limits. A verified custom SMTP provider is required before inviting all staff by email. No invitation emails or Auth users were created.
 - The employee-provisioning, deactivation/reset, and forced first-login password-change path is not yet production-ready.
 - Access Control V2 remains unapplied and must not be wired into the Administration UI until its documented design issues and server-side provisioning dependencies are resolved.
 
 ## Migration provenance blockers
 
-The migration reconciliation checkpoint remains open. Four repository-only SQL files have effects that appear in the production catalog or concern destructive module removal, but their exact execution provenance is unknown:
+The migration reconciliation checkpoint remains open. The user explicitly confirmed that none of the four SQL files below was manually executed in Supabase SQL Editor. This rules out that proposed manual execution path but does not identify the actual source of catalog effects observed for the first three files. Their provenance remains unknown; the fourth file remains unsafe to replay:
 
 - `20261204_engineering_form_id_defaults.sql`
 - `20261204_engineering_reference_lists.sql`
@@ -73,6 +77,7 @@ Do not replay these files, run `supabase db push`, repair the migration ledger, 
 - No table, row, policy, grant, function, Auth user, or Edge Function was changed.
 - No migration ledger entry was inserted, updated, deleted, or repaired.
 - No Edge Function was deployed.
+- No employee invitation email or Auth user was created.
 - No browser visual test or end-to-end workflow test was claimed.
 
 ## Validation decision
