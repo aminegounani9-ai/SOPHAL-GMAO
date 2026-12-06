@@ -112,7 +112,7 @@ Deno.serve(async (req: Request) => {
     const page = activeEmployees.slice(offset, offset + limit);
     const { data: authPage, error: authListError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
     if (authListError) return json({ error: "Lecture des comptes Auth impossible." }, 503);
-    const usersByEmail = new Map((authPage.users || []).map((user: any) => [String(user.email || "").toLowerCase(), user]));
+    const usersByEmail = new Map<string, any>((authPage.users || []).map((user: any) => [String(user.email || "").toLowerCase(), user] as [string, any]));
 
     let created = 0;
     let existing = 0;
@@ -127,7 +127,7 @@ Deno.serve(async (req: Request) => {
       let authUser: any = usersByEmail.get(email);
 
       if (authUser) {
-        const linkedEmployeeId = authUser.app_metadata?.employee_id || authUser.user_metadata?.employee_id;
+        const linkedEmployeeId = authUser.app_metadata?.employee_id;
         if (linkedEmployeeId !== employeeId) {
           conflicts++;
           issues.push({ employee_id: employeeId, code: "EMAIL_ALREADY_USED_BY_ANOTHER_ACCOUNT" });
