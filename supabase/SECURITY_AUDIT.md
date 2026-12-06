@@ -234,6 +234,6 @@ Approved hardening applied to production migration `20261206063600_validate_pm_t
 
 - Supabase performance lint identified duplicate permissive SELECT policies on `effectif_unites` and `engineering_stock_access`.
 - Preflight confirmed each SELECT policy had the exact same predicate as its table's existing `ALL` policy for the same authenticated role.
-- Migration `20261206100000_remove_duplicate_management_read_policies` removed only the two redundant SELECT policies. The corresponding `ALL` policies remain and continue to govern SELECT/INSERT/UPDATE/DELETE with unchanged company-role checks.
+- Migration `20261206064310_remove_duplicate_management_read_policies` removed only the two redundant SELECT policies. The corresponding `ALL` policies remain and continue to govern SELECT/INSERT/UPDATE/DELETE with unchanged company-role checks.
 - Post-apply verification confirmed each table now has only its original `ALL` policy; no table rows, grants, or company-role rules were changed.
 - Supabase performance lint's multiple-permissive-policy count decreased from 6 to 4. Remaining policies are intentionally distinct (scoped warehouse reads vs admin access; admin vs scoped project creation) and were not merged.
