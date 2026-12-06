@@ -38,16 +38,39 @@ Deno.serve(async (req: Request) => {
     const caller = callerData.user;
     if (callerError || !caller) return json({ error: "Session invalide." }, 401);
 
+    const raw = await req.json().catch(() => null);
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return json({ error: "Requête invalide." }, 400);
+    const newPassword = typeof (raw as Record<string, unknown>).new_password === "string"
+      ? String((raw as Record<string, unknown>).new_password)
+      : "";
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      return json({ error: "Le nouveau mot de passe doit contenir entre 8 et 128 caractères." }, 400);
+    }
+
     const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(caller.id);
     if (authUserError || !authUser.user) return json({ error: "Compte introuvable." }, 404);
     const appMetadata = authUser.user.app_metadata || {};
-    if (appMetadata.must_change_password !== true) return json({ success: true, already_completed: true });
-    if (!appMetadata.employee_id) return json({ error: "Ce compte n'est pas un compte employé provisionné." }, 403);
+    const employeeId = String(appMetadata.employee_id || "");
+    if (appMetadata.must_change_password !== true || !employeeId) {
+      return json({ error: "Aucun changement initial de mot de passe n'est en attente." }, 409);
+    }
+
+    const { data: employee, error: employeeError } = await admin
+      .from("effectif")
+      .select("matricule,actif")
+      .eq("id", employeeId)
+      .maybeSingle();
+    if (employeeError) return json({ error: "Vérification de l'effectif impossible." }, 503);
+    if (!employee || employee.actif !== true) return json({ error: "Cet effectif n'est plus actif." }, 403);
+    if (newPassword === String(employee.matricule || "").trim()) {
+      return json({ error: "Choisissez un mot de passe personnel différent du matricule temporaire." }, 400);
+    }
 
     const { error: updateError } = await admin.auth.admin.updateUserById(caller.id, {
+      password: newPassword,
       app_metadata: { ...appMetadata, must_change_password: false },
     });
-    if (updateError) return json({ error: "Impossible de confirmer le changement du mot de passe." }, 503);
+    if (updateError) return json({ error: "Impossible d'enregistrer le nouveau mot de passe." }, 503);
     return json({ success: true, must_change_password: false });
   } catch (error) {
     console.error("employee-password-change-complete failed", error instanceof Error ? error.name : "unknown");
