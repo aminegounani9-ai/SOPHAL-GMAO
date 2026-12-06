@@ -754,3 +754,69 @@ html[data-theme="dark"] .gsp-modal-portal-root td{background:transparent!importa
   .app-shell.gmao-v2 .engineering-app .eng-form-actions{width:100%}
   .app-shell.gmao-v2 .engineering-app .eng-form-actions>*{min-width:0;max-width:100%}
 }
+
+
+/* SOPHAL GMAO — careful visual refinement on top of the original UI.
+   Keep the existing layout, module-specific styling and business workflows intact. */
+.app-shell.gmao-v2 .main-area,
+.app-shell.gmao-v2 .page-content{min-width:0}
+.app-shell.gmao-v2 .page-content{overflow-x:clip}
+.app-shell.gmao-v2 .page-heading{align-items:flex-start;gap:14px}
+.app-shell.gmao-v2 .page-heading h1{
+  line-height:1.2;letter-spacing:-.025em;text-wrap:balance
+}
+.app-shell.gmao-v2 .page-heading p{line-height:1.55;max-width:76ch}
+.app-shell.gmao-v2 :is(.panel,.stat-card,.integration-card,.owner-card){
+  transition:border-color var(--sg-ease),box-shadow var(--sg-ease),transform var(--sg-ease)
+}
+.app-shell.gmao-v2 .page-content :is(.panel,.stat-card,.integration-card):hover{
+  border-color:var(--sg-line-strong)
+}
+.app-shell.gmao-v2 :is(.sidebar .nav-item,.topbar button,.page-content button,.page-content a){
+  -webkit-tap-highlight-color:transparent
+}
+.app-shell.gmao-v2 .sidebar .nav-item{
+  min-width:0;line-height:1.35;transition:background var(--sg-ease),color var(--sg-ease),border-color var(--sg-ease)
+}
+.app-shell.gmao-v2 :is(.sidebar .nav-item,.topbar button,.page-content button) svg{
+  display:block;flex:0 0 auto;max-width:1.25em;max-height:1.25em;
+  visibility:visible;opacity:1;stroke:currentColor
+}
+.app-shell.gmao-v2 .page-content :is(input:not([type=checkbox]):not([type=radio]),select,textarea){
+  min-width:0;max-width:100%;line-height:1.4;transition:border-color var(--sg-ease),box-shadow var(--sg-ease),background var(--sg-ease)
+}
+.app-shell.gmao-v2 .page-content textarea{min-height:88px;resize:vertical}
+.app-shell.gmao-v2 .page-content :is(button,.primary-btn,.secondary-btn){
+  transition:background var(--sg-ease),border-color var(--sg-ease),color var(--sg-ease),box-shadow var(--sg-ease),transform var(--sg-ease)
+}
+.app-shell.gmao-v2 .page-content button:active{transform:translateY(0)}
+.app-shell.gmao-v2 .page-content .table-wrap{
+  max-width:100%;overscroll-behavior-x:contain;scrollbar-width:thin
+}
+.app-shell.gmao-v2 .page-content table{max-width:100%}
+.app-shell.gmao-v2 .page-content :is(th,td){vertical-align:middle}
+.app-shell.gmao-v2 .page-content :is(.empty-state,.empty-state-card){
+  margin-inline:auto;max-width:100%
+}
+.app-shell.gmao-v2.theme-dark .page-content :is(.panel,.stat-card,.integration-card,.owner-card){
+  color:var(--sg-text);border-color:var(--sg-line)
+}
+.app-shell.gmao-v2.theme-dark .page-content :is(input,select,textarea){
+  color-scheme:dark
+}
+@media(max-width:760px){
+  .app-shell.gmao-v2 .page-content{overflow-x:clip}
+  .app-shell.gmao-v2 .page-heading{flex-wrap:wrap}
+  .app-shell.gmao-v2 .page-heading>:first-child{min-width:0;flex:1 1 220px}
+  .app-shell.gmao-v2 .page-content :is(.panel,.stat-card,.integration-card){min-width:0}
+  .app-shell.gmao-v2 .page-content .table-wrap{
+    width:100%;overflow-x:auto;overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch
+  }
+  .app-shell.gmao-v2 .page-content :is(button,.primary-btn,.secondary-btn){max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell.gmao-v2 *,
+  .app-shell.gmao-v2 *::before,
+  .app-shell.gmao-v2 *::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
