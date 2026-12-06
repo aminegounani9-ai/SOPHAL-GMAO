@@ -83,3 +83,53 @@ Next review must compare these files against the archived production SQL and the
 - No `supabase_migrations.schema_migrations` row was inserted, updated, deleted, or repaired.
 - No production table, policy, function, grant, Auth account, or operational record was changed.
 - No migration file was replayed or pushed.
+
+## Repository-only migration file classification
+
+The 15 current migration files that did not match a production blob were compared with the recovered archive and read-only production catalog state.
+
+### Eleven files are content-equivalent to applied production SQL
+
+The comparisons below ignore SQL whitespace/comments and account for the current filename being different from the production migration version. These are historical source matches, not new migrations to run:
+
+| Current repository file | Applied production version |
+|---|---|
+| `20261204210000_remove_returns_lots_suppliers_modules.sql` | 20261204191619 |
+| `20261205110000_secure_employee_login_and_atomic_engineering_workflows.sql` | 20261205105334 |
+| `20261205200000_create_atomic_engineering_spare_part_request_link.sql` | 20261205195620 (the second same-name production record) |
+| `20261205221404_secure_manual_engineering_work_order_request_link.sql` | 20261205221404 |
+| `20261205221523_enforce_manual_work_order_request_link_rls.sql` | 20261205221523 |
+| `20261205222430_revoke_client_access_engineering_equipment_sync_nonces.sql` | 20261205222430 |
+| `20261205223230_route_legacy_engineering_request_rpc_through_secure_workflow.sql` | 20261205223230 |
+| `20261205231752_revoke_public_truncate_client_roles.sql` | 20261205231752 |
+| `20261206063600_validate_pm_technician_against_active_company_staff.sql` | 20261206063600 |
+| `20261206064101_optimize_warehouse_user_access_rls_initplan.sql` | 20261206064101 |
+| `20261206064310_remove_duplicate_management_read_policies.sql` | 20261206064310 |
+
+The PM-validation file differs in formatting/whitespace; review of the function body shows the same validation and authorization logic. The TRUNCATE migration has explanatory comments added in the repository; its executable statements match the archived production SQL. The 20261205200000 file matches the later 20261205195620 version, not the earlier 20261205194904 version. Those two production records are distinct and must remain distinct.
+
+### Three repository files have effects already present in production, but no matching migration ledger version
+
+These are schema-drift/provenance findings. They may have been applied manually or through another SQL path. **Do not replay them**:
+
+1. `20261204_engineering_form_id_defaults.sql`: all four named sequences exist and are owned by postgres; the `id` defaults on `engineering_part_refs`, `machine_pieces`, `panne_pieces`, and `sop` point to those sequences.
+2. `20261204_engineering_reference_lists.sql`: `public.ref_listes` exists with the expected columns, company FK, unique(company_id,type_liste,valeur), supporting index, RLS enabled, and the expected member-read/admin-insert/admin-update policies.
+3. `20261205153000_prevent_negative_stock_movements.sql`: `private.enforce_nonnegative_stock_movement()` and trigger `trg_guard_nonnegative_stock_movement` exist on `public.stock_movements` with the expected BEFORE INSERT/UPDATE event definition.
+
+These effects are confirmed in the live catalog, but the 31-row migration ledger contains no corresponding version/name. Their application provenance remains unresolved.
+
+### One repository migration is stale/incompatible with current production
+
+`20261204193000_remove_commercial_finance_modules.sql` has no matching production ledger entry. Its SQL attempts to alter `public.stock_returns` and create supplier-return functionality. Read-only catalog checks show that `stock_returns`, `suppliers`, and the commercial/finance tables/functions it targets are absent in production. The earlier applied migration `20261204191619_remove_returns_lots_suppliers_modules` explicitly removed stock returns, lots, and suppliers. This current file is therefore not a safe production candidate and must not be applied or used to recreate removed modules.
+
+### Fourteen applied production migrations remain archive-only
+
+Fourteen archived production versions have no current repository source file mapped to them. Their exact SQL is preserved in `applied-sql/`; they must be reviewed as historical migrations before any new migration planning. This includes the first `create_atomic_engineering_spare_part_request_link` record (20261205194904), which is distinct from the later 20261205195620 record.
+
+## Reconciliation conclusion
+
+- Every one of the 31 production migration SQL payloads is now preserved either as one of the six exact current-source matches or as an exact archived SQL file.
+- Eleven additional current files are content-equivalent to applied production migrations despite filename/formatting drift.
+- Three current migration files have effects already present in production without a corresponding ledger record.
+- One current migration file is stale/incompatible with the production schema.
+- No migration should be pushed, replayed, repaired, or inserted into the ledger until the three provenance gaps and the fourteen archive-only historical sources have been reviewed and a separately approved migration plan exists.
