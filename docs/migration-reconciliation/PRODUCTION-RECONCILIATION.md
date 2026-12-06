@@ -133,3 +133,27 @@ Fourteen archived production versions have no current repository source file map
 - Three current migration files have effects already present in production without a corresponding ledger record.
 - One current migration file is stale/incompatible with the production schema.
 - No migration should be pushed, replayed, repaired, or inserted into the ledger until the three provenance gaps and the fourteen archive-only historical sources have been reviewed and a separately approved migration plan exists.
+
+## Historical destructive DDL review
+
+A scan of all 25 archived production SQL payloads found one applied migration containing table/column drops:
+
+Production version `20261204191619` (`remove_returns_lots_suppliers_modules`) contains:
+- `DROP TABLE IF EXISTS`: `stock_return_items`, `stock_returns`, `stock_lots`, `spare_part_supplier_quotes`, `suppliers`.
+- `DROP COLUMN IF EXISTS`: `spare_part_details.preferred_supplier_id`, `products.track_lots`, `stock_movements.lot_id`, `stock_serial_numbers.lot_id`.
+- Related policies, triggers, functions, and constraints are also removed/replaced.
+
+Read-only catalog inspection confirms those five tables and four columns are absent in the current production schema. The migration SQL contains no `TRUNCATE` statement. The current catalog cannot establish whether those tables contained records before the historical drop; no pre-drop row-count evidence was found in the migration ledger. This is an already-applied historical change, not an action performed during this audit. Do not replay it.
+
+The other 24 archived payloads contain no `DROP TABLE` or `DROP COLUMN` statements. The stock movement permission migration named `20261205231752` uses `REVOKE TRUNCATE` (revoking a privilege), not a `TRUNCATE` data operation.
+
+## Additional source/provenance observations
+
+- Production version `20261204150847` is named `restrict_rls_auto_enable_execution`; its exact SQL revokes EXECUTE on `public.rls_auto_enable()` from PUBLIC, anon, and authenticated.
+- Production contains two distinct records named `create_atomic_engineering_spare_part_request_link`: `20261205194904` and `20261205195620`. Their SQL differs; the earlier function is SECURITY INVOKER, while the later one is SECURITY DEFINER. The current repository migration corresponds to the later version.
+- The current `20261204193000_remove_commercial_finance_modules.sql` has no matching ledger version. Production lacks the commercial/finance tables it targets, but it also lacks `stock_returns`, which the file attempts to alter and use for supplier-return functionality. Its execution provenance cannot be established from the migration ledger/catalog alone; it is not a safe replay candidate.
+- The three other no-ledger files with confirmed effects were checked against catalog state: sequence ownership/defaults for Engineering IDs, `ref_listes` schema/RLS, and the nonnegative stock movement function/trigger are all present. Their original application path remains unknown.
+
+## Validation boundary
+
+The historical SQL has been recovered and source drift classified, but **migration provenance is not fully closed**: three schema effects have no ledger version, the commercial-module removal file is untracked and incompatible with the current catalog, and fourteen applied SQL payloads have no current repository source file. No migration push/repair or production change is authorized by this audit.
