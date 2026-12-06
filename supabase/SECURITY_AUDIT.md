@@ -527,3 +527,28 @@ A review of `integrations/stock-pro/src/SpareParts.tsx` confirmed the reservatio
 - No production transaction/E2E tests were run. Do not treat catalog verification as an end-to-end workflow acceptance test.
 
 These direct database changes are documented but not added to the migration chain because GitHub/Supabase migration-history reconciliation remains unresolved. Do not run `db push` or migration repair to replay them.
+
+
+## Stock-transfer and notification workflow review — 2026-12-06
+
+### Stock transfers
+
+Reviewed the production schema, RLS policies, frontend flow in `integrations/stock-pro/src/StockOperations.tsx`, and the four transfer RPCs.
+
+- Transfer creation uses `create_stock_transfer` (SECURITY INVOKER, fixed empty search_path, anon EXECUTE=false, authenticated EXECUTE=true). The function validates authenticated company access, distinct active same-company warehouses, non-empty lines, positive quantities, non-negative unit costs, and active same-company products. RLS additionally enforces transfer-module create permission and source/destination warehouse scope for both header and item rows.
+- Approval, dispatch, and receipt use separate SECURITY INVOKER RPCs with fixed empty search_path and authenticated-only execution. Their table updates and stock movements remain subject to the existing RLS policies. Dispatch validates source warehouse transfer scope; receipt validates destination warehouse receive scope. Stock movement RLS requires the corresponding transfer/receive operation permission and warehouse scope.
+- No direct frontend INSERT/UPDATE was found for transfer records; the UI calls the RPC workflow.
+- The transfer header has no DELETE policy. The UI previously displayed a draft-delete action that could never succeed under RLS. Removed that misleading action rather than weakening the database policy or adding a new destructive capability.
+- Current target counts: `stock_transfers=0`, `stock_transfer_items=0`. No operational transfer data was changed and no test transfer was created.
+
+### Notifications
+
+- Reviewed `notifications` RLS and frontend read/update flow. INSERT requires the authenticated actor to match `auth.uid()`, active company access, and entity-view authorization. SELECT/UPDATE/DELETE are restricted to the intended recipient, company access, and entity-view authorization.
+- The frontend reads only the signed-in recipient's notifications and marks only their own notifications as read. Realtime inserts are filtered by company and then checked against the current recipient in the client.
+- Current target count: `notifications=0`. No notification rows were inserted or modified.
+- No notification policy changes were made because transfer notifications are written inside invoker RPCs and must continue to satisfy the existing actor/entity authorization checks.
+
+### Remaining verification boundaries
+
+- Catalog/function/RLS inspection only; no production transaction or end-to-end transfer/notification tests were run.
+- The migration-history reconciliation remains unresolved. No migration repair, `db push`, or guessed migration replay was performed.
