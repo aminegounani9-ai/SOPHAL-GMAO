@@ -20,7 +20,7 @@ Unified maintenance and stock-management platform for SOPHAL.
 - Retired commercial modules remain absent from the active product/navigation: Achats, Ventes, Dépenses, Paiements, Clients, Retours, Lots & péremption and Fournisseurs. Their historical schema/data must not be deleted as part of UI maintenance.
 - Engineering maintenance records use the shared target database; the legacy Express/SQL.js backend remains inactive.
 - Engineering and Warehouse share the canonical `org_equipment` equipment registry and equipment QR identity.
-- Cloudflare Pages is the hosting target. The Pages project is connected to this GitHub repository and uses `main` as its production branch.
+- Cloudflare Pages is the hosting target. The Pages project is connected to this GitHub repository and uses `main` as its only production branch. Preview deployments are disabled to avoid creating alternate preview links.
 
 ## Supabase environments
 
@@ -94,7 +94,9 @@ The frontend uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for th
 - Production branch: `main`
 - Build command: `npm run build`
 - Output directory: `dist`
-- Production URL: https://sophal-gmao.pages.dev
+- **Single canonical application URL: https://sophal-gmao.pages.dev** (stable project domain; use this link after every release).
+- Preview deployments are disabled. Production deployments are triggered from `main` only; per-deployment `*.sophal-gmao.pages.dev` URLs are technical release aliases and must not be shared as the application URL.
+- No external custom domain is currently attached to the Pages project.
 - Latest successful deployment is verified through the Cloudflare Pages deployment API; verify the exact commit and successful build/deploy stages after every new change.
 - Use `npm run deploy` only for a direct Pages deployment. It runs the production build and `wrangler pages deploy`; it must never deploy a Worker with `wrangler deploy`.
 - Cloudflare Pages production and preview builds require `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
