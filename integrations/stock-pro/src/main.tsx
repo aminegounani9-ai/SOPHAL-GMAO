@@ -2,10 +2,6 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import AppErrorBoundary from "./AppErrorBoundary";
-import "./styles.css";
-import "./sophal-theme.css";
-import "./enterprise-design-system.css";
-import "./sophal-v3-design.css";
 
 const root = document.getElementById("root");
 if (root) {
