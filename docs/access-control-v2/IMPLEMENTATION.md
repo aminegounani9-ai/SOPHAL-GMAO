@@ -10,8 +10,8 @@ A new access-control layer for SOPHAL SPA, company id `496c6d2b-df22-4859-af96-4
 - Legacy access data: `company_members` 18 rows, `user_module_permissions` 210 rows, `user_scope_assignments` 66 rows, and `warehouse_user_access` 12 rows.
 - The existing helper signature is `private.has_company_access(_company_id uuid, _roles text[])`, SECURITY DEFINER.
 - The existing audit table is `platform_audit_logs`; the new V2 audit table is separately named `access_audit_logs`. Do not confuse the two.
-- Supabase reports 31 applied migration versions through `20261206064310_remove_duplicate_management_read_policies`; the current `main` branch contains 21 SQL files in `supabase/migrations`. The applied version/name inventory and repository filenames do not map one-to-one (including early foundation versions and later renamed/aligned files), so migration-history drift remains unresolved. The exact source SQL for every applied version and the disposition of every repository-only file must be reconciled before any database DDL. Do not apply the V2 SQL, run `db push`, repair versions, or edit `schema_migrations` while this discrepancy remains.
-- Supabase's security inspection reports `private.employee_login_rate_limits` has RLS disabled. Do not auto-enable it without designing and reviewing the required policies; the security finding must remain visible until explicitly remediated.
+- Production has 31 applied migration records and `main` has 21 SQL files. Exact source recovery is now complete: all 31 production SQL payloads are preserved (6 byte-for-byte current-source matches plus 25 exact archived SQL files). Eleven current files are content-equivalent to applied versions despite filename/formatting drift; fourteen applied versions are archive-only. Three other current files have effects already present in production without a ledger version, and one commercial/finance removal file is untracked and incompatible with the current catalog. Provenance is not fully closed; see `docs/migration-reconciliation/PRODUCTION-RECONCILIATION.md`. Do not run `db push`, migration repair, edit `schema_migrations`, or apply the V2 SQL until the remaining provenance gaps and V2 schema review are signed off.
+- `private.employee_login_rate_limits` has RLS disabled, but it is in the private schema and grants table access only to `service_role`; `anon` and `authenticated` have no table privileges, and only `service_role` can execute `public.consume_employee_login_attempt(text)`. Do not enable RLS blindly; retain the reviewed service-role-only boundary.
 
 ## Target model
 - One employee identity is anchored to `effectif.id` and the unique employee `matricule`. The V2 employee-account relation uses a company-scoped composite FK to prevent cross-company employee linking.
@@ -47,3 +47,16 @@ See `supabase/access-control-v2.sql`. It creates new tables only and intentional
 
 ## Default principle
 Deny by default. A user sees only explicitly granted modules and rows within their assigned scope. Hiding a menu item is not authorization; database RLS and server-side checks remain mandatory.
+
+
+## Updated production preflight — 2026-12-06
+
+- Public schema: 65/65 tables have RLS enabled; 214 policies target authenticated only; zero policies target anon/public. Existing public tables grant no TRUNCATE privilege to anon/authenticated. The default ACL for `supabase_admin` still grants TRUNCATE on future public tables it creates; see the migration reconciliation report.
+- Employee directory: 140 rows total, 106 active. All 106 active employees have username, email and matricule; active usernames are unique case-insensitively.
+- Deployed Edge Functions: `employee-login` v6 is active with `verify_jwt=false` (expected for login). It uses service-role rate limiting, looks up an active employee by username and signs in through Supabase Auth. It does not provision Auth users and does not enforce `must_change_password`. `employee-suggest` v2 responds HTTP 410. No employee-provisioning Edge Function is deployed.
+- The V2 SQL package is still unapplied: all eight V2 tables are absent from public production schema. The SQL package is additive (8 tables, 16 policies; no DROP TABLE/COLUMN or data DML), but design review is still required before applying.
+- See `SCHEMA-REVIEW.md` for outstanding schema/API design items. Do not wire the UI to V2 tables until the migration provenance and schema review are closed.
+
+### Auth provisioning status
+
+A read-only aggregate comparison found **1 Auth user total** and **0 of 106 active Effectif employees** with a matching Auth user email. The current `employee-login` function therefore has no provisioned active employee accounts to authenticate today; it will reject employee logins until server-side provisioning is implemented. No Auth users were created or modified during this audit.

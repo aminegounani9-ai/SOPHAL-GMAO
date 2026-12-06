@@ -165,3 +165,19 @@ A read-only text search across all 31 stored migration SQL payloads found no app
 The same search found only version `20261204191619` with `DROP TABLE` statements in the recorded migration SQL. It drops the five stock-return/lot/supplier tables listed above. No recorded migration SQL drops `customers`, `expenses`, or `sales`, although those tables are absent from the current catalog. The repository-only commercial/finance removal file contains those drops, but no matching ledger record exists. This is another untracked schema-provenance gap; do not infer that the exact file was executed merely from the current absence of the tables.
 
 The sequence ownership relation was verified with `pg_get_serial_sequence` for all four Engineering ID columns. The `ref_listes` catalog check verified its RLS flag, company FK, unique constraint, index, and the three expected policies and predicates. The stock guard catalog check verified the function and the BEFORE INSERT/UPDATE trigger.
+
+## Read-only RLS and TRUNCATE privilege preflight
+
+A catalog-only security check after the migration reconciliation found:
+
+- **65/65** public tables have RLS enabled; none are RLS-disabled.
+- **214** public RLS policies exist; all 214 target `authenticated`. There are **0** policies targeting `anon` or `public`.
+- `public.engineering_equipment_sync_nonces` has RLS enabled and no policies (default deny). `anon` and `authenticated` have no SELECT/INSERT/UPDATE/DELETE/TRUNCATE privileges on it; `service_role` has the expected server-side privileges.
+- Existing public tables: **0/65** grant TRUNCATE to `anon` or `authenticated`.
+- All current public constraints inspected are validated (no `convalidated=false` constraints).
+
+### Remaining default-privilege issue
+
+The default ACL for tables created by `postgres` in schema `public` does not grant TRUNCATE to `anon` or `authenticated`. However, the default ACL for tables created by `supabase_admin` still grants TRUNCATE to both roles (along with other table privileges). This matches the limitation already noted in the current repository migration comments for `20261205231752_revoke_public_truncate_client_roles`.
+
+This does **not** mean existing tables currently grant TRUNCATE (the catalog check found zero). It is a future-table privilege risk for tables created by `supabase_admin`. Correcting the `supabase_admin` default ACL requires an authorized session/privilege path that is not available through the current migration executor. No change was attempted; this must be handled in a separately reviewed security change.
