@@ -56,3 +56,7 @@ Deny by default. A user sees only explicitly granted modules and rows within the
 - Deployed Edge Functions: `employee-login` v6 is active with `verify_jwt=false` (expected for login). It uses service-role rate limiting, looks up an active employee by username and signs in through Supabase Auth. It does not provision Auth users and does not enforce `must_change_password`. `employee-suggest` v2 responds HTTP 410. No employee-provisioning Edge Function is deployed.
 - The V2 SQL package is still unapplied: all eight V2 tables are absent from public production schema. The SQL package is additive (8 tables, 16 policies; no DROP TABLE/COLUMN or data DML), but design review is still required before applying.
 - See `SCHEMA-REVIEW.md` for outstanding schema/API design items. Do not wire the UI to V2 tables until the migration provenance and schema review are closed.
+
+### Auth provisioning status
+
+A read-only aggregate comparison found **1 Auth user total** and **0 of 106 active Effectif employees** with a matching Auth user email. The current `employee-login` function therefore has no provisioned active employee accounts to authenticate today; it will reject employee logins until server-side provisioning is implemented. No Auth users were created or modified during this audit.

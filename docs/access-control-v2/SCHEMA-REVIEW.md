@@ -39,3 +39,7 @@
 ## Decision
 
 Do not apply the V2 SQL or wire the Administration UI to these tables until the migration provenance report is closed, the design items above are resolved, and the server-side provisioning/password-change path is implemented and tested.
+
+### Auth-account readiness check
+
+The production Auth directory currently contains one user total. A case-insensitive email join found **0/106 active Effectif employees** with a matching Auth user; all 106 are currently unprovisioned from the Auth perspective. Since `employee-login` looks up the employee's Effectif email and then calls `signInWithPassword`, the endpoint cannot authenticate an Effectif employee until a trusted provisioning flow creates the corresponding Auth account. Do not create these accounts from the browser or from a SQL script. Provisioning must be an approved server-side operation with a one-time temporary credential, forced first-login password change, rate limits, and an audit trail.
