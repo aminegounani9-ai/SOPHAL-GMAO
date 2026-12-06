@@ -1,0 +1,147 @@
+/* SOPHAL GMAO — theme bridge for dialogs rendered in document.body.
+   React portals sit outside .app-shell, so they must follow the root theme explicitly. */
+.gsp-modal-portal-root{color:var(--gmao-text,#18343a);color-scheme:light}
+html[data-theme="light"] .gsp-modal-portal-root{
+  --portal-surface:#fffefa;--portal-surface-soft:#f4f7f2;--portal-line:#dce5dd;
+  --portal-text:#18343a;--portal-muted:#71858a;--portal-input:#fbfcf9;
+  color-scheme:light;color:#18343a;
+}
+html[data-theme="dark"] .gsp-modal-portal-root{
+  --portal-surface:#12272f;--portal-surface-soft:#172f37;--portal-line:#355057;
+  --portal-text:#e5efea;--portal-muted:#9bb1a9;--portal-input:#0d2028;
+  color-scheme:dark;color:#e5efea;
+}
+html[data-theme="dark"] .gsp-modal-portal-root :is(
+  .modal,.modal-card,.modal-content,.dialog,.dialog-content,.drawer,.drawer-panel,
+  .gsp-modal,.gsp-modal-card,.gsp-spare-form-dialog,.gsp-spare-form-overlay,
+  .confirm-dialog,.confirmation-dialog,.equipment-modal,.equipment-detail-modal,
+  .mwa-equipment-detail-modal,.project-modal,.owner-modal
+){
+  background:var(--portal-surface)!important;border-color:var(--portal-line)!important;
+  color:var(--portal-text)!important;box-shadow:0 22px 65px rgba(0,0,0,.42)!important;
+}
+html[data-theme="dark"] .gsp-modal-portal-root :is(
+  .modal-header,.modal-footer,.dialog-header,.dialog-footer,.drawer-header,.drawer-footer,
+  .modal-head,.modal-actions,.gsp-modal-header,.gsp-modal-footer
+){background:transparent!important;border-color:#2c474c!important;color:var(--portal-text)!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(
+  h1,h2,h3,h4,strong,b,.modal-title,.dialog-title,.form-title,.section-title,
+  label,.field-label,.form-label,.table-title
+){color:var(--portal-text)!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(
+  p,small,.muted,.text-muted,.helper-text,.form-hint,.field-hint,.description,
+  .secondary-text,.meta,.subtext,.empty-state
+){color:var(--portal-muted)!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(
+  input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,
+  .form-control,.search-input,.filter-input,.date-input,.time-input
+){
+  background:var(--portal-input)!important;border:1px solid var(--portal-line)!important;
+  color:var(--portal-text)!important;caret-color:#b9df9a!important;box-shadow:none!important;
+}
+html[data-theme="dark"] .gsp-modal-portal-root :is(input,textarea)::placeholder{color:#819b94!important;opacity:1!important}
+html[data-theme="dark"] .gsp-modal-portal-root select option{background:#12272f!important;color:#e5efea!important}
+html[data-theme="dark"] .gsp-modal-portal-root input[type=checkbox],
+html[data-theme="dark"] .gsp-modal-portal-root input[type=radio]{accent-color:#a8cf83}
+html[data-theme="dark"] .gsp-modal-portal-root :is(table,th,td){border-color:#2a444a!important}
+html[data-theme="dark"] .gsp-modal-portal-root th{background:#1b373e!important;color:#b9cdc4!important}
+html[data-theme="dark"] .gsp-modal-portal-root td{background:transparent!important;color:#c5d5ce!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(
+  .dropdown-menu,.select-menu,.popover,.context-menu,.autocomplete-list,.command-menu,
+  .calendar,.datepicker,.date-picker,.react-datepicker
+){background:#142b33!important;border-color:#355057!important;color:#e5efea!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(
+  .dropdown-menu button,.select-menu button,.popover button,.context-menu button,
+  .calendar button,.datepicker button,.date-picker button,.react-datepicker button
+){color:#d5e3dc!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(
+  .dropdown-menu button:hover,.select-menu button:hover,.popover button:hover,
+  .context-menu button:hover,.calendar button:hover,.datepicker button:hover
+){background:#1d3b40!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(
+  .secondary-btn,.btn-secondary,button.secondary,.eng-secondary
+){background:#1b383b!important;border-color:#3b5b56!important;color:#d5e6d5!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(.alert.error,.notice.error,.form-error){
+  background:#402725!important;border-color:#75433e!important;color:#f0b9b0!important
+}
+html[data-theme="dark"] .gsp-modal-portal-root :is(.alert.success,.notice.success,.form-success){
+  background:#173b31!important;border-color:#31654d!important;color:#a8dfbf!important
+}
+html[data-theme="dark"] .gsp-modal-portal-root :is(.modal-backdrop,.dialog-backdrop,.drawer-backdrop,.overlay){
+  background:rgba(1,9,13,.76)!important;backdrop-filter:blur(6px)!important
+}
+html[data-theme="dark"] .gsp-modal-portal-root :is(button,a,input,select,textarea,[tabindex]):focus-visible{
+  outline:3px solid rgba(104,195,167,.38)!important;outline-offset:2px!important
+}
+@media(max-width:760px){
+  .gsp-modal-portal-root :is(.modal-card,.modal,.dialog,.drawer-panel,.gsp-modal-card,.gsp-spare-form-dialog){
+    max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto
+  }
+}
+
+/* Portals are siblings of .app-shell: explicitly mirror the light theme here too. */
+html[data-theme="light"] .gsp-modal-portal-root :is(.modal-backdrop,.dialog-backdrop,.drawer-backdrop,.overlay){
+  background:rgba(24,42,66,.34)!important;backdrop-filter:blur(5px)!important
+}
+html[data-theme="light"] .gsp-modal-portal-root :is(
+  .modal-card,.modal,.modal-content,.dialog,.dialog-content,.drawer,.drawer-panel,
+  .gsp-modal,.gsp-modal-card,.gsp-spare-form-dialog,.confirm-dialog,.confirmation-dialog,
+  .equipment-modal,.equipment-detail-modal,.mwa-equipment-detail-modal,.project-modal,.owner-modal
+){
+  background:#fffefa!important;border-color:#dce5dd!important;color:#18343a!important;
+  box-shadow:0 22px 65px rgba(23,55,49,.16)!important
+}
+html[data-theme="light"] .gsp-modal-portal-root :is(
+  .modal-head,.modal-header,.modal-footer,.dialog-header,.dialog-footer,.drawer-header,.drawer-footer,
+  .modal-actions,.gsp-modal-header,.gsp-modal-footer
+){background:transparent!important;border-color:#e4ebe5!important;color:#18343a!important}
+html[data-theme="light"] .gsp-modal-portal-root :is(
+  h1,h2,h3,h4,strong,b,.modal-title,.dialog-title,.form-title,.section-title,label,.field-label,.form-label
+){color:#18343a!important}
+html[data-theme="light"] .gsp-modal-portal-root :is(
+  p,small,.muted,.text-muted,.helper-text,.form-hint,.field-hint,.description,.secondary-text,.meta,.subtext
+){color:#71858a}
+html[data-theme="light"] .gsp-modal-portal-root :is(
+  input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,
+  .form-control,.search-input,.filter-input,.date-input,.time-input
+){background:#fbfcf9!important;border:1px solid #d9e4dc!important;color:#203c3b!important}
+html[data-theme="light"] .gsp-modal-portal-root select option{background:#fffefa!important;color:#203c3b!important}
+html[data-theme="light"] .gsp-modal-portal-root :is(.panel,.scan-choice-card .panel){
+  background:#f4f7f2!important;border-color:#dce5dd!important;color:#18343a!important
+}
+html[data-theme="light"] .gsp-modal-portal-root :is(.secondary-btn,.btn-secondary,button.secondary,.eng-secondary){
+  background:#edf4ee!important;border-color:#d7e4da!important;color:#28685d!important
+}
+
+
+/* SOPHAL GMAO — final portal palette, matching desktop light/dark workspaces */
+html[data-theme="light"] .gsp-modal-portal-root{
+  --portal-surface:#fff;--portal-surface-soft:#f5f8f9;--portal-line:#dce4e9;
+  --portal-text:#183244;--portal-muted:#657b8b;--portal-input:#fff;
+}
+html[data-theme="dark"] .gsp-modal-portal-root{
+  --portal-surface:#122330;--portal-surface-soft:#192d3b;--portal-line:#2a414f;
+  --portal-text:#e7eff4;--portal-muted:#9bb0bc;--portal-input:#0e202c;
+}
+html[data-theme="light"] .gsp-modal-portal-root :is(.modal-card,.modal,.modal-content,.dialog,.dialog-content,.drawer,.drawer-panel,.gsp-modal,.gsp-modal-card,.gsp-spare-form-dialog,.confirm-dialog,.confirmation-dialog,.equipment-modal,.equipment-detail-modal,.mwa-equipment-detail-modal,.project-modal,.owner-modal){
+  background:#fff!important;border:1px solid #dce4e9!important;color:#183244!important;box-shadow:0 24px 70px rgba(4,25,40,.17)!important;border-radius:16px!important;
+}
+html[data-theme="dark"] .gsp-modal-portal-root :is(.modal-card,.modal,.modal-content,.dialog,.dialog-content,.drawer,.drawer-panel,.gsp-modal,.gsp-modal-card,.gsp-spare-form-dialog,.confirm-dialog,.confirmation-dialog,.equipment-modal,.equipment-detail-modal,.mwa-equipment-detail-modal,.project-modal,.owner-modal){
+  background:#122330!important;border:1px solid #2a414f!important;color:#e7eff4!important;box-shadow:0 24px 70px rgba(0,0,0,.35)!important;border-radius:16px!important;
+}
+html[data-theme="light"] .gsp-modal-portal-root :is(h1,h2,h3,h4,strong,b,label,.field-label,.form-label,.modal-title,.dialog-title){color:#183244!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(h1,h2,h3,h4,strong,b,label,.field-label,.form-label,.modal-title,.dialog-title){color:#e7eff4!important}
+html[data-theme="light"] .gsp-modal-portal-root :is(p,small,.muted,.text-muted,.helper-text,.form-hint,.field-hint,.description,.secondary-text,.meta,.subtext){color:#657b8b!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(p,small,.muted,.text-muted,.helper-text,.form-hint,.field-hint,.description,.secondary-text,.meta,.subtext){color:#9bb0bc!important}
+html[data-theme="light"] .gsp-modal-portal-root :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.form-control,.search-input,.filter-input,.date-input,.time-input){background:#fff!important;border:1px solid #d5e0e6!important;color:#183244!important;border-radius:9px!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.form-control,.search-input,.filter-input,.date-input,.time-input){background:#0e202c!important;border:1px solid #35505e!important;color:#e7eff4!important;border-radius:9px!important}
+html[data-theme="light"] .gsp-modal-portal-root :is(table,th,td){border-color:#dce4e9!important}
+html[data-theme="light"] .gsp-modal-portal-root th{background:#eaf0f3!important;color:#476071!important}
+html[data-theme="light"] .gsp-modal-portal-root td{background:#fff!important;color:#425a69!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(table,th,td){border-color:#2a414f!important}
+html[data-theme="dark"] .gsp-modal-portal-root th{background:#1c3543!important;color:#c0d1d9!important}
+html[data-theme="dark"] .gsp-modal-portal-root td{background:transparent!important;color:#d1dfe5!important}
+html[data-theme="light"] .gsp-modal-portal-root :is(.modal-head,.modal-header,.modal-footer,.dialog-header,.dialog-footer,.drawer-header,.drawer-footer,.modal-actions){border-color:#dce4e9!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(.modal-head,.modal-header,.modal-footer,.dialog-header,.dialog-footer,.drawer-header,.drawer-footer,.modal-actions){border-color:#2a414f!important}
+html[data-theme="light"] .gsp-modal-portal-root :is(button.secondary,.secondary-btn,.btn-secondary){background:#edf3f5!important;border-color:#d6e1e6!important;color:#345365!important}
+html[data-theme="dark"] .gsp-modal-portal-root :is(button.secondary,.secondary-btn,.btn-secondary){background:#1c3542!important;border-color:#3b5663!important;color:#d2e0e5!important}
