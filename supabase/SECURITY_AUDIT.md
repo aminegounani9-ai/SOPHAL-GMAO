@@ -503,3 +503,27 @@ Post-change verification across 67 public relations:
 - The `postgres` default ACL has been narrowed. The separate `supabase_admin` default ACL still needs an authorized owner session to remove the same unnecessary future-table grants, alongside the anonymous grants listed above.
 
 No RLS policies, application CRUD grants, operational rows, or table definitions were changed. No transaction tests were run.
+
+
+## Spare-part reservation write-path hardening — 2026-12-06
+
+A review of `integrations/stock-pro/src/SpareParts.tsx` confirmed the reservation UI uses only the `reserve_spare_part` and `update_spare_part_reservation` RPCs. The table also exposed direct authenticated INSERT and UPDATE policies, which allowed clients to bypass the RPC's available-stock check and to update reservation fields/status directly.
+
+### Applied remediation
+
+- Converted both reservation RPCs to `SECURITY DEFINER` with fixed empty `search_path`.
+- `reserve_spare_part` now explicitly requires authenticated company membership, module create permission, warehouse create scope, an active same-company product, and product view scope. It retains the product row lock, computes on-hand and active reservations, rejects over-reservation, and records `created_by=auth.uid()`.
+- `update_spare_part_reservation` now explicitly requires authenticated company membership, issue module permission, warehouse issue scope, and product view scope. It locks the reservation, permits only `issue` or `cancel` from the `reserved` state, and on issue locks the product and checks physical stock before writing the stock movement and changing status.
+- Revoked direct authenticated INSERT/UPDATE/DELETE on `spare_part_reservations` and removed the corresponding INSERT/UPDATE RLS policies. The scoped SELECT policy remains.
+- Revoked PUBLIC/anon EXECUTE on both RPCs and granted EXECUTE only to `authenticated`.
+
+### Verification
+
+- Before change, `spare_part_reservations` contained 0 rows; after change it still contains 0 rows. No operational reservation data was changed.
+- Catalog verification confirms both RPCs are SECURITY DEFINER with `search_path=''`; anon EXECUTE=false and authenticated EXECUTE=true.
+- Table privileges: authenticated SELECT=true, INSERT=false, UPDATE=false, DELETE=false; anon SELECT=false and INSERT=false.
+- The only remaining reservation RLS policy is the scoped SELECT policy.
+- Frontend code path reviewed: reservation creation/status changes call the two RPCs; no direct table INSERT/UPDATE call was found in the component.
+- No production transaction/E2E tests were run. Do not treat catalog verification as an end-to-end workflow acceptance test.
+
+These direct database changes are documented but not added to the migration chain because GitHub/Supabase migration-history reconciliation remains unresolved. Do not run `db push` or migration repair to replay them.
