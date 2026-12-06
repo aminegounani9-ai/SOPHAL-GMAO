@@ -645,7 +645,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   ].filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), "fr"));
 
 
-  const dashboardRange = useMemo(() => {
+  const dashboardRange = (() => {
     const now = new Date();
     const format = (d: Date) => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
     if (dashboardPeriod === "all") return { start: "", end: "" };
@@ -660,7 +660,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     }
     if (dashboardPeriod === "year") return { start: now.getFullYear()+"-01-01", end: now.getFullYear()+"-12-31" };
     return { start: format(new Date(now.getFullYear(), now.getMonth(), 1)), end: format(new Date(now.getFullYear(), now.getMonth()+1, 0)) };
-  }, [dashboardPeriod, dashboardStart, dashboardEnd]);
+  })();
   const inDashboardRange = (value: any) => {
     const date = String(value || "").slice(0,10);
     return !!date && (!dashboardRange.start || date >= dashboardRange.start) && (!dashboardRange.end || date <= dashboardRange.end);
