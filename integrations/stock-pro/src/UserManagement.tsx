@@ -85,10 +85,17 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
   void loadEngineeringCohort();
   return()=>{live=false;};
  },[companyId,services,units,sites,equipment,warehouses]);
- const manageableMembers=useMemo(()=>members.filter(m=>
-  String(m.email||"").toLowerCase()!=="gnnamine@gmail.com"&&
-  (admin || (m.can_manage===true&&(["owner","admin"].includes(String(m.role||""))||!!engineeringUserIds?.has(m.user_id)))
- ),[members,admin,engineeringUserIds]);
+ const manageableMembers = useMemo(
+  () => members.filter((m) => {
+   if (String(m.email || "").toLowerCase() === "gnnamine@gmail.com") return false;
+   if (admin) return true;
+   return m.can_manage === true && (
+    ["owner", "admin"].includes(String(m.role || "")) ||
+    Boolean(engineeringUserIds?.has(m.user_id))
+   );
+  }),
+  [members, admin, engineeringUserIds]
+ );
  function openEdit(m:any){setEditingMember(m);setEditName(m.full_name||"");setEditJobTitle(m.job_title||"");setEditRole(m.role||"technician");setEditPassword("");setEditReportsTo(reportingMap[m.user_id]||"");}
  async function saveMemberEdit(e:React.FormEvent){e.preventDefault();if(!supabase||!editingMember)return;setBusy(true);try{const {data,error}=await supabase.functions.invoke("update-team-user",{body:{company_id:companyId,user_id:editingMember.user_id,full_name:editName.trim(),job_title:editJobTitle.trim(),role:editRole,...(admin&&editPassword?{password:editPassword}:{}),...(admin?{reports_to_user_id:editReportsTo||null}:{})}});if(error)throw error;if(data?.error)throw new Error(data.error);setEditingMember(null);setEditPassword("");setEditReportsTo("");if(admin)setReportingMap(old=>({...old,[editingMember.user_id]:editReportsTo||null}));onNotice("success",tr(lang,"Utilisateur modifié avec succès.","Team member updated successfully.","تم تعديل المستخدم بنجاح"));await onRefresh();}catch(e:any){onNotice("error",e.message||"Impossible de modifier cet utilisateur.");}finally{setBusy(false);}}
 const selected=manageableMembers.find(m=>m.user_id===selectedId);const filtered=useMemo(()=>manageableMembers.filter(m=>[m.full_name,m.email,m.role].some((x:any)=>String(x||"").toLowerCase().includes(search.toLowerCase()))),[manageableMembers,search]);
