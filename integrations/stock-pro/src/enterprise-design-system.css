@@ -652,3 +652,53 @@ html[data-theme="dark"] .gsp-modal-portal-root td{background:transparent!importa
 .app-shell.gmao-v2.theme-dark .excel-export-btn{background:linear-gradient(120deg,#214b3b,#1c4034)!important;border-color:#376a51!important;color:#b8f0d0!important}
 .app-shell.gmao-v2.theme-dark .excel-import-btn{background:linear-gradient(120deg,#214c4b,#1b3e42)!important;border-color:#3b6d69!important;color:#b8e8df!important}
 .app-shell.gmao-v2.theme-dark :is(.empty-state,.no-data,.table-empty){color:#9db7af}
+
+
+/* v2.4 — honor the active White Label palette throughout both themes */
+.app-shell.gmao-v2{
+  --sg-primary:var(--company-primary,#087c72);
+  --sg-primary-hover:color-mix(in srgb,var(--company-primary,#087c72) 82%,#102b38);
+  --sg-primary-soft:color-mix(in srgb,var(--company-primary,#087c72) 12%,#fff);
+  --sg-brand-accent:var(--company-accent,#38a6a0);
+  --sg-brand-secondary:var(--company-secondary,#1e3a5f);
+}
+.app-shell.gmao-v2 :is(.primary-btn,.btn-primary,button.primary){
+  border-color:var(--sg-primary)!important;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--sg-primary) 94%,white),color-mix(in srgb,var(--sg-primary) 84%,var(--sg-brand-secondary)))!important;
+  box-shadow:0 5px 14px color-mix(in srgb,var(--sg-primary) 20%,transparent)!important
+}
+.app-shell.gmao-v2 :is(.primary-btn,.btn-primary,button.primary):hover{
+  background:linear-gradient(120deg,var(--sg-primary-hover),color-mix(in srgb,var(--sg-primary-hover) 82%,var(--sg-brand-secondary)))!important
+}
+.app-shell.gmao-v2 :is(.page-heading .eyebrow,.eyebrow,.section-accent,.stat-icon){accent-color:var(--sg-brand-accent)}
+.app-shell.gmao-v2 .page-heading .eyebrow,.app-shell.gmao-v2 .eyebrow{color:var(--sg-brand-accent)!important}
+.app-shell.gmao-v2 :is(.icon-btn,.ops-icon-btn,.eng-icon-btn,.pm-icon-action):hover{
+  border-color:color-mix(in srgb,var(--sg-brand-accent) 42%,white)!important;
+  color:var(--sg-primary)!important
+}
+.app-shell.gmao-v2 .topbar .theme-switch{
+  border:1px solid var(--sg-line)!important;border-radius:10px!important;
+  background:linear-gradient(130deg,var(--sg-surface),var(--sg-surface-2))!important;
+  color:var(--sg-text)!important;min-height:36px;padding:7px 11px!important;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  font-size:11px;font-weight:700;transition:all var(--sg-ease)
+}
+.app-shell.gmao-v2 .topbar .theme-switch:hover{
+  border-color:var(--sg-brand-accent)!important;color:var(--sg-primary)!important;
+  transform:translateY(-1px);box-shadow:0 4px 12px color-mix(in srgb,var(--sg-brand-accent) 18%,transparent)
+}
+.app-shell.gmao-v2.theme-dark{
+  --sg-primary:color-mix(in srgb,var(--company-primary,#55b6a2) 72%,#c7fff0);
+  --sg-primary-hover:color-mix(in srgb,var(--company-primary,#55b6a2) 62%,#fff);
+  --sg-primary-soft:color-mix(in srgb,var(--company-primary,#55b6a2) 22%,#172833);
+  --sg-brand-accent:color-mix(in srgb,var(--company-accent,#38a6a0) 72%,#d7fff5);
+  --sg-brand-secondary:var(--company-secondary,#1e3a5f)
+}
+.app-shell.gmao-v2.theme-dark :is(.primary-btn,.btn-primary,button.primary){
+  color:#071c1a!important;text-shadow:none;
+  background:linear-gradient(120deg,var(--sg-primary),color-mix(in srgb,var(--sg-primary) 80%,var(--sg-brand-accent)))!important
+}
+.app-shell.gmao-v2.theme-dark .topbar .theme-switch{
+  background:linear-gradient(130deg,var(--sg-surface-2),var(--sg-surface-3))!important;
+  color:var(--sg-text)!important;border-color:var(--sg-line-strong)!important
+}
