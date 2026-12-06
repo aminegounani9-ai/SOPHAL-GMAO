@@ -702,3 +702,55 @@ html[data-theme="dark"] .gsp-modal-portal-root td{background:transparent!importa
   background:linear-gradient(130deg,var(--sg-surface-2),var(--sg-surface-3))!important;
   color:var(--sg-text)!important;border-color:var(--sg-line-strong)!important
 }
+
+/* v2.5 — complete Engineering form, table and dark-theme token coverage. */
+.app-shell.gmao-v2 .engineering-app{
+  color:var(--sg-text);
+  font-family:var(--sg-font);
+}
+.app-shell.gmao-v2 .engineering-app :is(.eng-field input:not([type=checkbox]):not([type=radio]),.eng-field select,.eng-field textarea,.eng-actions input){
+  min-width:0;max-width:100%;border:1px solid var(--sg-line)!important;
+  border-radius:9px!important;background:var(--sg-surface-2)!important;
+  color:var(--sg-text)!important;font:inherit;
+}
+.app-shell.gmao-v2 .engineering-app :is(.eng-field input,.eng-field select,.eng-field textarea,.eng-actions input):focus-visible{
+  border-color:var(--sg-primary)!important;
+  outline:3px solid color-mix(in srgb,var(--sg-primary) 20%,transparent)!important;
+  outline-offset:1px;
+}
+.app-shell.gmao-v2 .engineering-app :is(.eng-field label,.eng-check-grid label){color:var(--sg-muted)}
+.app-shell.gmao-v2 .engineering-app :is(.eng-selected-parts>div,.eng-check-grid,.eng-empty-inline){
+  border-color:var(--sg-line);background:var(--sg-surface-2);color:var(--sg-muted)
+}
+.app-shell.gmao-v2 .engineering-app :is(.eng-table-wrap,.eng-table){
+  border-color:var(--sg-line);background:var(--sg-surface)
+}
+.app-shell.gmao-v2 .engineering-app .eng-table th{
+  background:var(--sg-surface-3);color:var(--sg-muted);border-color:var(--sg-line)
+}
+.app-shell.gmao-v2 .engineering-app .eng-table td{
+  color:var(--sg-text);border-color:var(--sg-line)
+}
+.app-shell.gmao-v2 .engineering-app .eng-table tbody tr:hover td{background:var(--sg-surface-2)}
+.app-shell.gmao-v2 .engineering-app :is(.eng-primary,.eng-secondary,.eng-link){
+  font-family:var(--sg-font);transition:background var(--sg-ease),border-color var(--sg-ease),color var(--sg-ease),box-shadow var(--sg-ease)
+}
+.app-shell.gmao-v2 .engineering-app .eng-primary{
+  border-color:var(--sg-primary);background:var(--sg-primary);color:#fff
+}
+.app-shell.gmao-v2 .engineering-app .eng-secondary{
+  border-color:var(--sg-line-strong);background:var(--sg-surface-2);color:var(--sg-text)
+}
+.app-shell.gmao-v2.theme-dark .engineering-app :is(.eng-field input:not([type=checkbox]):not([type=radio]),.eng-field select,.eng-field textarea,.eng-actions input){
+  background:var(--sg-surface-2)!important;border-color:var(--sg-line-strong)!important;color:var(--sg-text)!important;
+  color-scheme:dark
+}
+.app-shell.gmao-v2.theme-dark .engineering-app :is(.eng-selected-parts>div,.eng-check-grid,.eng-empty-inline,.eng-secondary){
+  background:var(--sg-surface-2);border-color:var(--sg-line);color:var(--sg-text)
+}
+.app-shell.gmao-v2.theme-dark .engineering-app .eng-table tbody tr:hover td{background:var(--sg-surface-2)}
+@media(max-width:640px){
+  .app-shell.gmao-v2 .engineering-app .eng-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .app-shell.gmao-v2 .engineering-app .eng-form-actions{width:100%}
+  .app-shell.gmao-v2 .engineering-app .eng-form-actions>*{min-width:0;max-width:100%}
+}
