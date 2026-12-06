@@ -594,3 +594,26 @@ Preflight and post-change integrity checks:
 - Post-change policy catalog inspection confirms the scoped INSERT/UPDATE/DELETE policies and unchanged SELECT policy.
 
 No rows were inserted, updated, or deleted. No production transaction/E2E test was run. The change was applied directly because migration-history reconciliation remains unresolved; it is documented here but not added to the migration directory. Do not run `db push` or migration repair to replay it.
+
+
+
+### PM history write-scope hardening — 2026-12-06
+
+A catalog review found that `pm_realisees` had authenticated UPDATE and DELETE policies based on company role only. PM completion itself remains protected by the validated `complete_engineering_pm` RPC and direct INSERT is revoked, but the remaining direct UPDATE/DELETE policies did not enforce equipment scope.
+
+Read-only preflight:
+- `pm_realisees`: 1,331 rows.
+- 3 historic rows have machine tags that do not resolve to current shared equipment; these same rows have null `equipment_id`.
+- 0 equipment-ID mismatches among resolvable tags.
+- 0 mismatches between the completion row and its parent `pm_programmees` company, machine tag, or equipment ID.
+- The frontend loads PM history and completes PMs through the RPC; no direct UPDATE/DELETE call site was found in `src/EngineeringApp.tsx`.
+
+Applied directly to the target Supabase project:
+- Replaced UPDATE policy with the original maintenance-management role allowlist plus equipment `edit` scope.
+- UPDATE now requires the row's equipment ID/tag to match a same-company `org_equipment` row and its `id_pm_prog` parent to match company, tag, and equipment ID.
+- Replaced DELETE policy with the original owner/admin/manager allowlist plus equipment `delete` scope and the same equipment/parent consistency checks.
+- Kept the company-member SELECT policy unchanged and kept direct INSERT revoked; new completion remains through `complete_engineering_pm`.
+
+Post-change verification confirmed the new policies and unchanged data-integrity counts: 1,331 rows, 3 unresolved historic machine tags, 0 equipment-ID mismatches, and 0 parent mismatches. Those 3 legacy rows may remain blocked for UPDATE/DELETE until their equipment mapping is verified; no mapping was inferred and no history was rewritten.
+
+No operational data was inserted, updated, or deleted. No authenticated transaction/E2E test was run. The changes were applied directly and documented here, not added to the migration directory while migration-history reconciliation remains unresolved. Do not run `db push` or migration repair to replay them.
