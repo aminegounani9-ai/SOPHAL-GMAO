@@ -405,3 +405,26 @@ RLS review confirms:
 - The existing SECURITY DEFINER listing RPCs require authenticated company access and filter assignment output to active company members where applicable.
 
 Decision: treat all 210 module-permission rows and 66 scope-assignment rows as unresolved legacy access configuration. Do not delete, reassign, activate, or recreate them based on names, employee numbers, usernames, or guessed email patterns. Obtain an approved mapping from the company administrator first, then validate each proposed Auth UUID and role/scope before a separately reviewed change. No production data or access configuration was modified in this pass.
+
+
+### Engineering equipment-scope RLS hardening — 2026-12-06
+
+Reviewed direct frontend writes in `src/EngineeringApp.tsx`:
+- `pannes`: direct INSERT and UPDATE from the WO form.
+- `panne_pieces`: direct INSERT and UPDATE for parts attached to a WO.
+- `pm_programmees`: direct INSERT and UPDATE for PM planning.
+- `operating_time`: direct UPSERT for daily operating hours.
+- PM completion remains routed through the validated `complete_engineering_pm` RPC.
+
+The previous write policies gated by company role only. Updated the INSERT/UPDATE/DELETE policies for these four tables to retain their original role allowlists and additionally require `private.can_access_equipment_tag(company_id, equipment_tag, permission)` for the corresponding create/edit/delete operation. For `panne_pieces`, INSERT and UPDATE additionally require a parent breakdown in the same company with the same equipment ID. Existing SELECT policies were deliberately left unchanged.
+
+Post-change catalog verification confirmed all expected policies and their role/action definitions. The authenticated role retains EXECUTE on the private equipment-scope helper; anon does not. The helper preserves owner/admin company access and otherwise checks the user's equipment scope permission. The original UI uses the equipment tag fields that the policies validate.
+
+Read-only integrity check:
+- Unmatched equipment tags: pannes 0, operating_time 0, panne_pieces 0.
+- PM planned rows with a machine_tag not matching a current org_equipment tag: 3.
+- Existing panne_pieces parent/equipment mismatches: 0.
+
+The three unmatched historic PM rows were not rewritten. Because their equipment identity cannot be safely inferred, updates to those rows may remain blocked until an administrator supplies the correct mapping. No historical rows were changed; observed table counts after the policy change were pannes 1,000, panne_pieces 1, PM programmees 1,356, and operating_time 2,598.
+
+No authenticated transaction/E2E tests were run, and no production data was inserted, updated or deleted. The policy changes were applied directly to the target database. They are documented here but not added to the normal migration chain while GitHub/Supabase migration-history reconciliation remains unresolved; do not run `db push` or migration repair to replay them.
