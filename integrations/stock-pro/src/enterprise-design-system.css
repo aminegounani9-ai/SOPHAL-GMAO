@@ -487,7 +487,7 @@ html[data-theme="light"] .gsp-modal-portal-root{color-scheme:light}
   border-color:#51a994!important;box-shadow:0 0 0 4px rgba(23,145,119,.11)!important
 }
 .app-shell.gmao-v2 :is(input,select,textarea)[aria-invalid="true"],
-.app-shell.gmao-v2 :is(input,select,textarea].is-invalid){border-color:#d35a61!important;box-shadow:0 0 0 3px rgba(211,90,97,.10)!important}
+.app-shell.gmao-v2 :is(input,select,textarea).is-invalid{border-color:#d35a61!important;box-shadow:0 0 0 3px rgba(211,90,97,.10)!important}
 .app-shell.gmao-v2 input::placeholder,.app-shell.gmao-v2 textarea::placeholder{color:#98aaa4!important;opacity:1}
 .app-shell.gmao-v2 :is(input[type=checkbox],input[type=radio]){accent-color:#0b897c;width:16px;height:16px}
 .app-shell.gmao-v2 :is(.form-grid,.eng-form,.ops-form,.pm-form){row-gap:15px;column-gap:16px}
