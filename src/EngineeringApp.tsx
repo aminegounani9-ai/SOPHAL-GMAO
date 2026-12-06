@@ -108,6 +108,12 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [statusFilter, setStatusFilter] = useState("");
   const [monthFilter, setMonthFilter] = useState("");
   const [timeUnitFilter, setTimeUnitFilter] = useState("");
+  const [dashboardPeriod, setDashboardPeriod] = useState("month");
+  const [dashboardStart, setDashboardStart] = useState(() => { const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01"; });
+  const [dashboardEnd, setDashboardEnd] = useState(today());
+  const [dashboardUnit, setDashboardUnit] = useState("");
+  const [dashboardStatus, setDashboardStatus] = useState("");
+  const [dashboardType, setDashboardType] = useState("all");
 
   const canManage = ["owner", "admin", "director", "manager", "supervisor"].includes(membershipRole);
   const canPlanPM = canManage || membershipRole === "shift_leader";
@@ -638,6 +644,67 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     ...personnel.flatMap(x => x.units || [])
   ].filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), "fr"));
 
+
+  const dashboardRange = useMemo(() => {
+    const now = new Date();
+    const format = (d: Date) => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    if (dashboardPeriod === "all") return { start: "", end: "" };
+    if (dashboardPeriod === "custom") return { start: dashboardStart, end: dashboardEnd };
+    if (dashboardPeriod === "previous") {
+      const first = new Date(now.getFullYear(), now.getMonth()-1, 1);
+      return { start: format(first), end: format(new Date(now.getFullYear(), now.getMonth(), 0)) };
+    }
+    if (dashboardPeriod === "quarter") {
+      const firstMonth = Math.floor(now.getMonth()/3)*3;
+      return { start: format(new Date(now.getFullYear(), firstMonth, 1)), end: format(new Date(now.getFullYear(), firstMonth+3, 0)) };
+    }
+    if (dashboardPeriod === "year") return { start: now.getFullYear()+"-01-01", end: now.getFullYear()+"-12-31" };
+    return { start: format(new Date(now.getFullYear(), now.getMonth(), 1)), end: format(new Date(now.getFullYear(), now.getMonth()+1, 0)) };
+  }, [dashboardPeriod, dashboardStart, dashboardEnd]);
+  const inDashboardRange = (value: any) => {
+    const date = String(value || "").slice(0,10);
+    return !!date && (!dashboardRange.start || date >= dashboardRange.start) && (!dashboardRange.end || date <= dashboardRange.end);
+  };
+  const dashboardBreakdowns = breakdowns.filter(x =>
+    inDashboardRange(x.date_panne) &&
+    (!dashboardUnit || normalizeUnitCode(x.unite) === dashboardUnit) &&
+    (dashboardType !== "preventive") &&
+    (!dashboardStatus ||
+      (dashboardStatus === "open" && !isClosedGmaoStatus(x.statut) && !/progress|cours/i.test(String(x.statut))) ||
+      (dashboardStatus === "progress" && /progress|cours/i.test(String(x.statut))) ||
+      (dashboardStatus === "closed" && isClosedGmaoStatus(x.statut)))
+  );
+  const dashboardOperating = operating.filter(x => {
+    const machine = machineByTag.get(x.machine);
+    return inDashboardRange(x.date_jour) && (!dashboardUnit || normalizeUnitCode(machine?.unite) === dashboardUnit);
+  });
+  const dashboardPlanned = planned.filter(x => inDashboardRange(x.date_prevue) && (!dashboardUnit || normalizeUnitCode(x.unite) === dashboardUnit));
+  const dashboardCompleted = completed.filter(x => {
+    const machine = machineByTag.get(x.machine_tag || x.machine);
+    const date = x.date_realisation || x.date_fin || x.date_execution || x.date_creation;
+    return inDashboardRange(date) && (!dashboardUnit || normalizeUnitCode(x.unite || machine?.unite) === dashboardUnit);
+  });
+  const dashboardReliability = calculateReliabilityKpis({
+    breakdowns: dashboardBreakdowns, operating: dashboardOperating,
+    plannedPmCount: dashboardPlanned.length, completedPmCount: dashboardCompleted.length
+  });
+  const dashboardOpen = dashboardBreakdowns.filter(x => !isClosedGmaoStatus(x.statut)).length;
+  const dashboardInProgress = dashboardBreakdowns.filter(x => /progress|cours/i.test(String(x.statut || ""))).length;
+  const dashboardClosed = dashboardBreakdowns.filter(x => isClosedGmaoStatus(x.statut)).length;
+  const dashboardLatePM = dashboardPlanned.filter(x => String(x.date_prevue || "") < today() && !/réalis|annul/i.test(String(x.statut || ""))).length;
+  const dashboardCompletion = dashboardPlanned.length ? Math.min(100, dashboardCompleted.length / dashboardPlanned.length * 100) : 0;
+  const dashboardMonthly = (() => {
+    const map = new Map<string, number>();
+    dashboardBreakdowns.forEach(x => { const key = String(x.date_panne || "").slice(0,7); if (key) map.set(key,(map.get(key)||0)+1); });
+    return [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0])).slice(-8);
+  })();
+  const dashboardUnits = (() => {
+    const map = new Map<string,{total:number;open:number;downtime:number}>();
+    dashboardBreakdowns.forEach(x => { const key=String(x.unite||"Non affectée"); const v=map.get(key)||{total:0,open:0,downtime:0}; v.total++; if(!isClosedGmaoStatus(x.statut))v.open++; v.downtime+=Number(x.downtime||0); map.set(key,v); });
+    return [...map.entries()].sort((a,b)=>b[1].total-a[1].total).slice(0,8);
+  })();
+  const dashboardMaxMonthly = Math.max(1,...dashboardMonthly.map(x=>x[1]));
+
   return <div className={"engineering-app theme-" + theme + (embedded ? " eng-embedded" : "")} style={{ "--eng-accent": brandPrimary || "#087e78", "--eng-green": brandAccent || "#6f9f68" } as any}>
     {!embedded&&<header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES</span><div><span>{user.email}</span><button onClick={signOut}>Déconnexion</button></div></header>}
     <div className={"eng-layout"+(hideNavigation?" eng-layout-no-nav":"")}>
@@ -649,16 +716,57 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         <div className="eng-heading"><div><span className="eng-kicker">SOPHAL GMAO / ENGINEERING</span><h1>{tabs.find(t=>t.id===tab)?.label}</h1><p>Base centralisée · Référentiel Engineering · Synchronisation avec le magasin</p></div><div className="eng-actions"><input placeholder="Rechercher…" value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/> Actualiser</button></div></div>
         {error&&<div className="eng-alert error"><AlertTriangle size={16}/>{error}</div>}{notice&&<div className="eng-alert success"><CheckCircle2 size={16}/>{notice}</div>}
 
-        {tab==="dashboard"&&<><div className="eng-kpis">
-          <Kpi icon={<Wrench/>} label="Équipements" value={machines.length.toLocaleString("fr-FR")}/>
-          <Kpi icon={<AlertTriangle/>} label="Pannes ouvertes" value={openBreakdowns.length.toLocaleString("fr-FR")}/>
-          <Kpi icon={<CalendarDays/>} label="PM programmées" value={planned.length.toLocaleString("fr-FR")}/>
-          <Kpi icon={<CheckCircle2/>} label="PM réalisées" value={completed.length.toLocaleString("fr-FR")}/>
-          <Kpi icon={<Gauge/>} label="MTBF observé" value={mtbf.toFixed(1)+" h"}/>
-          <Kpi icon={<Activity/>} label="MTTR observé" value={mttr.toFixed(1)+" min"}/>
-          <Kpi icon={<Clock3/>} label="Disponibilité observée" value={availability.toFixed(1)+" %"}/>
-          <Kpi icon={<Users/>} label="Effectif actif" value={personnel.filter(x=>x.actif).length.toLocaleString("fr-FR")}/>
-        </div><p className="eng-help">Disponibilité observée calculée à partir des heures de marche et d'arrêt saisies. La base actuelle ne distingue pas séparément les arrêts planifiés et non planifiés : cet indicateur ne doit donc pas être interprété comme une disponibilité nette normalisée.</p><div className="eng-columns"><section className="eng-panel"><PanelTitle title="Dernières pannes" meta={breakdowns.length+" enregistrements"}/><DataTable headers={["WO","Équipement","Unité","Problème","Statut"]} rows={breakdowns.slice(0,8).map(x=>[x.wo,x.machine,x.unite,x.probleme,x.statut])}/></section><section className="eng-panel"><PanelTitle title="Prochaines PM" meta={planned.length+" programmées"}/><DataTable headers={["Équipement","Fréquence","Échéance","Responsable"]} rows={planned.slice(0,8).map(x=>[x.machine_tag,x.frequence,x.date_prevue,x.responsable])}/></section></div></>}
+        {tab==="dashboard"&&<>
+          <section className="eng-panel eng-dashboard-filters">
+            <div className="eng-dashboard-filter-head"><div><span className="eng-kicker">ANALYSE DE PERFORMANCE</span><h2>Filtres du tableau de bord</h2><p>Les indicateurs et les graphiques se recalculent automatiquement selon la période et l'unité sélectionnées.</p></div><button type="button" className="eng-secondary" onClick={()=>{setDashboardPeriod("month");setDashboardUnit("");setDashboardStatus("");setDashboardType("all");setDashboardStart(new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0")+"-01");setDashboardEnd(today());}}>Réinitialiser les filtres</button></div>
+            <div className="eng-dashboard-filter-grid">
+              <Field label="Période"><select value={dashboardPeriod} onChange={e=>setDashboardPeriod(e.target.value)}><option value="month">Mois en cours</option><option value="previous">Mois précédent</option><option value="quarter">Trimestre en cours</option><option value="year">Année en cours</option><option value="custom">Période personnalisée</option><option value="all">Toutes les périodes</option></select></Field>
+              <Field label="Du"><input type="date" value={dashboardRange.start} disabled={dashboardPeriod!=="custom"} onChange={e=>setDashboardStart(e.target.value)}/></Field>
+              <Field label="Au"><input type="date" value={dashboardRange.end} disabled={dashboardPeriod!=="custom"} onChange={e=>setDashboardEnd(e.target.value)}/></Field>
+              <Field label="Unité"><select value={dashboardUnit} onChange={e=>setDashboardUnit(e.target.value)}><option value="">Toutes les unités</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field>
+              <Field label="Statut des WO"><select value={dashboardStatus} onChange={e=>setDashboardStatus(e.target.value)}><option value="">Tous les statuts</option><option value="open">Ouverts</option><option value="progress">En cours</option><option value="closed">Clôturés</option></select></Field>
+              <Field label="Type de maintenance"><select value={dashboardType} onChange={e=>setDashboardType(e.target.value)}><option value="all">Corrective + préventive</option><option value="corrective">Corrective uniquement</option><option value="preventive">Préventive uniquement</option></select></Field>
+            </div>
+            <div className="eng-dashboard-range"><CalendarDays size={15}/> Période analysée : <strong>{dashboardRange.start ? dashboardRange.start : "Toutes dates"}</strong> → <strong>{dashboardRange.end || "Aujourd'hui"}</strong><span>{dashboardBreakdowns.length} WO correspondant aux filtres</span></div>
+          </section>
+
+          <div className="eng-dashboard-section-title"><div><span className="eng-kicker">WORK ORDERS</span><h2>Vue d'ensemble des interventions</h2></div><small>{dashboardBreakdowns.length.toLocaleString("fr-FR")} ordres de travail</small></div>
+          <div className="eng-kpis eng-dashboard-kpis">
+            <Kpi icon={<ClipboardList/>} label="Total Work Orders" value={dashboardBreakdowns.length.toLocaleString("fr-FR")}/>
+            <Kpi icon={<AlertTriangle/>} label="WO ouverts" value={dashboardOpen.toLocaleString("fr-FR")}/>
+            <Kpi icon={<Activity/>} label="WO en cours" value={dashboardInProgress.toLocaleString("fr-FR")}/>
+            <Kpi icon={<CheckCircle2/>} label="WO clôturés" value={dashboardClosed.toLocaleString("fr-FR")}/>
+            <Kpi icon={<Wrench/>} label="Parc équipements" value={machines.filter(x=>x.actif!==false&&(!dashboardUnit||normalizeUnitCode(x.unite)===dashboardUnit)).length.toLocaleString("fr-FR")}/>
+            <Kpi icon={<Users/>} label="Techniciens actifs" value={personnel.filter(x=>x.actif!==false).length.toLocaleString("fr-FR")}/>
+          </div>
+
+          <div className="eng-dashboard-section-title"><div><span className="eng-kicker">RELIABILITY & PM</span><h2>Fiabilité et maintenance préventive</h2></div></div>
+          <div className="eng-kpis eng-dashboard-kpis">
+            <Kpi icon={<Gauge/>} label="MTBF observé" value={dashboardReliability.mtbfHours.toFixed(1)+" h"}/>
+            <Kpi icon={<Timer/>} label="MTTR observé" value={dashboardReliability.mttrMinutes.toFixed(1)+" min"}/>
+            <Kpi icon={<Clock3/>} label="Disponibilité observée" value={dashboardReliability.availabilityPercent.toFixed(1)+" %"}/>
+            <Kpi icon={<CalendarDays/>} label="PM programmées" value={dashboardPlanned.length.toLocaleString("fr-FR")}/>
+            <Kpi icon={<CheckCircle2/>} label="PM réalisées" value={dashboardCompleted.length.toLocaleString("fr-FR")}/>
+            <Kpi icon={<AlertTriangle/>} label="PM en retard" value={dashboardLatePM.toLocaleString("fr-FR")}/>
+            <Kpi icon={<Activity/>} label="Taux réalisation PM" value={dashboardCompletion.toFixed(1)+" %"}/>
+            <Kpi icon={<Clock3/>} label="Downtime WO" value={dashboardReliability.totalDowntimeMinutes.toLocaleString("fr-FR")+" min"}/>
+          </div>
+          <p className="eng-help">MTBF = heures de marche enregistrées / nombre de WO dans la sélection. MTTR = downtime des WO clôturés / WO clôturés. Disponibilité observée = marche / (marche + arrêt) sur les saisies Operating Time. Ces indicateurs dépendent de la qualité et de l'exhaustivité des saisies.</p>
+
+          <div className="eng-dashboard-charts">
+            <section className="eng-panel"><PanelTitle title="Évolution des Work Orders" meta="Répartition mensuelle sur la période filtrée"/>
+              {dashboardMonthly.length ? <div className="eng-dashboard-bars">{dashboardMonthly.map(([month,count])=><div className="eng-dashboard-bar-col" key={month}><strong>{count}</strong><div className="eng-dashboard-bar-track"><span style={{height:Math.max(5,count/dashboardMaxMonthly*100)+"%"}}/></div><small>{month}</small></div>)}</div> : <Empty text="Aucun WO sur cette période."/>}
+            </section>
+            <section className="eng-panel"><PanelTitle title="Pannes par unité" meta="Volume, ouvertes et downtime"/>
+              {dashboardUnits.length ? <div className="eng-dashboard-unit-list">{dashboardUnits.map(([unit,value])=><div className="eng-dashboard-unit-row" key={unit}><div><strong>{unit}</strong><small>{value.total} WO · {value.open} ouverts · {value.downtime.toLocaleString("fr-FR")} min</small></div><div className="eng-dashboard-unit-track"><span style={{width:Math.min(100,value.total/Math.max(1,dashboardUnits[0][1].total)*100)+"%"}}/></div></div>)}</div> : <Empty text="Aucune donnée par unité."/>}
+            </section>
+          </div>
+
+          <div className="eng-columns">
+            <section className="eng-panel"><PanelTitle title="Derniers Work Orders" meta={dashboardBreakdowns.length+" dans la sélection"}/><DataTable headers={["WO","Date","Équipement","Unité","Problème","Downtime","Statut"]} rows={[...dashboardBreakdowns].sort((a,b)=>String(b.date_panne||"").localeCompare(String(a.date_panne||""))).slice(0,8).map(x=>[x.wo,x.date_panne,x.machine,x.unite,x.probleme,(Number(x.downtime||0)).toLocaleString("fr-FR")+" min",<StatusPill value={x.statut}/>])}/></section>
+            <section className="eng-panel"><PanelTitle title="Prochaines maintenances préventives" meta={dashboardPlanned.length+" programmées dans la sélection"}/><DataTable headers={["Équipement","Unité","Fréquence","Échéance","Statut"]} rows={[...dashboardPlanned].sort((a,b)=>String(a.date_prevue||"").localeCompare(String(b.date_prevue||""))).slice(0,8).map(x=>[x.machine_tag,x.unite,x.frequence,x.date_prevue,<StatusPill value={x.statut}/>])}/></section>
+          </div>
+        </>}
 
         {tab==="equipment"&&<><section className="eng-panel"><PanelTitle title="Parc machines Engineering" meta={machines.length+" équipements"} action={canManage?<button className="eng-primary" onClick={()=>openMachine()}><Plus size={15}/> Ajouter une machine</button>:null}/><p className="eng-help">Référentiel commun utilisé par Engineering et Gestion Stock Pro. Les équipements ne sont jamais supprimés depuis cet écran.</p>
           <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Tag","Désignation","Unité","Groupe","Zone","Marque","Modèle","N° série","Mise en service","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{machines.filter(x=>[x.tag,x.designation,x.unite,x.groupe,x.zone,x.marque,x.modele].some(v=>String(v||"").toLowerCase().includes(search.toLowerCase()))).map(x=><tr key={x.org_equipment_id}><td><strong>{x.tag}</strong></td><td>{x.designation}</td><td>{x.unite}</td><td>{x.groupe||"—"}</td><td>{x.zone||"—"}</td><td>{x.marque||"—"}</td><td>{x.modele||"—"}</td><td>{x.numero_serie||"—"}</td><td>{x.date_mise_service||"—"}</td><td><StatusPill value={x.actif?"Actif":"Inactif"}/></td><td>{canManage&&x.raw?.source_system!=="engineering"&&<button className="eng-icon-btn" onClick={()=>openMachine(x)} title="Modifier"><Pencil size={14}/></button>}{x.raw?.source_system==="engineering"&&<span className="eng-status neutral">Source Engineering</span>}</td></tr>)}</tbody></table>{!machines.length&&<Empty text="Aucun équipement dans le référentiel."/>}</div>
