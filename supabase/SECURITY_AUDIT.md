@@ -169,3 +169,41 @@ Post-apply catalog verification confirmed the policy no longer contains the gene
 - Run GitHub CI and the Cloudflare Pages build/deploy for the frontend change.
 - Validate with real authorized receive-only, issue-only, and no-permission accounts in an isolated/staging environment. No production transaction test was performed.
 - Continue the separate review of the sales branch and the remaining warehouse workflows without broadening the policy again.
+
+## Follow-up RPC review — 2026-12-06 (read-only)
+
+A second review checked the current definitions, execute grants, fixed search paths, and frontend call sites for the 10 authenticated application RPCs flagged by Supabase Security Advisor.
+
+### Confirmed controls
+
+- All 10 retain a fixed empty `search_path`.
+- None grants `EXECUTE` to `anon`; authenticated execution is required by the application.
+- The inventory approval RPC checks authentication, company membership, inventory approval permission, warehouse approval scope, draft state, and locks the count and relevant product rows before posting adjustments.
+- The spare-part request creation and processing RPCs check authentication, company membership, module/scope permissions, request state, line quantities, product/company ownership, warehouse access, and stock availability before issuing ledger movements.
+- The warehouse configuration RPC checks owner/admin membership and validates the warehouse, services, units, and selected active company users before replacing assignment rows.
+- The physical stock adjustment RPC checks authentication, company membership, product/warehouse/location ownership, and the correct receive/issue permissions before writing a ledger movement.
+- The company-user listing and requester-list RPCs restrict returned users to the caller's company and relevant scopes/relationships.
+
+No grant changes or function rewrites were made during this review. The Advisor warnings remain because these are authenticated SECURITY DEFINER RPCs; the warning alone is not evidence of an exploitable path.
+
+### PM completion technician provenance — follow-up required
+
+The `complete_engineering_pm` RPC correctly checks authentication, active company membership, allowed company role, equipment scope for shift leaders/technicians, duplicate completion state, and chronological dates. However, `p_technicien` is accepted as caller-supplied text and is written to the completed PM record without server-side validation against the company's personnel register.
+
+The frontend dropdown is populated from active `effectif` rows, but this is not a server-side security boundary. A direct RPC caller could submit an arbitrary technician label. This is a data-integrity/provenance weakness rather than a demonstrated privilege escalation.
+
+Read-only comparison for the SOPHAL company found:
+- 106 active personnel rows;
+- no duplicate active full names;
+- 4 currently planned PM rows with a non-empty responsible name, all matching an active personnel record;
+- 1,331 historic completed PM rows with a non-empty technician label, of which 386 do not match a currently active personnel full name.
+
+The historic mismatches may reflect former employees or legacy naming differences; they must not be rewritten or treated as invalid without source review. A safe future hardening should validate only new PM completions against active personnel, while preserving historic technician text. Before applying that change, confirm whether PM completion may legitimately be recorded by a supervisor for a technician who is no longer active or whose name differs from the personnel register.
+
+### Current Security Advisor snapshot
+
+As of 2026-12-06:
+- 10 authenticated SECURITY DEFINER RPC warnings remain.
+- 1 informational `RLS Enabled No Policy` finding remains for `engineering_equipment_sync_nonces`; this is expected because client-role table privileges were revoked and no client policy should be added just to silence the notice.
+- 1 warning remains for disabled leaked-password protection; this requires the supported Supabase Auth dashboard setting and was not changed through SQL.
+
