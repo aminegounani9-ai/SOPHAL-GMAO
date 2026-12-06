@@ -428,3 +428,55 @@ Read-only integrity check:
 The three unmatched historic PM rows were not rewritten. Because their equipment identity cannot be safely inferred, updates to those rows may remain blocked until an administrator supplies the correct mapping. No historical rows were changed; observed table counts after the policy change were pannes 1,000, panne_pieces 1, PM programmees 1,356, and operating_time 2,598.
 
 No authenticated transaction/E2E tests were run, and no production data was inserted, updated or deleted. The policy changes were applied directly to the target database. They are documented here but not added to the normal migration chain while GitHub/Supabase migration-history reconciliation remains unresolved; do not run `db push` or migration repair to replay them.
+
+
+## Public-schema anonymous table access review — 2026-12-06
+
+A catalog audit inspected all 67 public relations (base tables and views), their RLS state, view options, client-role grants, and anonymous policies.
+
+### Findings
+
+- All inspected public base tables have RLS enabled.
+- The two public views, `machines` and `stock_balances`, both have `security_invoker=true`; they do not intentionally bypass underlying table RLS.
+- No public-schema RLS policy targets `anon` or `PUBLIC`.
+- Before remediation, the `anon` role had direct table-level privileges on public tables/views despite the absence of anonymous RLS policies. This was unnecessary exposure at the SQL privilege layer.
+- The existing Engineering SELECT policies on `pannes`, `panne_pieces`, `pm_programmees`, and `operating_time` allow active company members to read company-wide records. They were not narrowed in this pass: the current Engineering frontend loads company-wide maintenance history to calculate reliability KPIs and company dashboards, and a scope-only SELECT policy without a redesigned aggregation path could silently undercount MTBF/MTTR, downtime, and PM completion. Equipment-scope write policies remain enforced separately.
+
+### Applied least-privilege remediation
+
+Executed directly against the target database:
+
+```sql
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM anon;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+REVOKE ALL ON TABLES FROM anon;
+```
+
+Post-change verification across all 67 public relations confirmed effective `anon` privileges:
+- SELECT: 0
+- INSERT: 0
+- UPDATE: 0
+- DELETE: 0
+- TRUNCATE: 0
+
+The `postgres` default table ACL no longer grants privileges to `anon`. Authenticated grants, table definitions, RLS policies, views, and operational data were not changed. No production data was inserted, updated, or deleted.
+
+### Remaining default-privilege limitation
+
+The catalog still shows a separate `supabase_admin` default table ACL granting privileges to `anon` for future tables created by that role. The current migration executor cannot modify `supabase_admin` default privileges. An authorized `supabase_admin` session must run:
+
+```sql
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+REVOKE ALL ON TABLES FROM anon;
+```
+
+Re-check effective privileges after that change and whenever new public tables are introduced. No migration file was added because the GitHub/Supabase migration-history reconciliation remains unresolved; do not run `db push` or migration repair to replay direct database changes.
+
+### Current Security Advisor snapshot
+
+The latest Security Advisor still reports:
+- 10 authenticated SECURITY DEFINER RPC warnings (reviewed previously; retained because authenticated workflows depend on them and each requires object-level authorization).
+- 1 informational RLS-enabled/no-policy finding for `engineering_equipment_sync_nonces` (expected after direct client grants were revoked).
+- 1 leaked-password-protection warning (Auth setting remains unconfirmed as enabled).
+
+No production transaction tests were run.
