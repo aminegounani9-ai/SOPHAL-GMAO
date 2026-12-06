@@ -15,7 +15,7 @@ async function deriveBootstrapPassword(secret: string, employeeId: string, matri
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode("SOPHAL-GMAO:employee-bootstrap:v1:" + employeeId + ":" + matricule)));
   let binary = "";
   for (const byte of signature) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
 function json(body: Record<string, unknown>, status = 200) {
