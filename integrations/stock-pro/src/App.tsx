@@ -709,11 +709,17 @@ export default function App() {
     }
     setBusy(true);
     try {
-      const { data: completion, error: completionError } = await supabase.functions.invoke("employee-password-change-complete", {
-        body: { new_password: newPassword }
-      });
-      if (completionError) throw completionError;
-      if (completion?.error) throw new Error(completion.error);
+      if (session?.user?.app_metadata?.must_change_password === true) {
+        const { data: completion, error: completionError } = await supabase.functions.invoke("employee-password-change-complete", {
+          body: { new_password: newPassword }
+        });
+        if (completionError) throw completionError;
+        if (completion?.error) throw new Error(completion.error);
+      } else {
+        // Preserve the existing owner email-recovery flow.
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        if (error) throw error;
+      }
       const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
       if (refreshError) throw refreshError;
       if (refreshed.session) setSession(refreshed.session);
