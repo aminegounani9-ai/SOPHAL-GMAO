@@ -7,3 +7,15 @@ verify_jwt = false
 # This endpoint is intentionally disabled (HTTP 410) and remains JWT-protected.
 [functions.employee-suggest]
 verify_jwt = true
+
+# Employee accounts are provisioned only by an authenticated active owner/admin.
+[functions.employee-provision]
+verify_jwt = true
+
+# Employees confirm their first password change through their own authenticated session.
+[functions.employee-password-change-complete]
+verify_jwt = true
+
+# Employee activation requires a saved permission matrix and a completed password change.
+[functions.approve-employee-user]
+verify_jwt = true
