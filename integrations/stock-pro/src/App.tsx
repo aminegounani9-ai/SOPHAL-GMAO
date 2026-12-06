@@ -195,6 +195,7 @@ export default function App() {
   const [newPassword, setNewPassword] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [accessPending, setAccessPending] = useState(false);
   const [company, setCompany] = useState<Company|null>(null);
   useEffect(()=>{if(!company)return;setBrandLogo(company.brand_logo_url||"");},[company?.id,company?.brand_logo_url]);
   const [settingsForm,setSettingsForm] = useState<Record<string,string>>({});
@@ -560,7 +561,12 @@ export default function App() {
     const ids = (memberships ?? []).map((m:any) => m.company_id);
     const roleMap = Object.fromEntries((memberships ?? []).map((m:any)=>[m.company_id,m.role]));
     setCompanyRoles(roleMap);
-    if (!ids.length) { setCompanies([]); setCompany(null); setCurrentRole("viewer"); setIsAdmin(false); setModulePermissions({}); return; }
+    if (!ids.length) {
+      const {data: pendingMemberships,error: pendingError}=await supabase!.from("company_members").select("company_id").eq("user_id",userId).eq("is_active",false).limit(1);
+      setAccessPending(!pendingError&&Boolean(pendingMemberships?.length));
+      setCompanies([]); setCompany(null); setCurrentRole("viewer"); setIsAdmin(false); setModulePermissions({}); return;
+    }
+    setAccessPending(false);
     const {data,error: companyError} = await fetchAllRows(() => supabase!.from("companies").select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").in("id",ids).order("created_at").order("id"));
     if (companyError) throw companyError;
     const list = (data ?? []) as Company[];
@@ -703,15 +709,24 @@ export default function App() {
     }
     setBusy(true);
     try {
-      const { error } = await supabase.auth.updateUser({
-        password: newPassword,
-        data: { ...(session?.user?.user_metadata || {}), must_change_password: false }
-      });
-      if (error) throw error;
+      if (session?.user?.app_metadata?.must_change_password === true) {
+        const { data: completion, error: completionError } = await supabase.functions.invoke("employee-password-change-complete", {
+          body: { new_password: newPassword }
+        });
+        if (completionError) throw completionError;
+        if (completion?.error) throw new Error(completion.error);
+      } else {
+        // Preserve the existing owner email-recovery flow.
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        if (error) throw error;
+      }
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError) throw refreshError;
+      if (refreshed.session) setSession(refreshed.session);
       setRecoveryMode(false);
       setNewPassword("");
       setPassword("");
-      if (session?.user?.id) await loadCompanies(session.user.id);
+      if (refreshed.session?.user?.id) await loadCompanies(refreshed.session.user.id);
       flash("success", "Mot de passe mis à jour. Vous pouvez continuer avec votre nouveau mot de passe.");
     } catch (e: any) {
       flash("error", e?.message || "La mise à jour du mot de passe a échoué.");
@@ -755,7 +770,7 @@ export default function App() {
             password
           });
           if (error) throw error;
-          if (data.user?.user_metadata?.must_change_password === true) {
+          if (data.user?.app_metadata?.must_change_password === true) {
             setRecoveryMode(true);
           } else if (data.user) {
             await loadCompanies(data.user.id);
@@ -783,7 +798,7 @@ export default function App() {
             refresh_token: data.refresh_token
           });
           if (sessionError) throw sessionError;
-          if (sessionData.user?.user_metadata?.must_change_password === true) {
+          if (sessionData.user?.app_metadata?.must_change_password === true) {
             setRecoveryMode(true);
           } else if (sessionData.user) {
             await loadCompanies(sessionData.user.id);
@@ -1097,13 +1112,13 @@ export default function App() {
   if (!session) return <div className={"auth-screen theme-"+theme} dir={rtl?"rtl":"ltr"}>
     <div className="auth-visual"><div className="auth-brand"><span className="brand-mark app-brand-mark">{brandLogo?<img className="app-brand-image" src={brandLogo} alt="SOPHAL GMAO"/>:<Building2 size={24} aria-hidden="true"/>}</span><b>SOPHAL GMAO</b></div><div className="visual-copy"><span className="eyebrow">{lang==="ar"?"الصيانة · قطع الغيار · مراقبة المخزون":"MAINTENANCE · ENGINEERING · STOCK CONTROL"}</span><h1>{lang==="ar"?"تحكم موحّد في الصيانة والمخزون.":"Toute votre maintenance, dans un seul espace."}</h1><p>{lang==="ar"?"منصة موحدة لإدارة الصيانة والمعدات وقطع الغيار.":"La plateforme intégrée pour l'Engineering, les équipements et les pièces de rechange."}</p><div className="visual-stats"><div><b>01</b><span>Engineering</span></div><div><b>02</b><span>Équipements</span></div><div><b>03</b><span>Magasin</span></div></div></div><div className="visual-footer">SOPHAL GMAO · {new Date().getFullYear()}</div></div>
     <style>{`.auth-username-field{position:relative}.auth-username-suggestions{position:absolute;z-index:50;top:100%;left:0;right:0;max-height:260px;overflow-y:auto;margin-top:6px;padding:5px;border:1px solid #d8dee9;border-radius:12px;background:#fff;box-shadow:0 12px 30px rgba(15,23,42,.16)}.auth-username-suggestions button{display:flex;width:100%;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:#172033;text-align:left;cursor:pointer}.auth-username-suggestions button:hover,.auth-username-suggestions button:focus{background:#eef3fb;outline:none}.auth-username-suggestions small{color:#64748b;font-size:12px}`}</style>
-    <div className="auth-panel"><div className="lang-switch"><Languages size={16}/><select value={lang} onChange={e=>setLang(e.target.value as Lang)}><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select></div><form className="auth-form" onSubmit={submitAuth}><span className="eyebrow">{authMode==="login"?"ESPACE SÉCURISÉ":"NOUVEAU COMPTE"}</span><h2>{authMode==="login"?"Connexion SOPHAL GMAO":t.signup}</h2><p>Connectez-vous à votre espace de travail unifié.</p><label className="auth-username-field">{authMode==="login"?"Nom d'utilisateur ou e-mail propriétaire":t.email}<input type={authMode==="login"?"text":"email"} value={email} onChange={e=>setEmail(e.target.value)} required autoComplete={authMode==="login"?"username":"email"} placeholder={authMode==="login"?"Saisissez votre nom d'utilisateur…":undefined}/></label><label>{t.password}<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={authMode==="login"?4:8} autoComplete={authMode==="login"?"current-password":"new-password"}/></label>{authMode==="login"&&<><p className="auth-help">Employés : connectez-vous avec Nom + Prénom. Propriétaire : connectez-vous avec votre adresse e-mail.</p><button type="button" className="text-btn" onClick={()=>void sendPasswordReset()} disabled={busy}>Mot de passe oublié ? (propriétaire)</button></>}<button type="submit" className="primary-btn full" disabled={busy}>{busy?t.loading:authMode==="login"?"Se connecter":t.signup}</button>{authMode==="login"&&<button type="button" className="demo-access-btn" onClick={()=>void startDemoAccess()} disabled={busy}><PlayCircle size={17}/><span>{busy?(lang==="ar"?"جارٍ التحضير...":lang==="en"?"Preparing demo...":"Préparation de la démo..."):(lang==="ar"?"جرّب النسخة التجريبية":lang==="en"?"Try the demo version":"Essayer la version démo")}</span><small>{lang==="ar"?"دخول مباشر دون حساب":lang==="en"?"Instant access · No account":"Accès direct · Sans compte"}</small></button>}{inviteFlow&&<div className="auth-toggle">{authMode==="login"?t.haveAccount:t.login} <button type="button" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?t.signup:t.login}</button></div>}
+    <div className="auth-panel"><div className="lang-switch"><Languages size={16}/><select value={lang} onChange={e=>setLang(e.target.value as Lang)}><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select></div><form className="auth-form" onSubmit={submitAuth}><span className="eyebrow">{authMode==="login"?"ESPACE SÉCURISÉ":"NOUVEAU COMPTE"}</span><h2>{authMode==="login"?"Connexion SOPHAL GMAO":t.signup}</h2><p>Connectez-vous à votre espace de travail unifié.</p><label className="auth-username-field">{authMode==="login"?"Nom Prénom ou e-mail propriétaire":t.email}<input type={authMode==="login"?"text":"email"} value={email} onChange={e=>setEmail(e.target.value)} required autoComplete={authMode==="login"?"username":"email"} placeholder={authMode==="login"?"Nom Prénom":undefined}/></label><label>{t.password}<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={authMode==="login"?4:8} autoComplete={authMode==="login"?"current-password":"new-password"}/></label>{authMode==="login"&&<><p className="auth-help">Employés : Nom Prénom + matricule (4 chiffres) lors du premier accès, puis votre mot de passe personnel. Propriétaire : adresse e-mail + mot de passe.</p><button type="button" className="text-btn" onClick={()=>void sendPasswordReset()} disabled={busy}>Mot de passe oublié ? (propriétaire)</button></>}<button type="submit" className="primary-btn full" disabled={busy}>{busy?t.loading:authMode==="login"?"Se connecter":t.signup}</button>{authMode==="login"&&<button type="button" className="demo-access-btn" onClick={()=>void startDemoAccess()} disabled={busy}><PlayCircle size={17}/><span>{busy?(lang==="ar"?"جارٍ التحضير...":lang==="en"?"Preparing demo...":"Préparation de la démo..."):(lang==="ar"?"جرّب النسخة التجريبية":lang==="en"?"Try the demo version":"Essayer la version démo")}</span><small>{lang==="ar"?"دخول مباشر دون حساب":lang==="en"?"Instant access · No account":"Accès direct · Sans compte"}</small></button>}{inviteFlow&&<div className="auth-toggle">{authMode==="login"?t.haveAccount:t.login} <button type="button" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?t.signup:t.login}</button></div>}
       {!inviteFlow&&<div className="auth-toggle">Accès réservé aux utilisateurs invités par l’administrateur.</div>}<div className="secure-note"><ShieldCheck size={15}/> Connexion sécurisée · Supabase Auth</div></form></div>
     {notice&&<div className={"toast "+notice.type}>{notice.text}</div>}
   </div>;
 
   const isPlatformOwner = session?.user?.id === "710901a9-7967-45ab-8e5a-038da8081ce2" && session?.user?.email?.toLowerCase() === "gnnamine@gmail.com";
-  if (!company) return <div className={"setup-screen theme-"+theme} dir={rtl?"rtl":"ltr"}><div className="setup-card"><span className="brand-mark"><Building2/></span><h1>{t.companySetup}</h1><p>{isPlatformOwner ? (lang==="ar"?"أنشئ أول شركة لإعداد مساحة العمل.":"Créez la première société pour initialiser votre espace.") : (lang==="ar"?"لا يوجد حساب شركة مرتبط بك. يرجى الاتصال بمالك المنصة.":lang==="en"?"No company is linked to your account. Please contact the platform owner.":"Aucune société n'est associée à votre compte. Contactez le propriétaire de la plateforme.")}</p>{isPlatformOwner&&<form onSubmit={createCompany}><label>{t.company}<input value={companyName} onChange={e=>setCompanyName(e.target.value)} required minLength={2}/></label><button type="submit" className="primary-btn full" disabled={busy}>{busy?t.loading:t.createCompany}</button></form>}<button className="text-btn" onClick={signOut}>{t.logout}</button></div>{notice&&<div className={"toast "+notice.type}>{notice.text}</div>}</div>;
+  if (!company) return <div className={"setup-screen theme-"+theme} dir={rtl?"rtl":"ltr"}><div className="setup-card"><span className="brand-mark"><Building2/></span><h1>{t.companySetup}</h1><p>{isPlatformOwner ? (lang==="ar"?"أنشئ أول شركة لإعداد مساحة العمل.":"Créez la première société pour initialiser votre espace.") : (accessPending?(lang==="ar"?"تم تغيير كلمة المرور بنجاح. حسابك الآن بانتظار موافقة المسؤول وتحديد صلاحياتك.":lang==="en"?"Your password is set. Your account is waiting for administrator approval and module permissions.":"Votre mot de passe est défini. Votre compte est en attente de l’approbation de l’administrateur et de l’attribution des permissions."):(lang==="ar"?"لا يوجد حساب شركة مرتبط بك. يرجى الاتصال بمالك المنصة.":lang==="en"?"No company is linked to your account. Please contact the platform owner.":"Aucune société n'est associée à votre compte. Contactez le propriétaire de la plateforme."))}</p>{isPlatformOwner&&<form onSubmit={createCompany}><label>{t.company}<input value={companyName} onChange={e=>setCompanyName(e.target.value)} required minLength={2}/></label><button type="submit" className="primary-btn full" disabled={busy}>{busy?t.loading:t.createCompany}</button></form>}<button className="text-btn" onClick={signOut}>{t.logout}</button></div>{notice&&<div className={"toast "+notice.type}>{notice.text}</div>}</div>;
 
   return <div className={"app-shell gmao-v2 theme-"+theme+" "+(isFieldMobileUser?"field-mobile-shell":"")} dir={rtl?"rtl":"ltr"} style={{"--company-primary":company?.brand_primary_color||"#315FAE","--company-secondary":company?.brand_secondary_color||"#1E3A5F","--company-accent":company?.brand_accent_color||"#38A6A0"} as any}>
     {mobileNavOpen&&<button type="button" className="mobile-nav-backdrop" aria-label={tr(lang,"Fermer le menu","Close navigation","إغلاق القائمة")} onClick={()=>setMobileNavOpen(false)}/>}

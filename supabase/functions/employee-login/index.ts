@@ -9,6 +9,15 @@ const corsHeaders = {
   "Pragma": "no-cache",
 };
 
+async function deriveBootstrapPassword(secret: string, employeeId: string, matricule: string) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode("SOPHAL-GMAO:employee-bootstrap:v1:" + employeeId + ":" + matricule)));
+  let binary = "";
+  for (const byte of signature) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -71,7 +80,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: employee, error: employeeError } = await admin
-      .from("effectif").select("id,email,actif,username").ilike("username", username).maybeSingle();
+      .from("effectif").select("id,email,actif,username,matricule").ilike("username", username).maybeSingle();
 
     if (employeeError) {
       console.error("employee-login directory lookup failed", employeeError.code || "database_error");
@@ -79,7 +88,11 @@ Deno.serve(async (req: Request) => {
     }
     if (!employee || employee.actif !== true || !employee.email) return json({ error: "Identifiants incorrects ou compte non activé." }, 401);
 
-    const { data, error } = await publicAuth.auth.signInWithPassword({ email: employee.email, password });
+    const isTemporaryMatricule = password === String(employee.matricule || "").trim();
+    const authPassword = isTemporaryMatricule
+      ? await deriveBootstrapPassword(serviceRoleKey, String(employee.id), String(employee.matricule).trim())
+      : password;
+    const { data, error } = await publicAuth.auth.signInWithPassword({ email: employee.email, password: authPassword });
     if (error || !data.session) return json({ error: "Identifiants incorrects ou compte non provisionné." }, 401);
 
     return json({
