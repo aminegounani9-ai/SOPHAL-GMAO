@@ -4,6 +4,7 @@ import App from "./App";
 import AppErrorBoundary from "./AppErrorBoundary";
 import "./styles.css";
 import "./sophal-theme.css";
+import "./enterprise-design-system.css";
 
 const root = document.getElementById("root");
 if (root) {
