@@ -235,6 +235,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .ops-panel .panel-head h3{font-size:15px}
 .table-wrap table{min-width:720px}
 .table-wrap tbody tr{transition:background .12s}
+.table-wrap tbody tr:hover{background:#f8faff}
 .ops-actions{gap:9px;margin-top:15px}
 @media(max-width:1050px){.sp-chart-grid{grid-template-columns:1fr}.sp-donut-wrap{justify-content:flex-start}}
 @media(max-width:760px){
@@ -319,6 +320,7 @@ body{background:var(--ui-bg);color:var(--ui-ink);font-family:Inter,"Segoe UI",Ar
   --ui-ink:#17233d;--ui-muted:#68758b;--ui-line:#dce3ed;--ui-soft:#f3f6fb;
   --ui-primary:#284fba;--ui-primary-dark:#1d3f9e;--ui-focus:#7895ed;
 }
+html{scroll-behavior:smooth}
 body{color:var(--ui-ink);-webkit-text-size-adjust:100%}
 button,[role="button"],a{ -webkit-tap-highlight-color:transparent }
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{
@@ -353,6 +355,7 @@ thead th:last-child,tbody td:last-child{border-right:0}
 tbody td{padding:12px;border-bottom:1px solid #e1e7ef;border-right:1px solid #edf0f5;color:#43516a;font-size:11px;vertical-align:middle;background:#fff}
 tbody tr:nth-child(even) td{background:#fafbfd}
 tbody tr:hover td{background:#f0f5ff}
+tbody tr:last-child td{border-bottom:0}
 td b{color:#1f2d46;font-size:11px}
 td input,td select{min-width:90px;min-height:38px;border:1px solid #d6deea;border-radius:6px;padding:6px 8px;background:#fff}
 .table-wrap:focus-within{border-color:#a8b9dc}
@@ -458,6 +461,7 @@ thead th{background:#f0f4fa;color:#53627a;border-bottom:1px solid #dce4ef;border
 tbody td{padding:15px 16px;border-bottom:1px solid #e8edf4;border-right:1px solid #edf1f6;font-size:11px;line-height:1.5}
 tbody tr:nth-child(even) td{background:#fbfcfe}
 tbody tr:hover td{background:#f2f6ff}
+tbody tr:last-child td{border-bottom:0}
 .product-cell{gap:12px}
 .product-thumb,.list-icon{width:36px;height:36px;border:1px solid #e4eafa;background:#f1f5ff}
 .sku{background:#f1f4f9;color:#52627b;border:1px solid #e5eaf2}
@@ -838,6 +842,7 @@ html,body,#root{width:100%;min-height:100%;overflow-x:hidden}
 .equipment-qr img{width:82px;height:82px;grid-row:span 2;border-radius:9px;border:1px solid #e5eaf2;padding:4px;background:#fff}
 .equipment-qr small{font-size:10px;line-height:1.45;color:#7a879a}
 .equipment-qr button{justify-self:start}
+.equipment-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .equipment-kpi{display:grid;grid-template-columns:32px 1fr;align-items:center;gap:3px 10px;padding:16px!important;border:1px solid #e7ebf2;border-radius:13px;background:#fff;box-shadow:0 5px 20px rgba(22,38,72,.04)}
 .equipment-kpi svg{grid-row:span 2;color:#3157c8;width:21px}
 .equipment-kpi span{font-size:11px;color:#7d899d}
@@ -1554,9 +1559,12 @@ html,body,#root{width:100%;min-height:100%;overflow-x:hidden}
 .equipment-count{display:inline-flex;align-items:center;width:max-content;padding:4px 8px;border-radius:7px;background:#edf3ff;color:#3158a8;font-size:9px;font-weight:800}
 .equipment-list .equipment-search{min-height:43px}
 .equipment-list-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #edf1f6}
+.equipment-list-row:last-of-type{border-bottom:0}
+.equipment-list-row .equipment-list-item{flex:1;min-width:0}
 .equipment-list-item{min-height:60px}
 .equipment-list-collapsed{min-height:56px;max-height:56px;padding:8px}
 .equipment-list-collapsed .equipment-list-head>:not(.equipment-list-title){display:none!important}
+.equipment-list-collapsed .equipment-list-title{justify-content:center}
 .equipment-list-collapsed .equipment-list-title>div{display:none}
 .equipment-layout{align-items:start}
 @media(max-width:760px){
@@ -2238,6 +2246,7 @@ body{color:#243550;-webkit-font-smoothing:antialiased;text-rendering:optimizeLeg
 .pm-project-name b{font-size:12px;font-weight:800;color:#263f61}
 .pm-project-name small{font-size:10px;color:#7b8ca5}
 .pm-project-item>strong{font-size:11px;color:#315da9}
+.pm-chart-grid,.pm-analytics-grid{gap:16px}
 .pm-chart-card,.pm-analytics-card{padding:19px}
 .pm-bars{gap:14px}
 .pm-bars span,.pm-task-stats>div{font-size:11px;color:#647791}
@@ -7743,140 +7752,4 @@ body,.app-shell{color:var(--ui-text)}
   .app-shell.gmao-v2 .top-actions>.theme-switch span{display:none!important}
   .app-shell.gmao-v2 .top-actions>.notification-wrap{overflow:visible!important}
   .app-shell.gmao-v2 .top-actions>.notification-wrap>.icon-btn{width:38px!important;max-width:38px!important}
-}
-
-
-/* -------------------------------------------------------------------------
-   SOPHAL GMAO — consolidated visual finish
-   Scope: shared application shell and common controls only.
-   Module-specific layouts and operational components remain untouched.
-   ------------------------------------------------------------------------- */
-#root .app-shell.gmao-v2{
-  --sp-bg:#f3f6f5;
-  --sp-surface:#ffffff;
-  --sp-surface-2:#f8faf9;
-  --sp-surface-3:#edf3f1;
-  --sp-text:#18343b;
-  --sp-muted:#71848a;
-  --sp-line:#dce7e3;
-  --sp-line-strong:#c7d7d1;
-  --sp-brand:#087f75;
-  --sp-brand-hover:#06665f;
-  --sp-brand-soft:#e5f3ef;
-  --sp-radius:15px;
-  --sp-radius-sm:10px;
-  --sp-shadow:0 2px 8px rgba(19,53,56,.035),0 12px 28px rgba(19,53,56,.045);
-  background:var(--sp-bg)!important;
-  color:var(--sp-text)!important;
-}
-#root .app-shell.gmao-v2 .main-area{min-width:0;background:var(--sp-bg)!important}
-#root .app-shell.gmao-v2 .sidebar{
-  background:linear-gradient(165deg,#102d39 0%,#153b46 100%)!important;
-  border-right:1px solid rgba(221,243,235,.09)!important;
-}
-#root .app-shell.gmao-v2 .topbar{
-  background:rgba(255,255,255,.94)!important;
-  border-bottom:1px solid var(--sp-line)!important;
-  box-shadow:0 3px 14px rgba(19,53,56,.035)!important;
-}
-#root .app-shell.gmao-v2 .page-content{color:var(--sp-text)!important}
-#root .app-shell.gmao-v2 .page-heading h1,
-#root .app-shell.gmao-v2 .panel-head h3,
-#root .app-shell.gmao-v2 .modal-head h2{
-  color:var(--sp-text)!important;
-  letter-spacing:-.35px;
-}
-#root .app-shell.gmao-v2 .page-heading p,
-#root .app-shell.gmao-v2 .panel-head p{color:var(--sp-muted)!important}
-#root .app-shell.gmao-v2 .page-content :is(.panel,.stat-card,.owner-card,.equipment-info-panel,.equipment-filter-panel,.equipment-label-panel,.users-list-panel,.users-effectifs-panel,.mwa-equipment-card,.mwa-selected){
-  background:var(--sp-surface)!important;
-  border:1px solid var(--sp-line)!important;
-  border-radius:var(--sp-radius)!important;
-  box-shadow:var(--sp-shadow)!important;
-}
-#root .app-shell.gmao-v2 .page-content :is(.primary-btn,.btn-primary,[data-variant="primary"]){
-  background:linear-gradient(135deg,#0b8b7e,#087368)!important;
-  border:1px solid #087368!important;
-  color:#fff!important;
-  border-radius:10px!important;
-  box-shadow:0 5px 13px rgba(8,127,117,.16)!important;
-  font-weight:700;
-  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
-}
-#root .app-shell.gmao-v2 .page-content :is(.primary-btn,.btn-primary,[data-variant="primary"]):hover{
-  filter:brightness(1.04);transform:translateY(-1px);
-  box-shadow:0 8px 18px rgba(8,127,117,.2)!important;
-}
-#root .app-shell.gmao-v2 .page-content :is(.secondary-btn,.btn-secondary){
-  border:1px solid var(--sp-line-strong)!important;
-  border-radius:10px!important;
-  background:var(--sp-surface-2)!important;
-  color:#355a5a!important;
-}
-#root .app-shell.gmao-v2 .page-content :is(input:not([type=checkbox]):not([type=radio]),select,textarea){
-  min-height:39px;
-  border:1px solid var(--sp-line-strong)!important;
-  border-radius:9px!important;
-  background:var(--sp-surface)!important;
-  color:var(--sp-text)!important;
-  box-shadow:none!important;
-}
-#root .app-shell.gmao-v2 .page-content :is(input,select,textarea):focus{
-  border-color:#55a99a!important;
-  outline:0!important;
-  box-shadow:0 0 0 3px rgba(8,127,117,.12)!important;
-}
-#root .app-shell.gmao-v2 .page-content .table-wrap{
-  max-width:100%;overflow:auto;border-radius:10px;
-}
-#root .app-shell.gmao-v2 .page-content table{border-collapse:separate;border-spacing:0}
-#root .app-shell.gmao-v2 .page-content table thead th{
-  background:#f4f8f6;color:#607a78;border-bottom:1px solid var(--sp-line);
-  font-size:10px;font-weight:800;letter-spacing:.055em;
-}
-#root .app-shell.gmao-v2 .page-content table tbody td{
-  border-bottom:1px solid #edf2ef;color:#496064;
-}
-#root .app-shell.gmao-v2 .page-content table tbody tr:hover td{background:#f8fbf9}
-#root .app-shell.gmao-v2 .page-content :is(.status-pill,.badge,.chip){
-  border-radius:999px;font-weight:700;
-}
-#root .app-shell.gmao-v2 .page-content :is(.filter-bar,.filters-bar,.filter-row,.filters-row,.equipment-filters,.users-effectif-filterbar,.owner-filters){
-  border:1px solid var(--sp-line)!important;border-radius:12px!important;
-  background:var(--sp-surface-2)!important;
-}
-#root .app-shell.gmao-v2 .modal-card{
-  border:1px solid var(--sp-line)!important;border-radius:18px!important;
-  box-shadow:0 24px 70px rgba(11,38,43,.22)!important;
-}
-#root .app-shell.gmao-v2 :is(button,a,input,select,textarea):focus-visible{
-  outline:3px solid rgba(8,127,117,.25);outline-offset:2px;
-}
-#root .app-shell.gmao-v2.theme-dark{
-  --sp-bg:#101d25;--sp-surface:#172a34;--sp-surface-2:#1b313b;--sp-surface-3:#223b45;
-  --sp-text:#e7f0ef;--sp-muted:#a2b8b8;--sp-line:#2d4750;--sp-line-strong:#3d5b63;
-  --sp-brand:#69c7b1;--sp-brand-hover:#83d8c4;--sp-brand-soft:#21433f;
-  --sp-shadow:0 8px 28px rgba(0,0,0,.2);
-}
-#root .app-shell.gmao-v2.theme-dark .topbar{
-  background:rgba(19,39,48,.96)!important;border-bottom-color:var(--sp-line)!important;
-}
-#root .app-shell.gmao-v2.theme-dark .page-content :is(.panel,.stat-card,.owner-card,.equipment-info-panel,.equipment-filter-panel,.equipment-label-panel,.users-list-panel,.users-effectifs-panel,.mwa-equipment-card,.mwa-selected,.modal-card){
-  background:var(--sp-surface)!important;border-color:var(--sp-line)!important;color:var(--sp-text)!important;
-}
-#root .app-shell.gmao-v2.theme-dark .page-content :is(input:not([type=checkbox]):not([type=radio]),select,textarea){
-  background:#142630!important;border-color:var(--sp-line-strong)!important;color:var(--sp-text)!important;
-}
-#root .app-shell.gmao-v2.theme-dark .page-content table thead th{background:#1c333d;color:#b4ceca;border-color:var(--sp-line)!important}
-#root .app-shell.gmao-v2.theme-dark .page-content table tbody td{color:#c1d2d0;border-color:#263f49!important}
-#root .app-shell.gmao-v2.theme-dark .page-content table tbody tr:hover td{background:#1b343d!important}
-#root .app-shell.gmao-v2.theme-dark .page-content :is(.secondary-btn,.btn-secondary){
-  background:#1c333d!important;border-color:var(--sp-line-strong)!important;color:#d5e5e2!important;
-}
-@media(max-width:760px){
-  #root .app-shell.gmao-v2 .page-content{padding:16px 12px 28px!important}
-  #root .app-shell.gmao-v2 .page-heading{gap:12px}
-  #root .app-shell.gmao-v2 .page-content :is(.panel,.stat-card){border-radius:13px!important}
-  #root .app-shell.gmao-v2 .page-content :is(button,.primary-btn,.secondary-btn){min-height:38px}
-  #root .app-shell.gmao-v2 .page-content .table-wrap{overflow-x:auto;overscroll-behavior-inline:contain}
 }
