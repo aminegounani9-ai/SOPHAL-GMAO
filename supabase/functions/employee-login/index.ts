@@ -80,7 +80,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: employee, error: employeeError } = await admin
-      .from("effectif").select("id,email,actif,username,matricule").ilike("username", username).maybeSingle();
+      .from("effectif").select("id,email,actif,username,matricule").eq("actif", true).ilike("username", username).maybeSingle();
 
     if (employeeError) {
       console.error("employee-login directory lookup failed", employeeError.code || "database_error");
