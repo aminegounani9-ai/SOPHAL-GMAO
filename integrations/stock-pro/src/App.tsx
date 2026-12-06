@@ -1062,7 +1062,6 @@ export default function App() {
     {notice&&<div className={"toast "+notice.type}>{notice.text}</div>}
   </div>;
 
-  const isPlatformOwner = session?.user?.id === "710901a9-7967-45ab-8e5a-038da8081ce2" && session?.user?.email?.toLowerCase() === "gnnamine@gmail.com";
   if (!company) return <div className={"setup-screen theme-"+theme} dir={rtl?"rtl":"ltr"}><div className="setup-card"><span className="brand-mark"><Building2/></span><h1>SOPHAL GMAO</h1><p>{accessPending?(lang==="ar"?"تم تغيير كلمة المرور بنجاح. حسابك الآن بانتظار موافقة المسؤول وتحديد صلاحياتك.":lang==="en"?"Your password is set. Your account is waiting for administrator approval and module permissions.":"Votre mot de passe est défini. Votre compte est en attente de l’approbation de l’administrateur et de l’attribution des permissions."):(lang==="ar"?"لا يوجد حساب شركة مرتبط بك. يرجى الاتصال بمالك المنصة.":lang==="en"?"No company is linked to your account. Please contact the platform owner.":"Aucune société n'est associée à votre compte. Contactez le propriétaire de la plateforme."))}</p><button className="text-btn" onClick={signOut}>{t.logout}</button></div>{notice&&<div className={"toast "+notice.type}>{notice.text}</div>}</div>;
 
   return <div className={"app-shell gmao-v2 theme-"+theme+" "+(isFieldMobileUser?"field-mobile-shell":"")} dir={rtl?"rtl":"ltr"} style={{"--company-primary":company?.brand_primary_color||"#315FAE","--company-secondary":company?.brand_secondary_color||"#1E3A5F","--company-accent":company?.brand_accent_color||"#38A6A0"} as any}>
