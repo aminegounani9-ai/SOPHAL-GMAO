@@ -707,3 +707,24 @@ Preflight integrity:
 - 0 transfers without lines, 0 orphan transfer items, 0 invalid received quantities, and 0 same-warehouse transfers.
 
 No stock-transfer schema or RLS changes were made in this pass. The current direct UPDATE policies on transfer headers/items remain a review item: because the RPCs are SECURITY INVOKER and use those UPDATE grants, removing direct writes safely requires a separately designed and reviewed RPC/trigger privilege model. Do not revoke those grants or change function security mode without that preflight and validation.
+
+
+
+### SOP tenant-default hardening and project governance review — 2026-12-06
+
+SOP table review:
+- `src/EngineeringApp.tsx` passes the currently selected `companyId` explicitly in every SOP INSERT/UPDATE payload and scopes reads/writes by `company_id`.
+- The database previously had a hard-coded `company_id` default pointing to one company. This could silently assign an SOP row to the wrong tenant if a future client omitted company_id.
+- Preflight found 0 SOP rows. The `company_id` column is NOT NULL.
+- Applied directly: `ALTER TABLE public.sop ALTER COLUMN company_id DROP DEFAULT`.
+- Post-change verification: `company_id` remains NOT NULL and now has no default. Existing SOP RLS policies were left unchanged. No SOP data was present or changed.
+- The application explicitly supplies company_id, so its current create/update path does not depend on the removed default.
+
+Project governance review:
+- `project_change_requests` and `project_documents` currently contain 0 rows.
+- Project change request UPDATE is limited by RLS to users with project `approve` action; INSERT requires the authenticated requester and project `create` action; SELECT requires project access.
+- Project documents INSERT requires uploader identity and project `create`; UPDATE requires project `edit`; DELETE requires project `delete`; SELECT requires project access.
+- `ProjectManagementSuite.tsx` edits these records directly under the RLS policies. No direct schema/RLS changes were made to those workflows in this pass because approval-field/state-transition behavior needs a separately designed guard and no operational rows currently exist to validate legacy compatibility.
+- Existing project assignment membership triggers and active-member selector filtering remain in place.
+
+No operational data was inserted, updated, or deleted. No migration file was added because migration-history reconciliation remains unresolved. The direct SOP default change is documented here; do not run `db push` or migration repair to replay it.
