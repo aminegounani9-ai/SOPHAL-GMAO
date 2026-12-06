@@ -664,3 +664,46 @@ Verification:
 - No production status-change transaction was generated as a test.
 
 The current UI's status choices remain constrained by the existing database CHECK constraint (`in_stock`, `reserved`, `sold`, `returned`, `quarantine`, `scrapped`). This pass did not add business transition rules or connect serial status changes to stock movements; those semantics require a separate workflow design. No migration file was added while migration-history reconciliation remains unresolved.
+
+
+
+### Inventory-count direct-update hardening — 2026-12-06
+
+The inventory UI in `integrations/stock-pro/src/StockOperations.tsx` creates count drafts through `create_inventory_count_draft` and applies them only through `approve_inventory_count`. No direct UPDATE call site for `inventory_counts` or `inventory_count_items` was found. The previous direct UPDATE policies nevertheless allowed users with inventory/approval permission to modify counted quantities and count status outside the controlled approval RPC.
+
+Preflight:
+- `inventory_counts`: 0 rows.
+- `inventory_count_items`: 0 rows.
+- 0 non-draft counts and 0 orphan count items.
+- `create_inventory_count_draft` remains SECURITY INVOKER with fixed empty search_path; authenticated execute true, anon false.
+- `approve_inventory_count` remains SECURITY DEFINER with fixed empty search_path; authenticated execute true, anon false.
+
+Applied directly to the target Supabase project:
+- Dropped `inventory_counts_update_scoped` and `inventory_items_update_scoped`.
+- Revoked table-level UPDATE from PUBLIC, anon, and authenticated on both tables.
+- Kept scoped INSERT and SELECT policies. Draft creation remains supported; approval and stock adjustment remain exclusively through the validated `approve_inventory_count` RPC.
+- No application UI call site depended on direct UPDATE.
+
+Post-change verification:
+- Authenticated INSERT remains true on both tables.
+- Authenticated UPDATE is false on both tables.
+- Remaining RLS policies are scoped INSERT and SELECT only.
+- No rows were inserted, updated, or deleted.
+
+No production inventory count or stock adjustment was created as a test. No migration file was added while migration-history reconciliation remains unresolved.
+
+### Stock-transfer workflow review — 2026-12-06
+
+Reviewed `integrations/stock-pro/src/StockOperations.tsx` and the four transfer RPCs:
+- `create_stock_transfer`
+- `approve_stock_transfer`
+- `dispatch_stock_transfer`
+- `receive_stock_transfer`
+
+The UI creates transfers through the create RPC, and approval, dispatch, and receipt through their respective RPCs. No direct stock-transfer header/item UPDATE call site was found. All four functions are SECURITY INVOKER, use fixed empty search_path, are executable by authenticated, and not executable by anon. The dispatch/receive routines check source/destination warehouse permissions, transfer state, remaining quantities, and post corresponding stock movements.
+
+Preflight integrity:
+- 0 transfers, 0 transfer items, and 0 stock movements referencing stock transfers.
+- 0 transfers without lines, 0 orphan transfer items, 0 invalid received quantities, and 0 same-warehouse transfers.
+
+No stock-transfer schema or RLS changes were made in this pass. The current direct UPDATE policies on transfer headers/items remain a review item: because the RPCs are SECURITY INVOKER and use those UPDATE grants, removing direct writes safely requires a separately designed and reviewed RPC/trigger privilege model. Do not revoke those grants or change function security mode without that preflight and validation.
