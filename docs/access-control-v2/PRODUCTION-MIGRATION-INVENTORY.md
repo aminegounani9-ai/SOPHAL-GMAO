@@ -46,16 +46,16 @@ Read-only inventory captured on 2026-12-06 from `supabase_migrations.schema_migr
 | 20261206064101 | optimize_warehouse_user_access_rls_auth_initplan | 1 | c78310e34ae10c20ddf77fc215f7e55b |
 | 20261206064310 | remove_duplicate_management_read_policies | 1 | cf95c5126cd8ebf808fd0ca94e2541ea |
 
-## Reconciliation status
+## Reconciliation status — updated 2026-12-06
 
-The database inventory is now authoritative enough to recover the exact applied SQL. The repository mismatch is **not yet resolved**: current file names and counts do not map one-to-one to the production versions, and there are duplicate migration names with distinct versions (notably the two `create_atomic_engineering_spare_part_request_link` entries).
+Exact SQL source recovery is complete for all 31 applied production records. Six match current repository files byte-for-byte; the remaining 25 are preserved under `docs/migration-reconciliation/applied-sql/` with verified Git blob SHA-1 values.
 
-Next safe steps:
+The current 21 repository migration files classify as:
+- 6 byte-for-byte matches to production applied versions.
+- 11 content-equivalent sources with filename/formatting/comment drift.
+- 3 files whose effects are already present in production but have no corresponding migration ledger version.
+- 1 untracked commercial/finance removal file that is incompatible with the current production catalog.
 
-1. Retrieve the stored statement text for each production version in bounded batches.
-2. Compare each statement byte-for-byte with the corresponding Git history/file source.
-3. Restore missing canonical migration source files from the stored SQL, without re-applying them.
-4. Move or otherwise account for repository-only/unapplied SQL files only after checking their exact content and deployment intent.
-5. Re-run a complete version/name/hash comparison before any future migration deployment.
+Fourteen applied production versions are archive-only. Three schema effects have unknown application provenance. One untracked SQL file has unresolved/unsafe deployment status. This means the **source archive is complete, but migration provenance is not fully reconciled**.
 
-**Do not** run `supabase db push`, repair migration versions, edit `schema_migrations`, or apply `supabase/access-control-v2.sql` until reconciliation is reviewed and signed off.
+The complete mapping, catalog evidence, destructive-DDL review, and security preflight are documented in `docs/migration-reconciliation/PRODUCTION-RECONCILIATION.md`. Do not run `supabase db push`, repair migration versions, edit `schema_migrations`, or apply the V2 package until the remaining provenance and design reviews are closed.
