@@ -1013,3 +1013,32 @@ html[data-theme="dark"] .gsp-modal-portal-root form :is(input:not([type=checkbox
   .app-shell.gmao-v2 .page-content :is(.form-actions,.modal-actions,.form-footer,.eng-actions,.eng-form-actions,.ops-actions,.pm-actions)>button{flex:1 1 130px}
   .gsp-modal-portal-root :is(.form-actions,.modal-actions,.form-footer,.eng-actions,.eng-form-actions,.ops-actions,.pm-actions)>button{flex:1 1 130px}
 }
+
+
+/* Final icon-visibility guard — keep Lucide controls visible across desktop and mobile. */
+.app-shell.gmao-v2 svg.lucide,
+.app-shell.gmao-v2 .sidebar .nav-item > svg.lucide,
+.app-shell.gmao-v2 .mobile-nav-trigger > svg.lucide,
+.app-shell.gmao-v2 .top-actions svg.lucide {
+  display: inline-block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  flex: 0 0 auto !important;
+  overflow: visible !important;
+  stroke: currentColor !important;
+}
+.app-shell.gmao-v2 .sidebar .nav-item {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .app-shell.gmao-v2 .sidebar .nav-item > svg.lucide {
+    width: 19px !important;
+    height: 19px !important;
+    min-width: 19px !important;
+    min-height: 19px !important;
+  }
+  .app-shell.gmao-v2 .mobile-nav-trigger > svg.lucide {
+    width: 20px !important;
+    height: 20px !important;
+  }
+}
