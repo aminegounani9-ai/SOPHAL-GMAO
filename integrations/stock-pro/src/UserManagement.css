@@ -62,3 +62,18 @@
 @media(max-width:680px){.users-selection-tools{grid-template-columns:1fr;align-items:stretch}.users-selection-actions{display:grid;grid-template-columns:1fr 1fr}.users-selection-actions button{min-height:38px}.users-selection-tools>strong{white-space:normal}.users-bulk-user-check{min-width:58px;padding:5px}}
 
 /* SOPHAL GMAO production build verification: bulk permission selector */
+
+/* Permission scope assignment and large-team selection */
+.users-selection-actions{display:flex;gap:6px;flex-wrap:wrap}
+.users-selection-actions button{min-height:38px;white-space:nowrap}
+.users-bulk-user-check{min-height:40px;min-width:76px;padding:7px 9px;font-size:11px;touch-action:manipulation}
+.users-bulk-user-check input{width:19px;height:19px;flex:0 0 19px}
+.users-permission-scope-toolbar{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(130px,.55fr) minmax(190px,1fr);gap:12px;align-items:end;margin:12px 0;padding:14px;border:1px solid var(--border-color,rgba(120,130,150,.22));border-radius:12px;background:var(--surface-soft,rgba(120,130,150,.05))}
+.users-permission-scope-toolbar>div{display:grid;gap:4px;min-width:0}
+.users-permission-scope-toolbar>div b{font-size:13px;color:var(--text-primary,#283344)}
+.users-permission-scope-toolbar>div small{font-size:11px;line-height:1.45;color:var(--text-muted,#77808e)}
+.users-permission-scope-toolbar>label{display:grid;gap:5px;min-width:0;font-size:11px;font-weight:700;color:var(--text-muted,#77808e)}
+.users-permission-scope-toolbar select{width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid var(--border-color,rgba(120,130,150,.24));border-radius:9px;background:var(--surface,#fff);color:var(--text-primary,#283344);font:inherit;font-size:12px}
+.users-permission-scope-toolbar select:focus-visible{outline:2px solid var(--accent,#4778bd);outline-offset:2px}
+@media(max-width:760px){.users-permission-scope-toolbar{grid-template-columns:1fr 1fr}.users-permission-scope-toolbar>div{grid-column:1/-1}}
+@media(max-width:520px){.users-selection-actions{display:grid;grid-template-columns:1fr 1fr}.users-selection-actions button{min-height:42px;padding:7px 6px;font-size:10px}.users-permission-scope-toolbar{grid-template-columns:1fr}.users-permission-scope-toolbar>div{grid-column:auto}.users-bulk-user-check{min-width:74px;min-height:44px}}
