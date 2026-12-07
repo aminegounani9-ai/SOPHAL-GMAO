@@ -116,6 +116,7 @@ const nav: { id: Page; icon: typeof LayoutDashboard; group: string }[] = [
   { id:"projects", icon:FolderKanban, group:"workspace" },
   { id:"engDashboard", icon:Wrench, group:"operations" },
   { id:"engSettings", icon:Settings, group:"operations" },
+  { id:"engPeople", icon:Users, group:"operations" },
   { id:"equipment", icon:ScanBarcode, group:"operations" },
   { id:"engBreakdowns", icon:Activity, group:"operations" },
   { id:"engBreakdownList", icon:ClipboardCheck, group:"operations" },
@@ -1042,11 +1043,7 @@ export default function App() {
   const canManageUsers = ["owner","admin","director","manager","supervisor"].includes(currentRole);
   const isDemoSession = session?.user?.is_anonymous === true;
   const isFieldMobileUser=isMobileViewport&&["technician","shift_leader","shiftleader","shift leader"].includes(String(currentRole||"").toLowerCase().replace(/-/g,"_"));
-  const canViewEngineeringPage=(key:string)=>{
-    const hasDedicatedGrant=Object.prototype.hasOwnProperty.call(modulePermissions,key);
-    if(hasDedicatedGrant)return accessFor(key).canView;
-    return accessFor("equipment").canView||["owner","admin","director","manager","supervisor","shift_leader","technician"].includes(currentRole);
-  };
+  const canViewEngineeringPage=(key:string)=>accessFor(key).canView;
   const canViewNavigationItem=(item:(typeof nav)[number])=>{
     if(ENGINEERING_MODULE_KEYS.includes(item.id as (typeof ENGINEERING_MODULE_KEYS)[number]))return canViewEngineeringPage(item.id);
     if(item.id==="ownerCenter")return session?.user?.id==="710901a9-7967-45ab-8e5a-038da8081ce2";
