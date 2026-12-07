@@ -5,7 +5,7 @@ Périmètre: schéma public, fonctions exposées RPC, contrôles Supabase Securi
 
 ## Résumé exécutif
 
-Audit initial en lecture seule, suivi de trois migrations ciblées et vérifiées. Aucune quantité de stock, aucun mouvement, aucune adhésion utilisateur et aucune permission de module n'ont été modifiés.
+Audit initial en lecture seule, suivi de quatre migrations ciblées et vérifiées. Aucune quantité de stock, aucun mouvement, aucune adhésion utilisateur et aucune permission de module n'ont été modifiés.
 
 ### RLS activé sans policy (2 tables)
 
@@ -60,11 +60,13 @@ Pour la société auditée (`496c6d2b-df22-4859-af96-48196b0a39c3`):
 2. `20261207162437_enforce_product_scope_on_physical_stock_adjustment.sql`: `set_spare_part_physical_stock` exige `can_access_product(..., 'receive')` pour une augmentation et `can_access_product(..., 'issue')` pour une diminution, en plus des contrôles société, module et entrepôt.
 3. `20261207163300_enforce_product_scope_inventory_issue.sql`: `approve_inventory_count` vérifie désormais l'autorisation d'inventaire sur chaque pièce du comptage; `process_spare_part_request` et `update_spare_part_reservation` exigent l'autorisation `issue` au niveau de la pièce, et non uniquement `view`, avant de créer une sortie de stock. Les contrôles société, statut, quantité, stock disponible et accès entrepôt sont conservés. Les fonctions n'ont pas été appelées pendant l'audit; la migration ne crée ni ne modifie aucun mouvement ou quantité existante.
 
+4. `20261207163441_merge_project_insert_rls_policies.sql`: les deux policies permissives INSERT de `projects` ont été fusionnées en une seule policy. Le prédicat commun `created_by = (SELECT auth.uid())` est conservé et les trois branches d'autorisation sont réunies avec OR; le Security Advisor ne signale plus ce doublon. Vérification post-migration: une seule policy INSERT `projects_insert_authorized_scope` est active.
+
 ## Points restant à traiter
 
 - Le Security Advisor signale toujours 13 fonctions `SECURITY DEFINER` exécutables par `authenticated`. Ne pas révoquer les droits sans vérifier chaque appel UI/RPC et les privilèges exacts.
 - La protection contre les mots de passe compromis reste désactivée; elle doit être activée dans Auth > Settings > Password Security après tests.
-- Les policies permissives multiples sur `projects` et les tables d'affectation entrepôt restent à examiner; leur fusion doit préserver les règles OR.
+- Trois alertes de policies permissives multiples restent sur les tables d'affectation entrepôt; leur fusion exige de préserver les règles OR et les opérations admin ALL.
 - Les 37 clés étrangères signalées sans index couvrant nécessitent une comparaison avec les index existants et les requêtes réelles avant toute création.
 - Aucun test RLS avec JWT de comptes de test n'a encore été effectué. Les deux membres actifs détectés (`owner` et `technician`) ne couvrent pas les rôles `manager`, `supervisor` et `warehouse`; créer des comptes de test dédiés dans un environnement de validation avant de certifier ces parcours.
 
@@ -76,11 +78,13 @@ Le linter signale 37 clés étrangères sans index couvrant, ainsi que des polic
 - `warehouse_unit_assignments` SELECT
 - `warehouse_user_access` SELECT
 
+Le doublon `projects` INSERT a été résolu par une policy unique `projects_insert_authorized_scope` après vérification des deux expressions initiales.
+
 Les policies multiples ne sont pas automatiquement un défaut de sécurité : leur fusion exige de préserver exactement la logique OR existante. Les index FK doivent être évalués avec les index composites déjà présents et le volume réel avant création. Aucun index n'a été ajouté ni supprimé.
 
 ## Décision de sécurité
 
-Les deux tables sans policies restent fermées. Les RPC `SECURITY DEFINER` restent exposées à `authenticated`, mais leurs contrôles d'identité/société/module/scope sont renforcés sur les opérations de stock décrites ci-dessus. Les contrôles JWT réels restent en attente. Aucune quantité ni aucun mouvement de stock n'a été modifié par les migrations.
+Les deux tables sans policies restent fermées. Le doublon de policies INSERT sur `projects` a été supprimé en préservant la logique OR; trois alertes de policies SELECT sur les tables d'affectation entrepôt restent à examiner. Les RPC `SECURITY DEFINER` restent exposées à `authenticated`, mais leurs contrôles d'identité/société/module/scope sont renforcés sur les opérations de stock décrites ci-dessus. Les contrôles JWT réels restent en attente. Aucune quantité ni aucun mouvement de stock n'a été modifié par les migrations.
 
 ## Références Supabase
 
