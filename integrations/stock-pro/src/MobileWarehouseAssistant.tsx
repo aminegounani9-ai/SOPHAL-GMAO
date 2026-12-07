@@ -21,6 +21,7 @@ export default function MobileWarehouseAssistant(props:Props) {
   // One explicit screen state prevents stale equipment props from winning over a rescan.
   const [mobileView,setMobileView]=useState<"home"|"scanner"|"equipment">(props.initialEquipmentId?"equipment":"home");
   const scanOpenRef=useRef(false);
+  const scanLookupBusyRef=useRef(false);
   const [scanError,setScanError]=useState("");
   const [scanValue,setScanValue]=useState("");
   const [manualSearch,setManualSearch]=useState("");
@@ -101,7 +102,7 @@ export default function MobileWarehouseAssistant(props:Props) {
       const reader=new BrowserMultiFormatReader();zxingRef.current=reader;
       reader.decodeFromVideoElement(video,(result)=>{
         if(session!==cameraSessionRef.current||!scanOpenRef.current||!result?.getText())return;
-        selectScannedCode(result.getText().trim());
+        void selectScannedCode(result.getText().trim());
       });
     }catch(error){
       if(session===cameraSessionRef.current){
@@ -171,10 +172,56 @@ export default function MobileWarehouseAssistant(props:Props) {
     document.addEventListener("keydown",closeOnEscape);
     return()=>document.removeEventListener("keydown",closeOnEscape);
   },[scanOpen]);
-  const selectScannedCode=(code:string)=>{const raw=code.trim();let candidates=[raw];try{const parsed=new URL(raw);for(const key of ["sku","id","equipment","equipment_id","equipment_tag","product","product_id","part","part_number","barcode","manufacturer_reference"])candidates.push(parsed.searchParams.get(key)||"");candidates.push(decodeURIComponent(parsed.pathname.split("/").filter(Boolean).pop()||""));}catch{}try{const parsed=JSON.parse(raw);for(const key of ["sku","barcode","part_number","manufacturer_reference","product_id","productId","equipment_id","equipmentId","equipment_tag","equipmentTag","equipment","id"])candidates.push(parsed[key]||"");}catch{}const normalized=[...new Set(candidates.map(v=>String(v||"").trim().toLowerCase()).filter(Boolean))];const equipment=equipmentRows.find((e:any)=>[e.id,e.equipment_tag,e.serial_number].some((v:any)=>normalized.includes(String(v||"").trim().toLowerCase())));if(equipment){setSelectedEquipmentId(equipment.id);setMobileView("equipment");setScanError("");stopScanner();return;}const match=products.find((p:any)=>[p.id,p.sku,p.barcode,p.part_number,p.manufacturer_reference].some((v:any)=>normalized.includes(String(v||"").trim().toLowerCase())));if(match){setSelectedProductId(match.id);setMobileView("home");setScanError("");stopScanner();setScanKey(v=>v+1);}else setScanError(t.notFound);};
-  const startScanner=()=>{if(scanOpenRef.current)return;props.onClearScanContext?.();setMobileView("scanner");scanOpenRef.current=true;setSelectedEquipmentId(null);setRequestEquipmentId(null);setSelectedProductId(null);setScanError("");setScanValue("");setCameraReady(false);setCameraStarting(false);setScanKey(v=>v+1);setScanOpen(true);};
+  const selectScannedCode=async(code:string)=>{
+    const raw=String(code||"").trim();
+    if(!raw||scanLookupBusyRef.current)return;
+    scanLookupBusyRef.current=true;
+    setScanError("");
+    try{
+      const candidates=[raw];
+      try{const parsed=new URL(raw,window.location.origin);for(const key of ["sku","id","equipment","equipment_id","equipmentId","equipment_tag","equipmentTag","product","product_id","productId","part","part_number","barcode","manufacturer_reference"])candidates.push(parsed.searchParams.get(key)||"");const last=parsed.pathname.split("/").filter(Boolean).pop()||"";if(last)candidates.push(decodeURIComponent(last));}catch{}
+      try{const parsed=JSON.parse(raw);for(const key of ["sku","barcode","part_number","manufacturer_reference","product_id","productId","equipment_id","equipmentId","equipment_tag","equipmentTag","equipment","id"])candidates.push(parsed[key]||"");}catch{}
+      const normalized=[...new Set(candidates.map(v=>String(v||"").trim()).filter(Boolean))];
+      const lower=normalized.map(v=>v.toLowerCase());
+      let equipmentMatch=equipmentRows.find((e:any)=>[e.id,e.equipment_tag,e.serial_number].some((v:any)=>lower.includes(String(v||"").trim().toLowerCase())));
+      if(!equipmentMatch&&supabase){
+        const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        for(const candidate of normalized){
+          let result:any=null;
+          if(uuid.test(candidate))result=await supabase.from("org_equipment").select("id,equipment_tag,name,serial_number").eq("company_id",props.companyId).eq("id",candidate).maybeSingle();
+          if(result?.error)throw result.error;
+          if(!result?.data)result=await supabase.from("org_equipment").select("id,equipment_tag,name,serial_number").eq("company_id",props.companyId).eq("equipment_tag",candidate).maybeSingle();
+          if(result?.error)throw result.error;
+          if(result?.data){equipmentMatch=result.data;break;}
+        }
+      }
+      if(equipmentMatch){setSelectedEquipmentId(equipmentMatch.id);setMobileView("equipment");setScanError("");stopScanner();return;}
+      let productMatch=products.find((p:any)=>[p.id,p.sku,p.barcode,p.part_number,p.manufacturer_reference].some((v:any)=>lower.includes(String(v||"").trim().toLowerCase())));
+      if(!productMatch&&supabase){
+        for(const candidate of normalized){
+          let detail:any=null;
+          detail=await supabase.from("spare_part_details").select("product_id").eq("company_id",props.companyId).eq("part_number",candidate).maybeSingle();
+          if(detail.error)throw detail.error;
+          if(!detail.data?.product_id){detail=await supabase.from("spare_part_details").select("product_id").eq("company_id",props.companyId).eq("manufacturer_reference",candidate).maybeSingle();if(detail.error)throw detail.error;}
+          const productId=detail.data?.product_id;
+          if(productId){const product=await supabase.from("products").select("id,sku,name,barcode").eq("company_id",props.companyId).eq("id",productId).maybeSingle();if(product.error)throw product.error;if(product.data){productMatch=product.data;break;}}
+          const bySku=await supabase.from("products").select("id,sku,name,barcode").eq("company_id",props.companyId).eq("sku",candidate).maybeSingle();
+          if(bySku.error)throw bySku.error;
+          if(bySku.data){productMatch=bySku.data;break;}
+          const byBarcode=await supabase.from("products").select("id,sku,name,barcode").eq("company_id",props.companyId).eq("barcode",candidate).maybeSingle();
+          if(byBarcode.error)throw byBarcode.error;
+          if(byBarcode.data){productMatch=byBarcode.data;break;}
+        }
+      }
+      if(productMatch){setSelectedProductId(productMatch.id);setMobileView("home");setScanError("");stopScanner();setScanKey(v=>v+1);return;}
+      setScanError(t.notFound);
+    }catch(error:any){setScanError(error?.message||t.notFound);console.error("SOPHAL QR lookup failed",error);}
+    finally{scanLookupBusyRef.current=false;}
+  };
+  const startScanner=()=>{if(scanOpenRef.current)return;scanLookupBusyRef.current=false;props.onClearScanContext?.();setMobileView("scanner");scanOpenRef.current=true;setSelectedEquipmentId(null);setRequestEquipmentId(null);setSelectedProductId(null);setScanError("");setScanValue("");setCameraReady(false);setCameraStarting(false);setScanKey(v=>v+1);setScanOpen(true);};
   const closeEquipmentDetail=()=>{setMobileView("home");setSelectedEquipmentId(null);setRequestEquipmentId(null);props.onClearScanContext?.();};
   const rescan=()=>{
+    scanLookupBusyRef.current=false;
     // A decoded equipment QR has already closed the scanner and released its
     // camera stream. Re-open it directly instead of closing it a second time
     // and racing the scanner effect during a delayed remount.
@@ -221,7 +268,7 @@ export default function MobileWarehouseAssistant(props:Props) {
     {mobileView==="equipment"&&selectedEquipmentId&&<ModalPortal><div className="mwa-equipment-detail-backdrop" onClick={closeEquipmentDetail}><section className="mwa-equipment-detail-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><div className="mwa-equipment-detail-head"><b>{ar?"ملف المعدة":en?"Equipment dossier":"Fiche équipement"}</b><div className="mwa-equipment-detail-actions"><button type="button" className="mwa-equipment-rescan" onClick={e=>{e.preventDefault();e.stopPropagation();rescan();}}><RotateCw size={16}/>{ar?"إعادة المسح":en?"Scan again":"Scanner à nouveau"}</button><button type="button" className="mwa-equipment-detail-close" onClick={closeEquipmentDetail} aria-label={t.close}><X size={20}/></button></div></div><EquipmentManagement companyId={props.companyId} lang={lang} myScopes={props.myScopes||[]} equipmentSeed={selectedEquipmentId} access={{isAdmin:!!access?.isAdmin}} onBackToList={closeEquipmentDetail} onRequestParts={id=>{setMobileView("home");setRequestEquipmentId(id);setSelectedEquipmentId(null);setScanKey(v=>v+1);}}/></section></div></ModalPortal>}
     {requestEquipmentId&&<div className="mwa-selected mwa-selected-equipment"><Wrench size={17}/>{ar?"طلب قطعة للمعدة":en?"Spare-part request for":"Demande de pièce pour"} {equipmentRows.find((e:any)=>e.id===requestEquipmentId)?.name||"—"}<button type="button" onClick={()=>setRequestEquipmentId(null)}><X size={16}/></button></div>}
     {selectedProductId&&<div className="mwa-selected"><CheckCircle2 size={17}/>{t.selected}: {products.find((p:any)=>p.id===selectedProductId)?.name||"—"}<button type="button" className="mwa-product-rescan" onClick={rescan}><RotateCw size={15}/>{ar?"إعادة المسح":en?"Scan again":"Scanner à nouveau"}</button><button type="button" aria-label={t.close} onClick={()=>setSelectedProductId(null)}><X size={16}/></button></div>}
-    {mobileView==="scanner"&&scanOpen&&<ModalPortal><div className="mwa-scanner-backdrop" onClick={stopScanner}><section className="mwa-scanner" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><header><b>{t.scan}</b><button type="button" className="icon-btn mwa-scanner-close" aria-label={t.close} title={t.close} onClick={e=>{e.preventDefault();e.stopPropagation();setMobileView("home");stopScanner();}}><X size={20}/></button></header><div className="mwa-video-stage"><video key={scanKey} ref={videoRef} playsInline muted autoPlay/><div className="mwa-camera-start" hidden={cameraReady}><Camera size={34}/><b>{cameraStarting?"Ouverture de la caméra…":"Activer la caméra"}</b><button type="button" disabled={cameraStarting} onClick={()=>void activateCamera()}>{cameraStarting?"Patientez…":"Autoriser et ouvrir la caméra"}</button></div></div><p role="status">{scanError|| (cameraReady?"Scannez le QR d’un équipement ou le code-barres d’une pièce.":"Appuyez sur le bouton pour autoriser l’accès à la caméra.")}</p><label><Search size={16}/><input value={scanValue} onChange={e=>setScanValue(e.target.value)} placeholder={t.searchPlaceholder}/><button type="button" onClick={()=>selectScannedCode(scanValue)}>{t.choose}</button></label><div className="mwa-scanner-actions"><button type="button" className="secondary-btn" onClick={e=>{e.preventDefault();e.stopPropagation();stopScanner();}}><X size={16}/>{t.close}</button></div></section></div></ModalPortal>}
+    {mobileView==="scanner"&&scanOpen&&<ModalPortal><div className="mwa-scanner-backdrop" onClick={stopScanner}><section className="mwa-scanner" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><header><b>{t.scan}</b><button type="button" className="icon-btn mwa-scanner-close" aria-label={t.close} title={t.close} onClick={e=>{e.preventDefault();e.stopPropagation();setMobileView("home");stopScanner();}}><X size={20}/></button></header><div className="mwa-video-stage"><video key={scanKey} ref={videoRef} playsInline muted autoPlay/><div className="mwa-camera-start" hidden={cameraReady}><Camera size={34}/><b>{cameraStarting?"Ouverture de la caméra…":"Activer la caméra"}</b><button type="button" disabled={cameraStarting} onClick={()=>void activateCamera()}>{cameraStarting?"Patientez…":"Autoriser et ouvrir la caméra"}</button></div></div><p role="status">{scanError|| (cameraReady?"Scannez le QR d’un équipement ou le code-barres d’une pièce.":"Appuyez sur le bouton pour autoriser l’accès à la caméra.")}</p><label><Search size={16}/><input value={scanValue} onChange={e=>setScanValue(e.target.value)} placeholder={t.searchPlaceholder}/><button type="button" onClick={()=>void selectScannedCode(scanValue)}>{t.choose}</button></label><div className="mwa-scanner-actions"><button type="button" className="secondary-btn" onClick={e=>{e.preventDefault();e.stopPropagation();stopScanner();}}><X size={16}/>{t.close}</button></div></section></div></ModalPortal>}
     <section className="mwa-flow">
       <div className="mwa-section-title"><Activity size={17}/><h3>{t.flow}</h3></div>
       <div className="mwa-steps"><div><b>01</b><span>{t.step1}</span></div><i/><div><b>02</b><span>{t.step2}</span></div><i/><div><b>03</b><span>{t.step3}</span></div></div>
