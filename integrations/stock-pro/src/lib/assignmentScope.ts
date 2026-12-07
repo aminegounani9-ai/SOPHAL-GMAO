@@ -7,7 +7,7 @@ export type AssignmentScopeData = {
 };
 
 const scopeRank: Record<string, number> = {
-  management: 1, site: 2, service: 3, unit: 4, equipment: 5, warehouse: 6,
+  site: 1, service: 2, unit: 3, equipment: 4, warehouse: 5,
 };
 
 export function resolveAssignedContext(scopes: any[], data: AssignmentScopeData) {
@@ -18,7 +18,6 @@ export function resolveAssignedContext(scopes: any[], data: AssignmentScopeData)
   const by = (list: any[], id: string) => list.find(x => x.id === id);
   const paths = rows.map(scope => {
     let management_id = "", site_id = "", service_id = "", unit_id = "", equipment_id = "", warehouse_id = "";
-    if (scope.scope_type === "management") management_id = scope.scope_id;
     if (scope.scope_type === "site") {
       const site = by(data.sites, scope.scope_id);
       site_id = scope.scope_id; management_id = site?.management_id || "";
