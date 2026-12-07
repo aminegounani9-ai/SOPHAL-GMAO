@@ -58,6 +58,12 @@ export function resolveAssignedContext(scopes: any[], data: AssignmentScopeData)
       warehouse_id = scope.scope_id; site_id = x?.site_id || "";
       service_id = x?.service_id || ""; unit_id = x?.unit_id || "";
       equipment_id = x?.equipment_id || "";
+      if (unit_id) {
+        const unit = by(data.units, unit_id);
+        department_id = department_id || unit?.department_id || "";
+        service_id = service_id || unit?.service_id || "";
+        site_id = site_id || unit?.site_id || "";
+      }
       if (equipment_id) {
         const equipment = by(data.equipment, equipment_id);
         unit_id = unit_id || equipment?.unit_id || ""; department_id = department_id || equipment?.department_id || "";
