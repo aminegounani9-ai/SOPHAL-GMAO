@@ -5,7 +5,7 @@ Périmètre: schéma public, fonctions exposées RPC, contrôles Supabase Securi
 
 ## Résumé exécutif
 
-Audit initial en lecture seule, suivi de deux migrations ciblées et vérifiées. Aucune quantité de stock, aucun mouvement, aucune adhésion utilisateur et aucune permission de module n'ont été modifiés.
+Audit initial en lecture seule, suivi de trois migrations ciblées et vérifiées. Aucune quantité de stock, aucun mouvement, aucune adhésion utilisateur et aucune permission de module n'ont été modifiés.
 
 ### RLS activé sans policy (2 tables)
 
@@ -46,7 +46,29 @@ Conclusion: le linter détecte l'exposition de fonctions SECURITY DEFINER. Les c
 - Le contrôle Supabase signale que la protection contre les mots de passe compromis est désactivée.
 - Aucune modification Auth n'a été effectuée. À activer depuis Auth > Settings > Password Security après validation des exigences de politique de mot de passe et test du parcours d'inscription/réinitialisation.
 
-## Vérification complémentaire des utilisateurs et permissions\n\nPour la société auditée (`496c6d2b-df22-4859-af96-48196b0a39c3`):\n- 124 lignes d'adhésion: 2 actives (`owner` et `technician`) et 122 inactives (3 `admin`, 1 `owner`, 1 `shift_leader`, 117 `technician`).\n- 262 lignes de permissions de modules associées à 16 utilisateurs.\n- 69 affectations de périmètre associées à 15 utilisateurs.\n- Les permissions/affectations historiques des membres inactifs sont conservées; les contrôles `private.has_company_access` exigent une adhésion active.\n\n## Migrations de durcissement appliquées le 2026-12-07\n\n1. `20261207162345_optimize_legacy_scope_mapping_rls_auth_uid.sql`: les policies INSERT/UPDATE de `engineering_legacy_scope_mappings` utilisent désormais `(SELECT auth.uid())`. Les contrôles `has_company_access`, `created_by`/`updated_by` et la validation de l'existence du scope canonique sont conservés. Après migration, l'avertissement `auth_rls_initplan` sur ces deux policies a disparu du Security Advisor.\n2. `20261207162437_enforce_product_scope_on_physical_stock_adjustment.sql`: `set_spare_part_physical_stock` exige maintenant aussi `private.can_access_product(..., 'receive')` pour une augmentation et `private.can_access_product(..., 'issue')` pour une diminution, en plus des contrôles société, module et entrepôt. Vérification post-migration: les deux contrôles sont présents dans la définition active de la fonction. La fonction n'a pas été appelée pendant l'audit et aucun mouvement de stock n'a été créé par ces migrations.\n\n## Points restant à traiter\n\n- Le Security Advisor signale toujours 13 fonctions `SECURITY DEFINER` exécutables par `authenticated`. Ne pas révoquer les droits sans vérifier chaque appel UI/RPC et les privilèges exacts.\n- La protection contre les mots de passe compromis reste désactivée; elle doit être activée dans Auth > Settings > Password Security après tests.\n- Les policies permissives multiples sur `projects` et les tables d'affectation entrepôt restent à examiner; leur fusion doit préserver les règles OR.\n- Les 37 clés étrangères signalées sans index couvrant nécessitent une comparaison avec les index existants et les requêtes réelles avant toute création.\n- Aucun test RLS avec JWT de comptes de test n'a encore été effectué.\n\n## Performance — clés étrangères
+## Vérification complémentaire des utilisateurs et permissions
+
+Pour la société auditée (`496c6d2b-df22-4859-af96-48196b0a39c3`):
+- 124 lignes d'adhésion: 2 actives (`owner` et `technician`) et 122 inactives (3 `admin`, 1 `owner`, 1 `shift_leader`, 117 `technician`).
+- 262 lignes de permissions de modules associées à 16 utilisateurs.
+- 69 affectations de périmètre associées à 15 utilisateurs.
+- Les permissions/affectations historiques des membres inactifs sont conservées; les contrôles `private.has_company_access` exigent une adhésion active.
+
+## Migrations de durcissement appliquées le 2026-12-07
+
+1. `20261207162345_optimize_legacy_scope_mapping_rls_auth_uid.sql`: les policies INSERT/UPDATE de `engineering_legacy_scope_mappings` utilisent désormais `(SELECT auth.uid())`. Les contrôles `has_company_access`, `created_by`/`updated_by` et la validation de l'existence du scope canonique sont conservés. Après migration, l'avertissement `auth_rls_initplan` sur ces deux policies a disparu du Security Advisor.
+2. `20261207162437_enforce_product_scope_on_physical_stock_adjustment.sql`: `set_spare_part_physical_stock` exige `can_access_product(..., 'receive')` pour une augmentation et `can_access_product(..., 'issue')` pour une diminution, en plus des contrôles société, module et entrepôt.
+3. `20261207163300_enforce_product_scope_inventory_issue.sql`: `approve_inventory_count` vérifie désormais l'autorisation d'inventaire sur chaque pièce du comptage; `process_spare_part_request` et `update_spare_part_reservation` exigent l'autorisation `issue` au niveau de la pièce, et non uniquement `view`, avant de créer une sortie de stock. Les contrôles société, statut, quantité, stock disponible et accès entrepôt sont conservés. Les fonctions n'ont pas été appelées pendant l'audit; la migration ne crée ni ne modifie aucun mouvement ou quantité existante.
+
+## Points restant à traiter
+
+- Le Security Advisor signale toujours 13 fonctions `SECURITY DEFINER` exécutables par `authenticated`. Ne pas révoquer les droits sans vérifier chaque appel UI/RPC et les privilèges exacts.
+- La protection contre les mots de passe compromis reste désactivée; elle doit être activée dans Auth > Settings > Password Security après tests.
+- Les policies permissives multiples sur `projects` et les tables d'affectation entrepôt restent à examiner; leur fusion doit préserver les règles OR.
+- Les 37 clés étrangères signalées sans index couvrant nécessitent une comparaison avec les index existants et les requêtes réelles avant toute création.
+- Aucun test RLS avec JWT de comptes de test n'a encore été effectué. Les deux membres actifs détectés (`owner` et `technician`) ne couvrent pas les rôles `manager`, `supervisor` et `warehouse`; créer des comptes de test dédiés dans un environnement de validation avant de certifier ces parcours.
+
+## Performance — clés étrangères
 
 Le linter signale 37 clés étrangères sans index couvrant, ainsi que des policies permissives multiples sur:
 - `projects` INSERT
@@ -58,7 +80,7 @@ Les policies multiples ne sont pas automatiquement un défaut de sécurité : le
 
 ## Décision de sécurité
 
-Aucune modification automatique appliquée. Les deux tables sans policies restent fermées, les RPC restent accessibles selon leurs contrôles actuels, et aucune donnée historique ou quantité de stock n'a été touchée.
+Les deux tables sans policies restent fermées. Les RPC `SECURITY DEFINER` restent exposées à `authenticated`, mais leurs contrôles d'identité/société/module/scope sont renforcés sur les opérations de stock décrites ci-dessus. Les contrôles JWT réels restent en attente. Aucune quantité ni aucun mouvement de stock n'a été modifié par les migrations.
 
 ## Références Supabase
 
