@@ -8,7 +8,8 @@ The integration scope is **ALL modules** from both source applications. This inv
 - Preventive maintenance planning
 - PM execution and history
 - Operating time tracking
-- Employees and technician references
+- Personnel & skills module, employees and technician references
+- Personnel assignments and permissions scoped by management, site, service, unit, equipment and warehouse
 - Spare-parts references and machine/part relationships
 - SOPs and maintenance procedures
 - Maintenance reports and KPIs
@@ -17,7 +18,7 @@ The integration scope is **ALL modules** from both source applications. This inv
 - Companies, sites, units, services, departments and management structures
 - Equipment organisation records
 - Company members and user invitations
-- User module permissions and scope assignments
+- User module permissions and scope assignments, including management-level scopes
 
 ## 3. Stock Pro — warehouse and catalogue
 - Warehouses and storage locations
