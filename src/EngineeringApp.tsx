@@ -61,7 +61,7 @@ const standardReferenceSets: { type_liste: string; valeurs: string[] }[] = [
   { type_liste: "STATUT_EQUIPEMENT", valeurs: ["Actif", "Inactif"] }
 ];
 
-export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard", sharedUser, brandPrimary, brandAccent, hideNavigation = false, currency = "DZD" }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab; sharedUser?: any; brandPrimary?: string; brandAccent?: string; hideNavigation?: boolean; currency?: string }) {
+export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard", sharedUser, brandPrimary, brandAccent, hideNavigation = false, currency = "DZD", moduleAccess }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab; sharedUser?: any; brandPrimary?: string; brandAccent?: string; hideNavigation?: boolean; currency?: string; moduleAccess?: { canView?: boolean; canCreate?: boolean; canEdit?: boolean; canDelete?: boolean } }) {
   const COMPANY_ID = companyId;
   const db = supabase;
   const [user, setUser] = useState<any>(null);
@@ -135,11 +135,17 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [dashboardStatus, setDashboardStatus] = useState("");
   const [dashboardType, setDashboardType] = useState("all");
 
-  const canManage = ["owner", "admin", "director", "manager", "supervisor"].includes(membershipRole);
-  const canPlanPM = canManage || membershipRole === "shift_leader";
+  const canManage = moduleAccess
+    ? moduleAccess.canCreate === true || moduleAccess.canEdit === true
+    : ["owner", "admin", "director", "manager", "supervisor"].includes(membershipRole);
+  const canPlanPM = moduleAccess
+    ? moduleAccess.canCreate === true || moduleAccess.canEdit === true
+    : canManage || membershipRole === "shift_leader";
   const canCreateStaff = ["owner", "admin"].includes(membershipRole);
   const canEditStaff = canManage;
-  const canManageMachineParts = canManage || ["shift_leader", "technician"].includes(membershipRole);
+  const canManageMachineParts = moduleAccess
+    ? moduleAccess.canCreate === true || moduleAccess.canEdit === true
+    : canManage || ["shift_leader", "technician"].includes(membershipRole);
 
   useEffect(() => {
     if (!db) { setAuthReady(true); return; }
