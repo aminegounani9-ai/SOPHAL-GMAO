@@ -117,7 +117,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [completeForm, setCompleteForm] = useState({ pmId: "", technicien: "", date_debut: localDateTime(), date_fin: localDateTime(), downtime: "0", commentaire: "" });
   const [timeForm, setTimeForm] = useState(blankTime());
   const [partFormOpen, setPartFormOpen] = useState(false);
-  const [partForm, setPartForm] = useState({ reference: "", nom: "", description: "", product_id: "", actif: true });
+  const [partForm, setPartForm] = useState({ id: "", reference: "", nom: "", description: "", product_id: "", actif: true });
   const [sopFormOpen, setSopFormOpen] = useState(false);
   const [refFormOpen, setRefFormOpen] = useState(false);
   const [refForm, setRefForm] = useState({ id: "", type_liste: "", valeur: "", parent: "", ordre: "0", actif: true });
@@ -633,15 +633,29 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     setBusy(false);
   }
 
+  function openPartReference(row?: Row) {
+    setPartForm(row ? {
+      id: String(row.id), reference: row.reference || "", nom: row.nom || "",
+      description: row.description || "", product_id: row.product_id || "", actif: row.actif !== false
+    } : { id: "", reference: "", nom: "", description: "", product_id: "", actif: true });
+    setPartFormOpen(true);
+  }
   async function savePartReference(e: FormEvent) {
     e.preventDefault(); if (!db || !partForm.nom.trim()) return;
     setBusy(true); setError(""); setNotice("");
-    const { error } = await db.from("engineering_part_refs").insert({
+    const payload = {
       company_id: COMPANY_ID, reference: partForm.reference || null, nom: partForm.nom.trim(),
       description: partForm.description || null, product_id: partForm.product_id || null, actif: !!partForm.actif
-    });
-    if (error) setError(error.message);
-    else { setNotice("Référence Engineering ajoutée au catalogue technique."); setPartForm({ reference: "", nom: "", description: "", product_id: "", actif: true }); setPartFormOpen(false); await load(); }
+    };
+    const result = partForm.id
+      ? await db.from("engineering_part_refs").update(payload).eq("id", Number(partForm.id)).eq("company_id", COMPANY_ID)
+      : await db.from("engineering_part_refs").insert(payload);
+    if (result.error) setError(result.error.message);
+    else {
+      setNotice(partForm.id ? "Référence Engineering et liaison Stock Pro mises à jour." : "Référence Engineering ajoutée au catalogue technique.");
+      setPartForm({ id: "", reference: "", nom: "", description: "", product_id: "", actif: true });
+      setPartFormOpen(false); await load();
+    }
     setBusy(false);
   }
   function openSOP(row?: Row) {
@@ -952,10 +966,10 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           </form>
         </section><section className="eng-panel"><PanelTitle title="Historique Operating Time" meta={operating.length+" saisies"}/><DataTable headers={["Date","Machine","Planifiées","Marche","Arrêt","Commentaire","Saisi par"]} rows={operating.map(x=>[x.date_jour,x.machine,x.heures_planifiees+" h",Number(x.heures_marche||0).toFixed(2)+" h",Number(x.heures_arret||0).toFixed(2)+" h",x.commentaire,x.saisi_par])}/></section></>}
 
-        {tab==="parts"&&<><section className="eng-panel"><PanelTitle title="Catalogue partagé des pièces" meta={parts.length+" articles Stock Pro"} action={canManage?<button className="eng-primary" onClick={()=>setPartFormOpen(v=>!v)}><Plus size={15}/> Ajouter une référence Engineering</button>:null}/><p className="eng-help">Les articles de stock restent gérés dans Gestion Stock Pro. Les références Engineering sont conservées comme référentiel technique et peuvent être rapprochées d'un article existant.</p><DataTable headers={["SKU","Désignation","Unité","Prix d'achat","Stock minimum","Statut"]} rows={parts.map(x=>[x.sku,x.name,x.unit,x.purchase_price,x.min_stock,x.is_active?"Actif":"Inactif"])}/></section>
-          {partFormOpen&&<section className="eng-panel"><PanelTitle title="Nouvelle référence technique"/><form className="eng-form" onSubmit={savePartReference}><Field label="Référence"><input value={partForm.reference} onChange={e=>setPartForm({...partForm,reference:e.target.value})}/></Field><Field label="Désignation *"><input required value={partForm.nom} onChange={e=>setPartForm({...partForm,nom:e.target.value})}/></Field><Field label="Article Stock Pro associé"><select value={partForm.product_id} onChange={e=>setPartForm({...partForm,product_id:e.target.value})}><option value="">Aucun rapprochement</option>{parts.map(x=><option key={x.id} value={x.id}>{x.sku} · {x.name}</option>)}</select></Field><Field label="Description" wide><textarea rows={2} value={partForm.description} onChange={e=>setPartForm({...partForm,description:e.target.value})}/></Field><Field label="Actif"><input type="checkbox" checked={partForm.actif} onChange={e=>setPartForm({...partForm,actif:e.target.checked})}/></Field><div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setPartFormOpen(false)}>Annuler</button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div></form></section>}
-          <section className="eng-panel"><PanelTitle title="Références Engineering historiques" meta={partRefs.length+" références"}/><DataTable headers={["Référence","Désignation","Description","Article associé","Actif"]} rows={partRefs.map(x=>[x.reference,x.nom,x.description,parts.find(p=>p.id===x.product_id)?.sku||"Non rapproché",x.actif?"Oui":"Non"])}/></section>
-          <section className="eng-panel"><PanelTitle title="Compatibilité machine / pièce" meta={machineParts.length+" associations"}/>{canManageMachineParts&&<form className="eng-form" onSubmit={saveMachineCompatibility}><Field label="Machine"><select required value={compatForm.equipment_id} onChange={e=>setCompatForm({...compatForm,equipment_id:e.target.value})}><option value="">Sélectionner...</option>{machines.map(x=><option key={x.org_equipment_id} value={x.org_equipment_id}>{x.tag} · {x.designation}</option>)}</select></Field><Field label="Pièce technique"><select required value={compatForm.piece_id} onChange={e=>setCompatForm({...compatForm,piece_id:e.target.value})}><option value="">Sélectionner...</option>{partRefs.filter(x=>x.actif!==false).map(x=><option key={x.id} value={x.id}>{x.reference||"—"} · {x.nom}</option>)}</select></Field><div className="eng-form-actions"><button type="submit" className="eng-primary" disabled={busy}><Plus size={15}/> Ajouter la compatibilité</button></div></form>}<DataTable headers={["Machine","Équipement","Référence","Désignation"]} rows={machineParts.map(x=>[x.machine,machines.find(m=>m.org_equipment_id===x.equipment_id)?.designation||"—",x.reference,x.nom])}/></section>
+        {tab==="parts"&&<><section className="eng-panel"><PanelTitle title="Catalogue partagé des pièces" meta={parts.length+" articles Stock Pro"} action={canManage?<button className="eng-primary" onClick={()=>openPartReference()}><Plus size={15}/> Ajouter une référence Engineering</button>:null}/><p className="eng-help">Les articles de stock restent gérés dans Gestion Stock Pro. Les références Engineering peuvent être reliées à un produit Stock Pro par une association explicite, sans fusion automatique des références.</p><DataTable headers={["SKU","Désignation","Unité","Prix d'achat","Stock minimum","Statut"]} rows={parts.map(x=>[x.sku,x.name,x.unit,x.purchase_price,x.min_stock,x.is_active?"Actif":"Inactif"])}/></section>
+          {partFormOpen&&<section className="eng-panel"><PanelTitle title={partForm.id?"Modifier / associer une référence":"Nouvelle référence technique"}/><form className="eng-form" onSubmit={savePartReference}><Field label="Référence"><input value={partForm.reference} onChange={e=>setPartForm({...partForm,reference:e.target.value})}/></Field><Field label="Désignation *"><input required value={partForm.nom} onChange={e=>setPartForm({...partForm,nom:e.target.value})}/></Field><Field label="Article Stock Pro associé"><select value={partForm.product_id} onChange={e=>setPartForm({...partForm,product_id:e.target.value})}><option value="">Aucun rapprochement</option>{parts.map(x=><option key={x.id} value={x.id}>{x.sku} · {x.name}</option>)}</select></Field><Field label="Description" wide><textarea rows={2} value={partForm.description} onChange={e=>setPartForm({...partForm,description:e.target.value})}/></Field><Field label="Actif"><input type="checkbox" checked={partForm.actif} onChange={e=>setPartForm({...partForm,actif:e.target.checked})}/></Field><div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setPartFormOpen(false)}>Annuler</button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> {partForm.id?"Enregistrer le rapprochement":"Enregistrer"}</button></div></form></section>}
+          <section className="eng-panel"><PanelTitle title="Références Engineering historiques" meta={partRefs.length+" références"}/><DataTable headers={["Référence","Désignation","Description","Article associé","Actif"]} rows={partRefs.map(x=>[x.reference,x.nom,x.description,parts.find(p=>p.id===x.product_id)?.sku||"Non rapproché",x.actif?"Oui":"Non"])}/>{canManageMachineParts&&<div className="eng-form-actions" style={{flexWrap:"wrap",marginTop:12}}>{partRefs.map(x=><button key={x.id} type="button" className="eng-secondary" onClick={()=>openPartReference(x)}><Pencil size={14}/> {x.reference||x.nom} · Modifier / associer</button>)}</div>}</section>
+          <section className="eng-panel"><PanelTitle title="Compatibilité machine / pièce" meta={machineParts.length+" associations"}/>{canManageMachineParts&&<form className="eng-form" onSubmit={saveMachineCompatibility}><Field label="Machine"><select required value={compatForm.equipment_id} onChange={e=>setCompatForm({...compatForm,equipment_id:e.target.value})}><option value="">Sélectionner...</option>{machines.map(x=><option key={x.org_equipment_id} value={x.org_equipment_id}>{x.tag} · {x.designation}</option>)}</select></Field><Field label="Pièce technique"><select required value={compatForm.piece_id} onChange={e=>setCompatForm({...compatForm,piece_id:e.target.value})}><option value="">Sélectionner...</option>{partRefs.filter(x=>x.actif!==false).map(x=><option key={x.id} value={x.id}>{x.reference||"—"} · {x.nom}</option>)}</select></Field><div className="eng-form-actions"><button type="submit" className="eng-primary" disabled={busy}><Plus size={15}/> Ajouter la compatibilité</button></div></form>}<DataTable headers={["Machine","Équipement","Référence","Désignation","Article Stock Pro lié"]} rows={machineParts.map(x=>{const ref=partRefs.find(r=>String(r.id)===String(x.piece_id));const product=parts.find(p=>String(p.id)===String(ref?.product_id));return [x.machine,machines.find(m=>m.org_equipment_id===x.equipment_id)?.designation||"—",x.reference,x.nom,product?.sku||"Non lié"];})}/></section>
         </>}
 
         {tab==="requests"&&<><section className="eng-panel"><PanelTitle title="Créer une demande magasin depuis un WO" meta="Workflow central · approbation · réservation · délivrance"/>
