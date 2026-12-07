@@ -477,7 +477,7 @@ export default function App() {
       Promise.all([
         fetchAllRows(() => supabase!.from("org_sites").select("id,code,name,management_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
         fetchAllRows(() => supabase!.from("org_units").select("id,code,name,site_id,service_id,department_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
-        fetchAllRows(() => supabase!.from("org_services").select("id,code,name,site_id,unit_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
+        fetchAllRows(() => supabase!.from("org_services").select("id,code,name,site_id,unit_id,management_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
         fetchAllRows(() => supabase!.from("org_departments").select("id,code,name,site_id,service_id").eq("company_id",companyId).eq("is_active",true).order("name")),
         
         fetchAllRows(() => supabase!.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,department_id,status").eq("company_id",companyId).eq("status","active").order("name"))
