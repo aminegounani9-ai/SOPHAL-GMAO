@@ -23,7 +23,7 @@ This review is against the live SOPHAL GMAO production database. The original En
 
 ## Outstanding reconciliation
 
-1. **Legacy personnel labels:** 48 assignment rows across 11 legacy labels still require an approved canonical management/site/service/department/unit mapping. The source labels remain unchanged. A label must not be mapped merely because its wording looks similar to a canonical service or unit.
+1. **Legacy personnel labels:** 48 assignment rows across 9 legacy labels still require an approved canonical management/site/service/department/unit mapping. The other labels match canonical organisation codes or names under the same normalization used by the staff lookup. The source labels remain unchanged. A label must not be mapped merely because its wording looks similar to a canonical service or unit.
 2. **Engineering part references:** review the 4 Engineering references against the 42 Stock Pro products, then save explicit product IDs using the Engineering part-reference editor.
 3. **Spare-part requests:** review the 11 requests carrying a work-order reference. A request is linkable only after its equipment/unit identity is confirmed against the breakdown/work order. The existing equipment-consistency guard must remain active.
 4. **Historical PM:** the 6 PM rows without equipment IDs are retained as historical unit-level records until their source equipment identity is established.
@@ -48,3 +48,13 @@ The live production checks were read-only count and relationship checks on 7 Dec
 - Reconcile the work-order requests with equipment identity checks.
 - Resolve the 6 PM equipment identities from source evidence before adding equipment foreign keys.
 - Review compatibility duplicates manually before considering any merge.
+
+
+## Admin mapping workflow added — 7 December 2026
+
+- Added `engineering_legacy_scope_mappings`, a company-scoped mapping table with owner/admin-only read/write RLS policies and validation that each target exists in the selected canonical organisation table.
+- Added an admin-only reconciliation panel in User Management. It lists unresolved legacy labels, their source-row counts, and selectable canonical management/site/service/department/unit targets. The panel is multilingual and responsive.
+- The panel saves an explicit mapping with creator/updater identity and timestamps. Removing a mapping deletes only that mapping row; it does not alter `effectif_unites`.
+- Updated `list_engineering_assigned_staff` to honor an explicitly approved mapping only when the signed-in user's existing view permission covers the mapped canonical scope. A mapping does not grant a permission or expand the user's scope.
+- Current review state: 244 source assignment rows; 9 unresolved labels covering 48 rows; 0 approved mappings saved. No source assignment rows were changed.
+- New migration files: `20261207160000_create_engineering_legacy_scope_mappings.sql` and `20261207161000_apply_reviewed_legacy_scope_mappings_to_engineering_staff_lookup.sql`, with applied-SQL archives under `docs/migration-reconciliation/applied-sql/`.
