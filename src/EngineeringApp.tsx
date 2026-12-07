@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   Activity, AlertTriangle, ArrowLeft, Boxes, CalendarDays, CheckCircle2, Clock3, Gauge,
@@ -60,7 +60,7 @@ const standardReferenceSets: { type_liste: string; valeurs: string[] }[] = [
   { type_liste: "STATUT_EQUIPEMENT", valeurs: ["Actif", "Inactif"] }
 ];
 
-export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard", sharedUser, brandPrimary, brandAccent, hideNavigation = false, currency = "DZD", moduleAccess, stockCompatibilityVisible = false }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab; sharedUser?: any; brandPrimary?: string; brandAccent?: string; hideNavigation?: boolean; currency?: string; moduleAccess?: { canView?: boolean; canCreate?: boolean; canEdit?: boolean; canDelete?: boolean }; stockCompatibilityVisible?: boolean }) {
+export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard", sharedUser, brandPrimary, brandAccent, hideNavigation = false, currency = "DZD", moduleAccess, stockCompatibilityVisible = false, initialEquipmentId }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab; sharedUser?: any; brandPrimary?: string; brandAccent?: string; hideNavigation?: boolean; currency?: string; moduleAccess?: { canView?: boolean; canCreate?: boolean; canEdit?: boolean; canDelete?: boolean }; stockCompatibilityVisible?: boolean; initialEquipmentId?: string | null }) {
   const COMPANY_ID = companyId;
   const db = supabase;
   const [user, setUser] = useState<any>(null);
@@ -110,6 +110,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [personFormOpen, setPersonFormOpen] = useState(false);
   const [personForm, setPersonForm] = useState(blankPerson());
   const [woForm, setWoForm] = useState(blankWO());
+  const initialBreakdownApplied = useRef<string | null>(null);
   const [editingBreakdownId, setEditingBreakdownId] = useState<number | null>(null);
   const [woPieces, setWoPieces] = useState<Row[]>([]);
   const [pieceDraft, setPieceDraft] = useState({ piece_id: "", quantity: "1" });
@@ -248,6 +249,18 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
 
 
   const machineByTag = useMemo(() => new Map(machines.map(m => [m.tag, m])), [machines]);
+  useEffect(() => {
+    if (!initialEquipmentId) { initialBreakdownApplied.current = null; return; }
+    if (initialBreakdownApplied.current === initialEquipmentId || !machines.length) return;
+    const machine = machines.find(m => m.org_equipment_id === initialEquipmentId);
+    if (!machine) return;
+    initialBreakdownApplied.current = initialEquipmentId;
+    setEditingBreakdownId(null);
+    setWoPieces([]);
+    setPieceDraft({ piece_id: "", quantity: "1" });
+    setWoForm({ ...blankWO(), unite: machine.unite || "", machine: machine.tag, service: machine.raw?.engineering_department || "" });
+    setError("");
+  }, [initialEquipmentId, machines]);
   const reliability = calculateReliabilityKpis({ breakdowns, operating, plannedPmCount: planned.length, completedPmCount: completed.length });
   const openBreakdowns = breakdowns.filter(x => !isClosedGmaoStatus(x.statut));
   const runHours = reliability.runHours;
