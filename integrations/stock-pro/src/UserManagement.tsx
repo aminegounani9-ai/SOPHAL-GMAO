@@ -13,10 +13,10 @@ const actions:{key:keyof Perm;label:string}[]=[{key:"can_view",label:"Voir"},{ke
 const modules=[["dashboard","Tableau de bord"],["projects","Gestion des projets"],["products","Articles"],["categories","Catégories"],["spareParts","Pièces détachées"],["equipment","Équipements"],["requests","Demandes de sortie"],["stock","Mouvements de stock"],["warehouses","Entrepôts"],["locations","Emplacements"],["transfers","Transferts"],["inventory","Inventaires"],["reports","Rapports"],["organization","Organisation"],["users","Utilisateurs"],["settings","Paramètres"],...ENGINEERING_MODULES.map((item)=>[item.key,item.labels.fr] as const)] as const;
 const emptyPerm=():Perm=>({can_view:false,can_create:false,can_edit:false,can_delete:false,can_approve:false,can_issue:false,can_receive:false,can_transfer:false,can_inventory:false});
 const tr=(l:Lang,fr:string,en:string,ar:string)=>l==="ar"?ar:l==="en"?en:fr;
-const scopeLabels:Record<string,string>={management:"Direction",site:"Site",service:"Service",unit:"Unité",warehouse:"Entrepôt",equipment:"Équipement"};
+const scopeLabels:Record<string,string>={site:"Site",service:"Service",unit:"Unité",warehouse:"Entrepôt",equipment:"Équipement"};
 const actionLabel=(l:Lang,k:keyof Perm)=>({can_view:tr(l,"Voir","View","عرض"),can_create:tr(l,"Créer","Create","إنشاء"),can_edit:tr(l,"Modifier","Edit","تعديل"),can_delete:tr(l,"Supprimer","Delete","حذف"),can_approve:tr(l,"Valider","Approve","مصادقة"),can_issue:tr(l,"Délivrer","Issue","صرف"),can_receive:tr(l,"Recevoir","Receive","استلام"),can_transfer:tr(l,"Transférer","Transfer","تحويل"),can_inventory:tr(l,"Inventaire","Stock count","جرد")}[k]);
 const moduleLabel=(l:Lang,k:string)=>({dashboard:tr(l,"Tableau de bord","Dashboard","لوحة التحكم"),projects:tr(l,"Gestion des projets","Project management","إدارة المشاريع"),products:tr(l,"Articles","Products","المنتجات"),categories:tr(l,"Catégories","Categories","الفئات"),spareParts:tr(l,"Pièces de rechange","Spare parts","قطع الغيار"),equipment:tr(l,"Équipements","Equipment","المعدات"),requests:tr(l,"Demandes de pièces","Spare-part requests","طلبات قطع الغيار"),stock:tr(l,"Mouvements de stock","Stock movements","حركات المخزون"),warehouses:tr(l,"Entrepôts","Warehouses","المخازن"),locations:tr(l,"Emplacements","Storage locations","مواقع التخزين"),transfers:tr(l,"Transferts","Transfers","التحويلات"),inventory:tr(l,"Inventaires","Stock counts","الجرد"),lots:tr(l,"Lots & péremption","Lots & expiry","الدفعات والصلاحية"),suppliers:tr(l,"Fournisseurs","Suppliers","الموردون"),reports:tr(l,"Rapports","Reports","التقارير"),organization:tr(l,"Organisation","Organization","الهيكل التنظيمي"),users:tr(l,"Utilisateurs","Users","المستخدمون"),settings:tr(l,"Paramètres","Settings","الإعدادات")} as Record<string,string>)[k]||engineeringModuleLabel(l,k)||k;
-const scopeLabel=(l:Lang,k:string)=>({management:tr(l,"Direction","Management","الإدارة"),site:tr(l,"Site","Site","الموقع"),service:tr(l,"Service","Service","المصلحة"),unit:tr(l,"Unité","Unit","الوحدة"),warehouse:tr(l,"Entrepôt","Warehouse","المخزن"),equipment:tr(l,"Équipement","Equipment","المعدة")} as Record<string,string>)[k]||k;
+const scopeLabel=(l:Lang,k:string)=>({site:tr(l,"Site","Site","الموقع"),service:tr(l,"Service","Service","المصلحة"),unit:tr(l,"Unité","Unit","الوحدة"),warehouse:tr(l,"Entrepôt","Warehouse","المخزن"),equipment:tr(l,"Équipement","Equipment","المعدة")} as Record<string,string>)[k]||k;
 const hierarchyRank:Record<string,number>={owner:7,admin:7,director:6,manager:5,supervisor:4,shift_leader:3,technician:2,warehouse:1,viewer:1,staff:1,project_responsible:1};
 const roleLabel=(l:Lang,k:string)=>({owner:tr(l,"Propriétaire","Owner","المالك"),admin:tr(l,"Administrateur","Administrator","مدير النظام"),director:tr(l,"Directeur","Director","مدير"),manager:tr(l,"Manager","Manager","مسير"),supervisor:tr(l,"Superviseur","Supervisor","مشرف"),shift_leader:tr(l,"Chef d’équipe","Shift Leader","رئيس فريق"),project_responsible:tr(l,"Responsable projet","Project lead","مسؤول مشروع"),warehouse:tr(l,"Magasinier","Warehouse clerk","أمين مخزن"),technician:tr(l,"Technicien","Technician","تقني"),viewer:tr(l,"Consultation","Viewer","مشاهدة"),staff:tr(l,"Employé","Staff","موظف")} as Record<string,string>)[k]||k;
 export default function UserManagement({companyId,currentRole,onlineUsers,members,myScopes,sites,units,services,warehouses,equipment,onRefresh,onNotice,lang}:Props){
@@ -73,7 +73,7 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
    const ids=new Set<string>();
    (scopeResult.data||[]).forEach((x:any)=>{
     const engineeringScope=
-     (x.scope_type==="management"&&engineeringManagementIds.has(x.scope_id))||
+     
      (x.scope_type==="service"&&engineeringServiceIds.has(x.scope_id))||
      
      (x.scope_type==="unit"&&engineeringUnitIds.has(x.scope_id))||
@@ -112,19 +112,18 @@ const selected=manageableMembers.find(m=>m.user_id===selectedId);const filtered=
  const engineeringEquipment=equipment.filter((x:any)=>engineeringUnitIds.has(x.unit_id)||engineeringServiceIds.has(x.service_id)||engineeringSiteIds.has(x.site_id));
  const engineeringEquipmentIds=new Set(engineeringEquipment.map((x:any)=>x.id));
  const engineeringWarehouses=warehouses.filter((x:any)=>engineeringUnitIds.has(x.unit_id)||engineeringServiceIds.has(x.service_id)||engineeringSiteIds.has(x.site_id)||engineeringEquipmentIds.has(x.equipment_id));
- const sourceByType:Record<string,any[]>={management:engineeringManagements,site:engineeringSites,service:engineeringServices,unit:engineeringUnits,warehouse:engineeringWarehouses,equipment:engineeringEquipment};
+ const sourceByType:Record<string,any[]>={site:engineeringSites,service:engineeringServices,unit:engineeringUnits,warehouse:engineeringWarehouses,equipment:engineeringEquipment};
  const idsFor=(type:string)=>myScopes.filter(s=>s.scope_type===type&&s.can_view).map(s=>s.scope_id);
- const assignedManagements=idsFor("management"),assignedSites=idsFor("site"),assignedUnits=idsFor("unit"),assignedServices=idsFor("service"),assignedEquipment=idsFor("equipment"),assignedWarehouses=idsFor("warehouse");
- const allowedManagements=admin?engineeringManagements:engineeringManagements.filter(x=>assignedManagements.includes(x.id));
+ const assignedSites=idsFor("site"),assignedUnits=idsFor("unit"),assignedServices=idsFor("service"),assignedEquipment=idsFor("equipment"),assignedWarehouses=idsFor("warehouse");
  const allowedSites=admin?engineeringSites:engineeringSites.filter(x=>assignedSites.includes(x.id));
  const allowedServices=admin?engineeringServices:engineeringServices.filter(x=>assignedServices.includes(x.id)||allowedSites.some(st=>st.id===x.site_id));
  const allowedUnits=admin?engineeringUnits:engineeringUnits.filter(x=>assignedUnits.includes(x.id)||allowedServices.some(sv=>sv.id===x.service_id)||allowedSites.some(st=>st.id===x.site_id));
  const allowedEquipment=admin?engineeringEquipment:engineeringEquipment.filter(x=>assignedEquipment.includes(x.id)||allowedUnits.some(u=>u.id===x.unit_id));
  const allowedWarehouses=admin?engineeringWarehouses:engineeringWarehouses.filter(x=>assignedWarehouses.includes(x.id));
- const scopeTypes=(admin?Object.keys(scopeLabels):Array.from(new Set([...myScopes.filter(s=>s.can_view&&s.scope_type!=="department").map(s=>s.scope_type),...(allowedManagements.length?["management"]:[]),...(allowedSites.length?["site"]:[]),...(allowedServices.length?["service"]:[]),...(allowedUnits.length?["unit"]:[]),...(allowedEquipment.length?["equipment"]:[]),...(allowedWarehouses.length?["warehouse"]:[])]))).filter(k=>(sourceByType[k]||[]).length>0);
- const optionsByType:Record<string,any[]>={management:allowedManagements,site:allowedSites,service:allowedServices,unit:allowedUnits,equipment:allowedEquipment,warehouse:allowedWarehouses};
+ const scopeTypes=(admin?Object.keys(scopeLabels):Array.from(new Set([...myScopes.filter(s=>s.can_view&&s.scope_type!=="department"&&s.scope_type!=="management").map(s=>s.scope_type),...(allowedSites.length?["site"]:[]),...(allowedServices.length?["service"]:[]),...(allowedUnits.length?["unit"]:[]),...(allowedEquipment.length?["equipment"]:[]),...(allowedWarehouses.length?["warehouse"]:[])]))).filter(k=>(sourceByType[k]||[]).length>0);
+ const optionsByType:Record<string,any[]>={site:allowedSites,service:allowedServices,unit:allowedUnits,equipment:allowedEquipment,warehouse:allowedWarehouses};
  const scopeOptions:any[]=admin?(sourceByType[scopeType]||[]):(optionsByType[scopeType]||[]);
- const permissionScopeTypes=["management","site","service","unit","equipment","warehouse"].filter(k=>(sourceByType[k]||[]).length>0);
+ const permissionScopeTypes=["site","service","unit","equipment","warehouse"].filter(k=>(sourceByType[k]||[]).length>0);
  const permissionScopeOptions=sourceByType[permissionScopeType]||[];
  function scopeName(type:string,id:string){const item=(sourceByType[type]||[]).find(x=>x.id===id);return item?((item.code?item.code+" · ":"")+item.name):id;}
  useEffect(()=>{if(!manageableMembers.some(m=>m.user_id===selectedId))setSelectedId(manageableMembers[0]?.user_id||"");},[manageableMembers,selectedId]);
