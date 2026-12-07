@@ -17,23 +17,31 @@ export function resolveAssignedContext(scopes: any[], data: AssignmentScopeData)
   const rows = (scopes || []).filter(x => x && x.can_view === true && scopeRank[x.scope_type] !== undefined);
   const by = (list: any[], id: string) => list.find(x => x.id === id);
   const paths = rows.map(scope => {
-    let site_id = "", service_id = "", unit_id = "", equipment_id = "", warehouse_id = "";
-    if (scope.scope_type === "site") site_id = scope.scope_id;
+    let management_id = "", site_id = "", service_id = "", unit_id = "", equipment_id = "", warehouse_id = "";
+    if (scope.scope_type === "management") management_id = scope.scope_id;
+    if (scope.scope_type === "site") {
+      const site = by(data.sites, scope.scope_id);
+      site_id = scope.scope_id; management_id = site?.management_id || "";
+    }
     if (scope.scope_type === "service") {
       const x = by(data.services, scope.scope_id);
-      service_id = scope.scope_id; site_id = x?.site_id || "";
+      service_id = scope.scope_id; site_id = x?.site_id || ""; management_id = x?.management_id || "";
+      const site = by(data.sites, site_id); management_id = management_id || site?.management_id || "";
     }
     if (scope.scope_type === "department") {
       const x = by(data.departments || [], scope.scope_id);
-      unit_id = x?.unit_id || "";
-      service_id = x?.service_id || "";
-      site_id = x?.site_id || "";
+      unit_id = x?.unit_id || ""; service_id = x?.service_id || ""; site_id = x?.site_id || "";
+      const service = by(data.services, service_id);
+      const site = by(data.sites, site_id || service?.site_id || "");
+      management_id = x?.management_id || service?.management_id || site?.management_id || "";
     }
     if (scope.scope_type === "unit") {
       const x = by(data.units, scope.scope_id);
       unit_id = scope.scope_id; service_id = x?.service_id || "";
       const service = by(data.services, service_id);
       site_id = x?.site_id || service?.site_id || "";
+      const site = by(data.sites, site_id);
+      management_id = service?.management_id || site?.management_id || "";
     }
     if (scope.scope_type === "equipment") {
       const x = by(data.equipment, scope.scope_id);
@@ -42,6 +50,8 @@ export function resolveAssignedContext(scopes: any[], data: AssignmentScopeData)
       service_id = x?.service_id || unit?.service_id || "";
       const service = by(data.services, service_id);
       site_id = x?.site_id || unit?.site_id || service?.site_id || "";
+      const site = by(data.sites, site_id);
+      management_id = service?.management_id || site?.management_id || "";
     }
     if (scope.scope_type === "warehouse") {
       const x = by(data.warehouses, scope.scope_id);
@@ -54,13 +64,16 @@ export function resolveAssignedContext(scopes: any[], data: AssignmentScopeData)
         service_id = service_id || equipment?.service_id || "";
         site_id = site_id || equipment?.site_id || "";
       }
+      const service = by(data.services, service_id);
+      const site = by(data.sites, site_id || service?.site_id || "");
+      management_id = service?.management_id || site?.management_id || "";
     }
-    return { rank: scopeRank[scope.scope_type], site_id, service_id, unit_id, equipment_id, warehouse_id };
+    return { rank: scopeRank[scope.scope_type], management_id, site_id, service_id, unit_id, equipment_id, warehouse_id };
   });
-  const fields = ["site_id", "service_id", "unit_id", "equipment_id", "warehouse_id"];
+  const fields = ["management_id", "site_id", "service_id", "unit_id", "equipment_id", "warehouse_id"];
   const values: Record<string, string> = {}, locked: Record<string, boolean> = {};
   const broadest = paths.length ? Math.min(...paths.map(x => x.rank)) : 0;
-  const ranks: Record<string, number> = { site_id: 2, service_id: 3, unit_id: 4, equipment_id: 5, warehouse_id: 6 };
+  const ranks: Record<string, number> = { management_id: 1, site_id: 2, service_id: 3, unit_id: 4, equipment_id: 5, warehouse_id: 6 };
   for (const field of fields) {
     const ids = [...new Set(paths.map(x => (x as any)[field]).filter(Boolean))];
     locked[field] = ids.length === 1 && broadest >= ranks[field];
