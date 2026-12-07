@@ -81,3 +81,10 @@ These counts confirm target contents only. Direct read access to the source Supa
 ## Preservation and release controls
 
 See [SOURCE-PRESERVATION-AND-DATA-BOUNDARY.md](SOURCE-PRESERVATION-AND-DATA-BOUNDARY.md) for the mandatory no-touch policy, source revision references, safe migration sequence and production acceptance gates.
+
+
+## Engineering / Stock Pro part-reference reconciliation — 7 December 2026
+
+A read-only audit found 4 Engineering part references and 5 machine/part compatibility rows. None of the 4 references is currently linked to a Stock Pro product, so none of the 5 machine/part rows can yet resolve to a Stock Pro SKU. The 76 Stock Pro equipment/part compatibility rows remain separate; 35 product/equipment pairs have multiple rows and one row is designation-only (no product ID). They were not merged or deduplicated.
+
+The Engineering Parts screen now supports editing an existing Engineering reference and explicitly associating it with a Stock Pro product. The machine/part table displays the linked SKU and whether a matching Stock Pro equipment compatibility exists, when the signed-in user has Stock Pro visibility. This is a controlled manual reconciliation path; no product mapping or stock compatibility row is created automatically.
