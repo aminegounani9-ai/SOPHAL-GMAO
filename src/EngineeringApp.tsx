@@ -159,8 +159,12 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       setMembershipRole(String(membership.role || ""));
       const results = await Promise.all([
         fetchAllRows(() => db.from("org_equipment").select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag")),
-        fetchAllRows(() => db.from("effectif").select("*").eq("company_id", COMPANY_ID).order("nom").order("id")),
-        fetchAllRows(() => db.from("effectif_unites").select("company_id,effectif_id,unite").eq("company_id", COMPANY_ID).order("effectif_id").order("unite")),
+        (["owner","admin","director","manager","supervisor"].includes(String(membership.role || ""))
+          ? fetchAllRows(() => db.from("effectif").select("*").eq("company_id", COMPANY_ID).order("nom").order("id"))
+          : db.rpc("list_engineering_assigned_staff", { p_company_id: COMPANY_ID }).then(({ data, error }) => ({ data: data || [], error }))),
+        (["owner","admin","director","manager","supervisor"].includes(String(membership.role || ""))
+          ? fetchAllRows(() => db.from("effectif_unites").select("company_id,effectif_id,unite").eq("company_id", COMPANY_ID).order("effectif_id").order("unite"))
+          : Promise.resolve({ data: [], error: null })),
         fetchAllRows(() => db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
         fetchAllRows(() => db.from("pm_programmees").select("*").eq("company_id", COMPANY_ID).order("date_prevue").order("id")),
         fetchAllRows(() => db.from("pm_realisees").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
@@ -195,7 +199,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         service_id: x.service_id, department_id: x.department_id, status: x.status, actif: x.is_active,
         raw: x
       })));
-      setPersonnel(staffRows.map((x: any) => ({ ...x, units: staffUnits.get(x.id) || [] })));
+      setPersonnel(staffRows.map((x: any) => ({ ...x, units: Array.isArray(x.units) ? x.units : (staffUnits.get(x.id) || []) })));
       setBreakdowns(panneRows); setPlanned(pmRows); setCompleted(realizedRows); setOperating(timeRows);
       setParts(productRows); setPartRefs(partRows); setMachineParts(machinePartRows); setPanneParts(pannePartRows);
       setRequests(requestRows); setRequestItems(requestItemRows); setLinks(linkRows); setSops(sopRows); setUnits(unitRows); setSites(siteRows); setServices(serviceRows); setReferenceLists(refRows);
