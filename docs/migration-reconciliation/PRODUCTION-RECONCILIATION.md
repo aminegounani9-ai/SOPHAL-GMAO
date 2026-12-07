@@ -192,7 +192,7 @@ Production migration `20261207145917_add_engineering_people_module_and_scope_rea
 
 The migration adds the `engPeople` permission key, extends scoped read policies for the canonical organisation/equipment hierarchy, and updates the Engineering staff lookup to honor management, site, service, department and unit scopes. It does not insert or delete business records or automatically grant user permissions.
 
-Current read-only migration inventory after this addition: 42 production-applied migration records, 32 repository migration files, and 34 archived production SQL files. The earlier reconciliation figures above remain the historical 6 December snapshot; additional production SQL provenance reconciliation is still required.
+Read-only inventory at the time of this first addendum: 42 production-applied migration records, 32 repository migration files, and 34 archived production SQL files. After the subsequent department-scope migration below, the current inventory is 43 production-applied records, 33 repository migration files, and 35 archived SQL files. The earlier reconciliation figures above remain the historical 6 December snapshot; additional production SQL provenance reconciliation is still required.
 
 
 ## Addendum — department assignment scope, 7 December 2026
