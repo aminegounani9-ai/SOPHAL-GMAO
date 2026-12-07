@@ -1,0 +1,40 @@
+-- Add covering indexes for the 37 foreign keys reported by the Supabase advisor.
+-- Exact FK column order was checked against pg_constraint/pg_index first.
+-- No table rows, stock balances, or movement history are modified.
+create index if not exists ix_fk_01 on public.account_login_aliases (company_id);
+create index if not exists ix_fk_02 on public.effectif (company_id);
+create index if not exists ix_fk_03 on public.effectif_unites (company_id);
+create index if not exists ix_fk_04 on public.engineering_legacy_scope_mappings (created_by);
+create index if not exists ix_fk_05 on public.engineering_legacy_scope_mappings (updated_by);
+create index if not exists ix_fk_06 on public.engineering_part_refs (product_id);
+create index if not exists ix_fk_07 on public.engineering_part_refs (company_id, product_id);
+create index if not exists ix_fk_08 on public.engineering_stock_access (company_id);
+create index if not exists ix_fk_09 on public.engineering_stock_work_order_links (panne_id);
+create index if not exists ix_fk_10 on public.engineering_stock_work_order_links (spare_part_request_id);
+create index if not exists ix_fk_11 on public.inventory_counts (company_id, warehouse_id);
+create index if not exists ix_fk_12 on public.machine_pieces (piece_id);
+create index if not exists ix_fk_13 on public.panne_pieces (panne_id);
+create index if not exists ix_fk_14 on public.panne_pieces (piece_id);
+create index if not exists ix_fk_15 on public.platform_app_errors (company_id);
+create index if not exists ix_fk_16 on public.project_activity (company_id, project_id, task_id);
+create index if not exists ix_fk_17 on public.project_raci (company_id, project_id, task_id);
+create index if not exists ix_fk_18 on public.project_task_comments (company_id);
+create index if not exists ix_fk_19 on public.project_task_comments (company_id, project_id);
+create index if not exists ix_fk_20 on public.project_task_comments (company_id, project_id, task_id);
+create index if not exists ix_fk_21 on public.project_task_dependencies (company_id);
+create index if not exists ix_fk_22 on public.project_task_dependencies (company_id, project_id, depends_on_task_id);
+create index if not exists ix_fk_23 on public.project_task_dependencies (company_id, project_id);
+create index if not exists ix_fk_24 on public.project_task_dependencies (company_id, project_id, task_id);
+create index if not exists ix_fk_25 on public.sop (company_id);
+create index if not exists ix_fk_26 on public.spare_part_repair_cycles (product_id);
+create index if not exists ix_fk_27 on public.spare_part_request_items (company_id, warehouse_id);
+create index if not exists ix_fk_28 on public.spare_part_requests (company_id, equipment_id);
+create index if not exists ix_fk_29 on public.spare_part_requests (company_id, service_id);
+create index if not exists ix_fk_30 on public.spare_part_requests (company_id, site_id);
+create index if not exists ix_fk_31 on public.stock_movements (company_id, location_id);
+create index if not exists ix_fk_32 on public.stock_serial_numbers (company_id, location_id);
+create index if not exists ix_fk_33 on public.stock_serial_numbers (company_id, warehouse_id);
+create index if not exists ix_fk_34 on public.stock_transfer_items (company_id, transfer_id);
+create index if not exists ix_fk_35 on public.stock_transfers (company_id, destination_warehouse_id);
+create index if not exists ix_fk_36 on public.stock_transfers (company_id, source_warehouse_id);
+create index if not exists ix_fk_37 on public.storage_locations (company_id, parent_id);
