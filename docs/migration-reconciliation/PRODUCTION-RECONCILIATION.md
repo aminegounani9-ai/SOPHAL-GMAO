@@ -181,3 +181,15 @@ A catalog-only security check after the migration reconciliation found:
 The default ACL for tables created by `postgres` in schema `public` does not grant TRUNCATE to `anon` or `authenticated`. However, the default ACL for tables created by `supabase_admin` still grants TRUNCATE to both roles (along with other table privileges). This matches the limitation already noted in the current repository migration comments for `20261205231752_revoke_public_truncate_client_roles`.
 
 This does **not** mean existing tables currently grant TRUNCATE (the catalog check found zero). It is a future-table privilege risk for tables created by `supabase_admin`. Correcting the `supabase_admin` default ACL requires an authorized session/privilege path that is not available through the current migration executor. No change was attempted; this must be handled in a separately reviewed security change.
+
+
+## Addendum — 7 December 2026
+
+Production migration `20261207145917_add_engineering_people_module_and_scope_read` was applied successfully to target project `hjuidamnavreywfguhww`. The exact SQL is committed at:
+
+- `supabase/migrations/20261207145917_add_engineering_people_module_and_scope_read.sql`
+- `docs/migration-reconciliation/applied-sql/20261207145917_add_engineering_people_module_and_scope_read.sql`
+
+The migration adds the `engPeople` permission key, extends scoped read policies for the canonical organisation/equipment hierarchy, and updates the Engineering staff lookup to honor management, site, service, department and unit scopes. It does not insert or delete business records or automatically grant user permissions.
+
+Current read-only migration inventory after this addition: 42 production-applied migration records, 32 repository migration files, and 34 archived production SQL files. The earlier reconciliation figures above remain the historical 6 December snapshot; additional production SQL provenance reconciliation is still required.
