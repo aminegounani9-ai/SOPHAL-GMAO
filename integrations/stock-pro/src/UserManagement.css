@@ -60,3 +60,5 @@
 .users-bulk-user-check input{width:17px;height:17px;margin:0;accent-color:var(--accent,#4778bd);cursor:pointer}
 .users-bulk-user-check:has(input:checked){border-color:var(--accent,#4778bd);background:var(--accent-soft,rgba(71,120,189,.13));color:var(--accent,#4778bd)}
 @media(max-width:680px){.users-selection-tools{grid-template-columns:1fr;align-items:stretch}.users-selection-actions{display:grid;grid-template-columns:1fr 1fr}.users-selection-actions button{min-height:38px}.users-selection-tools>strong{white-space:normal}.users-bulk-user-check{min-width:58px;padding:5px}}
+
+/* SOPHAL GMAO production build verification: bulk permission selector */
