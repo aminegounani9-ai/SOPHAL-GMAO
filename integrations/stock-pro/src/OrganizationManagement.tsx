@@ -73,7 +73,7 @@ export default function OrganizationManagement({ companyId, members, currentUser
   const scopeRows = useMemo(()=>({management:managements,site:sites,unit:units,service:services,equipment,warehouse:warehouses}),[managements,sites,units,services,equipment,warehouses]);
   const availableScopes = scopeRows[assignment.scope_type] ?? [];
   const filteredScopeOptions=availableScopes.filter((x:Row)=>{
-    const unit=units.find(u=>u.id===(x.unit_id||x.id&&assignment.scope_type==="unit"?x.id:x.unit_id));
+    const unit=units.find(u=>u.id===(assignment.scope_type==="unit"?x.id:x.unit_id));
     const serviceId=x.service_id||unit?.service_id||"";
     const siteId=x.site_id||unit?.site_id||services.find(s=>s.id===serviceId)?.site_id||"";
     if(assignment.scope_type==="service"&&assignmentSiteFilter&&siteId!==assignmentSiteFilter)return false;
@@ -243,6 +243,9 @@ export default function OrganizationManagement({ companyId, members, currentUser
       setSelectedManagementIds([]);setSelectedManagementSiteIds([]);setSelectedManagementServiceIds([]);setEditingManagementAssignmentIds([]);
     }
     setAssignmentSearch("");
+    setAssignmentSiteFilter(row.scope_type==="service"?services.find(x=>x.id===row.scope_id)?.site_id||"":(row.site_id||units.find(x=>x.id===row.scope_id)?.site_id||""));
+    setAssignmentServiceFilter(row.scope_type==="unit"?units.find(x=>x.id===row.scope_id)?.service_id||"":(row.service_id||""));
+    setAssignmentUnitFilter(row.scope_type==="equipment"?row.unit_id||"": "");
     setActiveTab("assignments");
     setAssignmentModalOpen(true);
   }
@@ -297,7 +300,7 @@ export default function OrganizationManagement({ companyId, members, currentUser
     <section className="panel">
       <div className="panel-head"><div><h3><ShieldCheck size={17}/> {t.rights}</h3><p>{t.rightsIntro}</p></div></div>
       <div className="org-tabs"><button type="button" className={activeTab==="structure"?"active":""} onClick={()=>setActiveTab("structure")}>{t.structure}</button><button type="button" className={activeTab==="assignments"?"active":""} onClick={()=>setActiveTab("assignments")}>{t.assignments}</button><button type="button" className={activeTab==="projects"?"active":""} onClick={()=>setActiveTab("projects")}>{lang==="ar"?"المشاريع":lang==="en"?"Projects":"Projets"}</button></div>
-      {activeTab==="assignments"&&<><div className="org-assignment-toolbar"><div><b>{t.assignments}</b><p>{t.rightsIntro}</p><input className="org-scope-search" value={assignmentMemberFilter} onChange={e=>setAssignmentMemberFilter(e.target.value)} placeholder={lang==="ar"?"ابحث عن مستخدم بالاسم أو البريد أو الوظيفة...":lang==="en"?"Filter users by name, email or job title...":"Filtrer les utilisateurs par nom, e-mail ou fonction..."}/><small>{filteredAssignments.length} / {assignments.length} {lang==="ar"?"تعيين":lang==="en"?"assignments":"affectation(s)"}</small></div><button type="button" className="primary-btn" onClick={()=>{setSelectedScopeIds([]);setSelectedManagementIds([]);setSelectedManagementSiteIds([]);setSelectedManagementServiceIds([]);setEditingManagementAssignmentIds([]);setAssignmentSearch("");setAssignmentModalOpen(true);}}><Plus size={15}/>{t.saveAssignment}</button></div>
+      {activeTab==="assignments"&&<><div className="org-assignment-toolbar"><div><b>{t.assignments}</b><p>{t.rightsIntro}</p><input className="org-scope-search" value={assignmentMemberFilter} onChange={e=>setAssignmentMemberFilter(e.target.value)} placeholder={lang==="ar"?"ابحث عن مستخدم بالاسم أو البريد أو الوظيفة...":lang==="en"?"Filter users by name, email or job title...":"Filtrer les utilisateurs par nom, e-mail ou fonction..."}/><small>{filteredAssignments.length} / {assignments.length} {lang==="ar"?"تعيين":lang==="en"?"assignments":"affectation(s)"}</small></div><button type="button" className="primary-btn" onClick={()=>{setSelectedScopeIds([]);setSelectedManagementIds([]);setSelectedManagementSiteIds([]);setSelectedManagementServiceIds([]);setEditingManagementAssignmentIds([]);setAssignmentSearch("");setAssignmentSiteFilter("");setAssignmentServiceFilter("");setAssignmentUnitFilter("");setAssignmentModalOpen(true);}}><Plus size={15}/>{t.saveAssignment}</button></div>
       {assignmentModalOpen&&<ModalPortal><div className="modal-backdrop org-form-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setAssignmentModalOpen(false);}}><form className="modal-card org-assignment-modal" onSubmit={saveAssignment}><div className="modal-head"><div><span className="eyebrow">ORGANISATION · ACCÈS</span><h3>{t.saveAssignment}</h3><p>{t.rightsIntro}</p></div><button type="button" className="icon-btn" aria-label="Fermer" onClick={()=>setAssignmentModalOpen(false)} disabled={busy}><X size={18}/></button></div><div className="form-grid org-form org-assignment-body">
         <label>{t.user}<select required value={assignment.user_id} onChange={e=>setAssignment(old=>({...old,user_id:e.target.value}))}><option value="">{t.select}</option>{members.filter(m=>m.is_active!==false&&m.user_id!==currentUserId).map(m=><option key={m.user_id} value={m.user_id}>{m.email||m.user_id} · {m.role||"membre"}</option>)}</select></label>
         <label>{t.job}<input value={assignment.job_title} onChange={e=>setAssignment(old=>({...old,job_title:e.target.value}))} placeholder={t.jobHint}/></label>
