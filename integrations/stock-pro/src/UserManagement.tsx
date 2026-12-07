@@ -64,8 +64,6 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
    const engineeringSiteIds=new Set(sites
     .filter((x:any)=>engineeringManagementIds.has(x.management_id)||engineeringServiceIds.has(x.service_id))
     .map((x:any)=>x.id));
-    .filter((x:any)=>engineeringServiceIds.has(x.service_id)||engineeringSiteIds.has(x.site_id)||/engineering|maintenance|electricity|utility|hvac|osd|injectable/i.test(String(x.code||"")+" "+String(x.name||"")))
-    .map((x:any)=>x.id));
    const engineeringEquipmentIds=new Set(equipment
     .filter((x:any)=>engineeringUnitIds.has(x.unit_id)||engineeringServiceIds.has(x.service_id)||engineeringSiteIds.has(x.site_id))
     .map((x:any)=>x.id));
