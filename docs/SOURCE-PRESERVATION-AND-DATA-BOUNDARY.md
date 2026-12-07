@@ -1,6 +1,6 @@
 # Source preservation and data boundaries
 
-**Last verified:** 5 December 2026  
+**Last verified:** 7 December 2026  
 **Scope:** SOPHAL GMAO only. This document is a protection rule for every future integration change.
 
 ## 1. Protected original sources
@@ -70,7 +70,7 @@ Read-only counts from target project `hjuidamnavreywfguhww` on 5 December 2026:
 
 The existing migration audit records 443/443 source Engineering equipment tags found in the target; the three additional target equipment records are retained. Only the SOPHAL SPA tenant dataset was selected from the Stock Pro source; other tenant/demo records were not imported.
 
-**Important scope:** these are target-side counts, not proof that every source row or every binary Storage object has been reconciled. The source database projects are not available through the currently linked Supabase session for direct querying in this audit. No source database was queried or changed in this turn. Re-run a read-only source-to-target reconciliation when authorized source read access is available.
+**Important scope:** the 5 December table is a historical target-side snapshot, not proof that every source row or binary Storage object has been reconciled. A separate read-only source database audit was completed on 7 December 2026 using the dedicated Engineering and Stock Pro connections; no source database was modified.
 
 ## 5. Safe integration sequence
 
@@ -85,3 +85,55 @@ The existing migration audit records 443/443 source Engineering equipment tags f
 ## 6. Release gate
 
 A successful build or Cloudflare deployment is not proof of source-data parity or workflow acceptance. Do not declare full production cutover until identity mapping, Storage reconciliation, role/tenant tests, Work Order-to-stock issue tests, backup/restore and owner acceptance are complete.
+
+
+## 7. Read-only source database re-audit — 7 December 2026
+
+The original source repositories and databases were rechecked after confirming the protected source revisions. Both source projects reported healthy/active status. The source repositories' current `main` commits still match the protected references above:
+
+- Engineering: `c142a7a6db00f559b7edb3972bf1fe28f3f4d629`
+- Gestion Stock Pro: `0efed323d60dff1bd68517b7320ffb509dc4bf88`
+
+### Engineering source database
+
+Read-only public-schema inventory and row counts:
+
+| Dataset | Source rows |
+|---|---:|
+| Machines | 443 |
+| Breakdowns / WO (`pannes`) | 1,000 |
+| Planned PM | 1,356 |
+| Completed PM | 1,331 |
+| Operating Time | 2,598 |
+| Personnel | 140 |
+| Personnel/unit assignments | 241 |
+| Technical parts | 4 |
+| Machine/part links | 5 |
+| Breakdown/part links | 1 |
+| SOP | 0 |
+
+### Gestion Stock Pro source database
+
+The source database contains three company tenants. Only `Sophal SPA` (`496c6d2b-df22-4859-af96-48196b0a39c3`) is in scope for SOPHAL GMAO; records from `Company B` and `DEMO – Gestion Stock Pro` were excluded.
+
+| SOPHAL SPA dataset | Source rows |
+|---|---:|
+| Warehouses | 2 |
+| Product categories | 5 |
+| Products | 42 |
+| Stock movements | 15 |
+| Spare-part details | 41 |
+| Equipment/part compatibility | 76 |
+| Spare-part requests | 11 |
+| Spare-part request lines | 11 |
+
+The all-tenant source totals are larger (54 products, 27 stock movements and 4 warehouses); those totals must not be imported wholesale into the SOPHAL tenant. The SOPHAL-scoped counts above match the current target counts audited on 7 December.
+
+All public tables returned by the source schema inventories had RLS enabled. This is a schema-level observation only; it does not replace role/JWT testing or row-by-row data reconciliation.
+
+### Preservation result
+
+- Source repository heads and source database schemas were read only.
+- No source rows, stock balances, movements, Auth users, RLS policies, functions, migrations, Storage objects or deployment settings were changed.
+- No additional source-to-target import was performed.
+- Source Storage objects, Auth identity parity, and complete row-level/checksum reconciliation remain separate acceptance gates.
