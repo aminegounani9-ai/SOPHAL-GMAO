@@ -88,3 +88,34 @@ Les deux tables sans policies restent fermées. Les doublons de policies permiss
 - [Clés étrangères sans index](https://supabase.com/docs/guides/database/database-linter?lint=0001_unindexed_foreign_keys)
 - [Policies permissives multiples](https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies)
 - [Protection contre les mots de passe compromis](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
+
+
+## Revue détaillée des 13 fonctions SECURITY DEFINER — 2026-12-07
+
+Contrôle SQL effectué sur les 13 signatures exactes signalées par le Security Advisor:
+- `search_path` fixé à vide (`SET search_path TO ''`) pour les 13 fonctions.
+- EXECUTE accordé à `authenticated` et `service_role`; aucun EXECUTE pour `anon` sur ces 13 signatures.
+- Propriétaire: `postgres`.
+- Aucun retrait de privilège n'a été effectué: les fonctions sont utilisées directement par le frontend et certaines sont appelées en chaîne.
+
+### Parcours frontend retrouvés
+
+- `complete_engineering_pm`: appelé depuis `src/EngineeringApp.tsx`; la fonction contrôle l'identité, la permission `engPm/edit`, le périmètre équipement, l'adhésion active et l'appartenance du technicien à l'effectif actif.
+- `create_engineering_linked_spare_part_request`: appelé depuis `src/EngineeringApp.tsx` et `integrations/stock-pro/src/SpareParts.tsx`; le frontend transmet explicitement `p_requested_for_user_id = user.id`. Le wrapper vérifie le WO, l'équipement actif, la cohérence du site/unité/service et le scope `create`, puis crée la demande et le lien WO/demande dans la même transaction.
+- `create_spare_part_issue_request`: appelé directement depuis `integrations/stock-pro/src/SpareParts.tsx`; impose l'adhésion active, la permission module `create`, le scope organisationnel, le demandeur égal à `auth.uid()`, la validation de l'unité, du produit et de l'entrepôt.
+- `approve_inventory_count`: appelé depuis `integrations/stock-pro/src/StockOperations.tsx`; contrôle permission Inventaire `approve`, entrepôt `approve`, produit `inventory`, statut draft et verrouille les lignes/produits avant les mouvements d'ajustement.
+- `process_spare_part_request`: appelé depuis `integrations/stock-pro/src/SpareParts.tsx`; sépare les droits `approve` et `issue`; l'émission contrôle chaque ligne, quantité, entrepôt et permission produit `issue`.
+- `set_spare_part_physical_stock`: appelé depuis `integrations/stock-pro/src/SpareParts.tsx`; contrôle entreprise, article actif, magasin, emplacement, puis permission de réception ou sortie sur module, entrepôt et produit avant d'écrire un mouvement.
+- `reserve_spare_part`: appelé depuis `integrations/stock-pro/src/SpareParts.tsx`; contrôle adhésion, module `create`, entrepôt `create`, visibilité produit, quantité disponible après réservations; verrouille le produit pendant le contrôle et l'insertion.
+- `update_spare_part_reservation`: appelé depuis `integrations/stock-pro/src/SpareParts.tsx`; contrôle adhésion, action autorisée, module `issue`, entrepôt `issue`, produit `issue`, statut réservé et stock physique avant la sortie.
+- `save_warehouse_configuration`: appelé depuis `integrations/stock-pro/src/App.tsx`; réservé aux membres actifs `owner/admin`; valide que l'entrepôt, services, unités et utilisateurs appartiennent à la société avant de remplacer les affectations de cet entrepôt.
+- `list_company_users_with_names`: appelé depuis `integrations/stock-pro/src/App.tsx`; exige un membre actif et limite les rôles et membres visibles selon le rôle et les scopes d'équipe du demandeur.
+- `list_engineering_assigned_staff`: appelé depuis `src/EngineeringApp.tsx` pour les profils non-management; exige une adhésion active, une permission de lecture Engineering et un scope actif, puis filtre les unités/services/sites/départements par les droits du demandeur.
+- `list_spare_part_requester_scopes`: exige une adhésion active; retourne les scopes propres au demandeur ou ceux d'un owner/admin.
+- `list_spare_part_requesters`: exige une adhésion active; limite les demandeurs visibles aux participants des demandes que le demandeur peut consulter.
+
+### Conclusion de cette revue
+
+Aucun accès anonyme n'est accordé sur les 13 RPC. Les contrôles de société, module, entrepôt et périmètre sont présents dans les fonctions métier examinées. Les appels frontend critiques ont été retrouvés; les fonctions de lecture restent limitées par l'identité, l'adhésion et les scopes. La présence du privilège `authenticated EXECUTE` reste nécessaire pour les appels PostgREST actuellement utilisés.
+
+Cette revue statique ne remplace pas les tests JWT/PostgREST positifs et négatifs. Aucun compte utilisateur, token, permission ou mouvement de stock n'a été créé ou modifié pendant cette revue. Les tests multi-rôles doivent être exécutés dans un environnement de validation avec des comptes dédiés.
