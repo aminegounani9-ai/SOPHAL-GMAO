@@ -119,3 +119,37 @@ Contrôle SQL effectué sur les 13 signatures exactes signalées par le Security
 Aucun accès anonyme n'est accordé sur les 13 RPC. Les contrôles de société, module, entrepôt et périmètre sont présents dans les fonctions métier examinées. Les appels frontend critiques ont été retrouvés; les fonctions de lecture restent limitées par l'identité, l'adhésion et les scopes. La présence du privilège `authenticated EXECUTE` reste nécessaire pour les appels PostgREST actuellement utilisés.
 
 Cette revue statique ne remplace pas les tests JWT/PostgREST positifs et négatifs. Aucun compte utilisateur, token, permission ou mouvement de stock n'a été créé ou modifié pendant cette revue. Les tests multi-rôles doivent être exécutés dans un environnement de validation avec des comptes dédiés.
+
+
+## Contrôle de suivi après CI — 2026-12-07
+
+### CI / build
+- Commit audité: `b2ecc7af49caac900ea98c097f60b2c49adae588`.
+- GitHub Actions `Preview build`: terminé avec succès.
+- GitHub Actions `Verify SOPHAL GMAO`: terminé avec succès.
+- Aucun changement frontend n'a été introduit par les migrations/documentations de sécurité récentes; aucun nouveau déploiement Cloudflare n'était requis pour ces seuls changements SQL/docs.
+
+### Vérification RLS et privilèges de tables
+- Tables du schéma `public`: 67.
+- Tables avec RLS activé: 67/67.
+- Tables RLS sans policy: 2/67, les deux tables internes déjà identifiées (`account_login_aliases`, `engineering_equipment_sync_nonces)); elles restent volontairement fermées.
+- Grants directs de table au rôle `anon`: 0 ligne sur 0 table.
+- Grants directs au rôle `authenticated`: présents sur les tables de l'application et restent soumis aux policies RLS. Cette vérification des grants ne remplace pas les tests JWT.
+
+### Revue des index « unused »
+- Statistiques PostgreSQL observées depuis le redémarrage du serveur le 2026-12-04 13:56 UTC.
+- Index public: 358 au total; 200 sans scan dans cette fenêtre d'observation.
+- Parmi ces 200: 52 index uniques/contraintes et 148 index non uniques signalés par l'Advisor.
+- Taille cumulée des 200 index sans scan: environ 2,4 MiB.
+- Les 37 index couvrant les clés étrangères ont été ajoutés le 2026-12-07, après le début de la fenêtre statistique; leur absence de scan ne prouve donc pas qu'ils sont inutiles.
+- Décision: aucun index supprimé. Une période d'observation plus longue et une analyse des plans de requêtes/contraintes sont nécessaires avant tout retrait.
+
+### Health Advisor
+- Contrôles Health: complets, aucun problème signalé au moment de la vérification.
+- Security Advisor conserve les 13 avertissements SECURITY DEFINER (usage frontend documenté), les 2 INFO RLS sans policy (tables internes fermées) et l'avertissement Auth sur la protection contre les mots de passe compromis désactivée.
+- Performance Advisor ne signale plus de clé étrangère non indexée ni de policy permissive multiple.
+
+### Limites opérationnelles restantes
+- Le connecteur disponible ne permet pas de modifier la configuration Auth « leaked password protection »; elle reste à activer dans le Dashboard Supabase > Authentication > Settings > Password Security après test du parcours d'inscription et de réinitialisation.
+- Les tests JWT réels multi-rôles et inter-sociétés nécessitent des comptes de test autorisés et des tokens dédiés. Aucun utilisateur de production n'a été créé ni modifié.
+- Aucun changement de données métier, stock, mouvement, permission ou adhésion n'a été réalisé pendant ce contrôle de suivi.
