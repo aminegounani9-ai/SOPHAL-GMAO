@@ -96,9 +96,9 @@ export default function EquipmentManagement({companyId,brandLogoUrl="",lang,equi
   const linkedRequests=linkedRequestIds.length?await supabase!.from("spare_part_requests").select("id,request_number,status").eq("company_id",companyId).in("id",linkedRequestIds):{data:[],error:null};
   if(linkedRequests.error){setError(linkedRequests.error.message||t.error);return;}
   const linkedRequestMap=new Map((linkedRequests.data||[]).map((r:any)=>[String(r.id),r]));
-  const stockLinksByBreakdown=new Map<number,any[]>();
-  for(const link of workOrderStockLinks.data||[]){const key=Number(link.panne_id);const arr=stockLinksByBreakdown.get(key)||[];const request=linkedRequestMap.get(String(link.spare_part_request_id));if(request)arr.push(request);stockLinksByBreakdown.set(key,arr);}
-  setBreakdownHistory(breakdownRows.map((r:any)=>({...r,stock_requests:stockLinksByBreakdown.get(Number(r.id))||[]})).sort((a:any,b:any)=>String(b.date_panne||"").localeCompare(String(a.date_panne||""))));
+  const stockLinksByBreakdown=new Map<string,any[]>();
+  for(const link of workOrderStockLinks.data||[]){const key=String(link.panne_id);const arr=stockLinksByBreakdown.get(key)||[];const request=linkedRequestMap.get(String(link.spare_part_request_id));if(request)arr.push(request);stockLinksByBreakdown.set(key,arr);}
+  setBreakdownHistory(breakdownRows.map((r:any)=>({...r,stock_requests:stockLinksByBreakdown.get(String(r.id))||[]})).sort((a:any,b:any)=>String(b.date_panne||"").localeCompare(String(a.date_panne||""))));
   setEngineeringPartsHistory([...(engineeringPartsById.data||[]),...(engineeringPartsByTag.data||[])].sort((a:any,b:any)=>String(b.date_utilisation||"").localeCompare(String(a.date_utilisation||""))));
   const plannedRows=[...(plannedById.data||[]),...(plannedByTag.data||[])].sort((a:any,b:any)=>String(b.date_prevue||"").localeCompare(String(a.date_prevue||"")));
   const sopIds=[...new Set(plannedRows.map((r:any)=>r.id_sop).filter(Boolean))];
