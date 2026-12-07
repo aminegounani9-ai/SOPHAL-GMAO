@@ -58,3 +58,11 @@ The live production checks were read-only count and relationship checks on 7 Dec
 - Updated `list_engineering_assigned_staff` to honor an explicitly approved mapping only when the signed-in user's existing view permission covers the mapped canonical scope. A mapping does not grant a permission or expand the user's scope.
 - Current review state: 244 source assignment rows; 9 unresolved labels covering 48 rows; 0 approved mappings saved. No source assignment rows were changed.
 - New migration files: `20261207160000_create_engineering_legacy_scope_mappings.sql` and `20261207161000_apply_reviewed_legacy_scope_mappings_to_engineering_staff_lookup.sql`, with applied-SQL archives under `docs/migration-reconciliation/applied-sql/`.
+
+
+## Work-order request reconciliation and Engineering part references — 7 December 2026
+
+- Engineering references: 4 records and 5 machine-to-reference assignments. All 4 Engineering references currently have `product_id = NULL`. Their current labels/references are R220 / Resistance, Aaaaa / Roulement, 9999999 / Resistance, and NA / boulon (8M*40)mm. None is an exact, unambiguous match to the current Stock Pro product identifiers, so no product association was written. The Engineering UI already supports explicit, reviewed product selection when an authorised user edits a reference.
+- Work-order requests: 11 requests contain a WO reference. The live audit found 1 exact equipment match (already linked), 4 equipment mismatches, 5 WO references with no matching Engineering breakdown, and 1 request with a matching WO but no equipment identity. No further historical request was linked.
+- Added an Engineering-side reconciliation table showing request number, source WO, request equipment, matched WO/equipment, and a clear reconciliation status. The “Préparer la liaison” action appears only for a unique WO with both equipment IDs present and exactly equal. It only fills the existing manual link form; the user must still submit, and the secure database RPC validates permissions, WO, company and equipment again.
+- No spare-part request, work order, Engineering part reference, Stock Pro product, or compatibility row was changed by this reconciliation work.
