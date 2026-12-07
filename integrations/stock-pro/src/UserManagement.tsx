@@ -36,6 +36,7 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
  const [legacyScopeRows,setLegacyScopeRows]=useState<any[]>([]);const [legacyScopeMappings,setLegacyScopeMappings]=useState<Record<string,any>>({});const [legacyScopeDrafts,setLegacyScopeDrafts]=useState<Record<string,string>>({});const [legacyScopeSaving,setLegacyScopeSaving]=useState<string>("");
  const roles=admin?["admin","director","manager","supervisor","shift_leader","project_responsible","warehouse","technician","viewer","staff"]:currentRole==="director"?["manager","supervisor","shift_leader","technician","project_responsible","warehouse","viewer","staff"]:currentRole==="manager"?["supervisor","shift_leader","project_responsible","warehouse","technician","viewer","staff"]:currentRole==="supervisor"?["shift_leader","technician","viewer","staff"]:["technician","viewer","staff"];
  const [engineeringUserIds,setEngineeringUserIds]=useState<Set<string>|null>(null);
+ const [engineeringManagementIds,setEngineeringManagementIds]=useState<Set<string>>(new Set());
  useEffect(()=>{
   let live=true;
   async function loadEngineeringCohort(){
