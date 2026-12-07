@@ -475,10 +475,10 @@ export default function App() {
       fetchAllRows(() => supabase!.from("product_categories").select("id,name").eq("company_id",companyId).order("name")),
       Promise.all([
         fetchAllRows(() => supabase!.from("org_sites").select("id,code,name,management_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
-        fetchAllRows(() => supabase!.from("org_units").select("id,code,name,site_id,service_id,department_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
+        fetchAllRows(() => supabase!.from("org_units").select("id,code,name,site_id,service_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
         fetchAllRows(() => supabase!.from("org_services").select("id,code,name,site_id,unit_id,management_id,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
         
-        fetchAllRows(() => supabase!.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,department_id,status").eq("company_id",companyId).eq("status","active").order("name"))
+        fetchAllRows(() => supabase!.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,status").eq("company_id",companyId).eq("status","active").order("name"))
       ]),
       supabase.auth.getUser()
     ]);
@@ -930,7 +930,7 @@ export default function App() {
         table = "products";
         payload = {...payload,category_id:form.category_id||null,sku:form.sku?.trim(),name:form.name?.trim(),description:form.description?.trim()||null,barcode:form.barcode?.trim()||null,unit:form.unit||"piece",purchase_price:Number(form.purchase_price||0),min_stock:Number(form.min_stock||0),max_stock:Number(form.max_stock||0),reorder_quantity:Number(form.reorder_quantity||0),lead_time_days:Number(form.lead_time_days||0),track_serial_numbers:form.track_serial_numbers==="true",weight:Number(form.weight||0),volume:Number(form.volume||0)};
       } else if (modal === "warehouse") {
-        table = "warehouses"; const selectedEquipment=orgEquipment.find(x=>x.id===form.equipment_id); payload = {...payload,code:form.code?.trim().toUpperCase(),name:form.name?.trim(),address:form.address?.trim()||null,site_id:selectedEquipment?.site_id||form.site_id||null,unit_id:null,service_id:null,department_id:null,equipment_id:form.equipment_id||null};
+        table = "warehouses"; const selectedEquipment=orgEquipment.find(x=>x.id===form.equipment_id); payload = {...payload,code:form.code?.trim().toUpperCase(),name:form.name?.trim(),address:form.address?.trim()||null,site_id:selectedEquipment?.site_id||form.site_id||null,unit_id:null,service_id:null,equipment_id:form.equipment_id||null};
       } else if (modal === "movement") {
         table = "stock_movements"; payload = {...payload,product_id:form.product_id,warehouse_id:form.warehouse_id,movement_type:form.movement_type,quantity:Number(form.quantity),note:form.note||null,created_by:session?.user?.id};
       }
