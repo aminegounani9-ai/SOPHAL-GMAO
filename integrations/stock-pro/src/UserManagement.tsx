@@ -36,7 +36,6 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
  const [legacyScopeRows,setLegacyScopeRows]=useState<any[]>([]);const [legacyScopeMappings,setLegacyScopeMappings]=useState<Record<string,any>>({});const [legacyScopeDrafts,setLegacyScopeDrafts]=useState<Record<string,string>>({});const [legacyScopeSaving,setLegacyScopeSaving]=useState<string>("");
  const roles=admin?["admin","director","manager","supervisor","shift_leader","project_responsible","warehouse","technician","viewer","staff"]:currentRole==="director"?["manager","supervisor","shift_leader","technician","project_responsible","warehouse","viewer","staff"]:currentRole==="manager"?["supervisor","shift_leader","project_responsible","warehouse","technician","viewer","staff"]:currentRole==="supervisor"?["shift_leader","technician","viewer","staff"]:["technician","viewer","staff"];
  const [engineeringUserIds,setEngineeringUserIds]=useState<Set<string>|null>(null);
- const [engineeringManagementIds,setEngineeringManagementIds]=useState<Set<string>>(new Set());const [managements,setManagements]=useState<any[]>([]);
  useEffect(()=>{
   let live=true;
   async function loadEngineeringCohort(){
@@ -51,7 +50,6 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
     onNotice("error",scopeResult.error?.message||managementResult.error?.message||"Impossible de charger le périmètre Engineering.");
     return;
    }
-   setManagements(managementResult.data||[]);
    const engineeringManagementIds=new Set((managementResult.data||[])
     .filter((x:any)=>/engineering|maintenance|electricity|utility|hvac/i.test(String(x.code||"")+" "+String(x.name||""))||/^(DG-INJ|INJ-ENG)/i.test(String(x.code||"")))
     .map((x:any)=>x.id));
@@ -102,7 +100,6 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
  function openEdit(m:any){setEditingMember(m);setEditName(m.full_name||"");setEditJobTitle(m.job_title||"");setEditRole(m.role||"technician");setEditPassword("");setEditReportsTo(reportingMap[m.user_id]||"");}
  async function saveMemberEdit(e:React.FormEvent){e.preventDefault();if(!supabase||!editingMember)return;setBusy(true);try{const {data,error}=await supabase.functions.invoke("update-team-user",{body:{company_id:companyId,user_id:editingMember.user_id,full_name:editName.trim(),job_title:editJobTitle.trim(),role:editRole,...(admin&&editPassword?{password:editPassword}:{}),...(admin?{reports_to_user_id:editReportsTo||null}:{})}});if(error)throw error;if(data?.error)throw new Error(data.error);setEditingMember(null);setEditPassword("");setEditReportsTo("");if(admin)setReportingMap(old=>({...old,[editingMember.user_id]:editReportsTo||null}));onNotice("success",tr(lang,"Utilisateur modifié avec succès.","Team member updated successfully.","تم تعديل المستخدم بنجاح"));await onRefresh();}catch(e:any){onNotice("error",e.message||"Impossible de modifier cet utilisateur.");}finally{setBusy(false);}}
 const selected=manageableMembers.find(m=>m.user_id===selectedId);const filtered=useMemo(()=>manageableMembers.filter(m=>[m.full_name,m.email,m.role].some((x:any)=>String(x||"").toLowerCase().includes(search.toLowerCase()))),[manageableMembers,search]);
- const engineeringManagements=managements.filter((x:any)=>engineeringManagementIds.has(x.id));
  const engineeringServices=services.filter((x:any)=>engineeringManagementIds.has(x.management_id)||/engineering|maintenance|electricity|utility|hvac|osd|injectable|\binj\b/i.test(String(x.code||"")+" "+String(x.name||"")));
  const engineeringServiceIds=new Set(engineeringServices.map((x:any)=>x.id));
  const engineeringUnits=units.filter((x:any)=>engineeringServiceIds.has(x.service_id)||/^(U[1-6](?:\/[12])?|HVAC-U[1-6](?:\/[12])?)$/i.test(String(x.code||"")));
