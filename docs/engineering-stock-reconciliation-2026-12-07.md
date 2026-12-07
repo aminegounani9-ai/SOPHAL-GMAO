@@ -66,3 +66,12 @@ The live production checks were read-only count and relationship checks on 7 Dec
 - Work-order requests: 11 requests contain a WO reference. The live audit found 1 exact equipment match (already linked), 4 equipment mismatches, 5 WO references with no matching Engineering breakdown, and 1 request with a matching WO but no equipment identity. No further historical request was linked.
 - Added an Engineering-side reconciliation table showing request number, source WO, request equipment, matched WO/equipment, and a clear reconciliation status. The “Préparer la liaison” action appears only for a unique WO with both equipment IDs present and exactly equal. It only fills the existing manual link form; the user must still submit, and the secure database RPC validates permissions, WO, company and equipment again.
 - No spare-part request, work order, Engineering part reference, Stock Pro product, or compatibility row was changed by this reconciliation work.
+
+
+## Equipment compatibility correction and issue ledger — 7 December 2026
+
+- Audited all 76 spare-part/equipment compatibility rows. 74 had an `equipment_id` inconsistent with their stored `equipment_tag`; 40 also had a mismatched `unit_id`.
+- Verified that each of the five distinct equipment tags in these compatibility records resolves to exactly one active-company canonical `org_equipment` row. Updated only `equipment_id` and `unit_id` for the 74 mismatched rows using that exact unique tag match. Preserved all 76 compatibility rows, product links, quantities, references, duplicate pairs, descriptions and historical snapshots.
+- Post-update verification: 76 rows checked, zero equipment ID mismatches and zero unit ID mismatches. No compatibility row was deleted or deduplicated.
+- Engineering now reads Stock Pro stock movements whose `reference_type='spare_part_request'` and displays a read-only issue trace alongside each request item: WO, equipment, product, requested/approved/issued quantities and actual stock-out ledger quantity. The ledger quantity is aggregated from `adjustment_out` movements with the exact request ID and product ID.
+- Current audit confirms the 9 fulfilled request items have exact equality between `issued_quantity` and Stock Pro movement totals (12 units total). Two approved requests remain unissued (0 stock-out); one submitted request has no WO reference and remains pending. No new issue was created and no stock balance was changed by this display feature.
