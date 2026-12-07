@@ -130,9 +130,26 @@ Never use dual-write as the permanent synchronization design. During migration, 
 - No fake operational records presented as real data.
 - Do not declare synchronization complete until automated end-to-end tests prove the full workflow and reconciliation.
 
-## Current implementation gap
+## Current implementation status — reviewed 7 December 2026
 
-The current root app mounts the Stock Pro React application as a separate nested application, with its own authentication flow and styling. Engineering is represented by a placeholder module catalogue and its legacy backend is not active. The current Worker API is read-only. Therefore the deployed build is a unified shell prototype, not yet the unified operational system described here.
+The root app loads the Stock Pro-derived host shell, which owns the authenticated Supabase session, company context, navigation, permissions, notifications, language and theme. The host imports the active `src/EngineeringApp.tsx` and `src/SophalDashboard.tsx` directly. Engineering receives the same authenticated user and company ID; it does not start a second login flow when embedded. The dashboard reads Engineering and Stock datasets from the same SOPHAL GMAO target project.
+
+Already present in the target implementation:
+- Shared company, site, department, service and unit context with a canonical `org_equipment.id` used by Engineering and Stock.
+- Stock products and technical spare-part details, equipment compatibility links, spare-part requests, stock movements and cross-module work-order/request links.
+- Scoped module permissions, user scope assignments, warehouse access and server-side authorization for sensitive stock and Engineering RPC workflows.
+- Equipment QR deep links in the Stock Equipment module, mobile camera scanning, and an embedded Engineering workspace.
+- Preventive-maintenance planning/completion, breakdown/WO records, operating-time history and reliability indicators.
+
+Remaining integration and production gaps:
+- The Engineering QR modal still used a descriptive JSON payload rather than the canonical equipment deep link; this is being aligned with the Stock Equipment QR flow.
+- Engineering and Stock remain separate feature folders with legacy-derived components and stylesheets. The navigation/session is unified, but the design tokens and component layer still need consolidation.
+- The end-to-end work-order → request → reservation/issue → consumption → closure workflow needs full authenticated role/scope, concurrency and idempotency tests. Existing ledger reconciliation is not a substitute for a complete live workflow test.
+- JWT tests across the actual roles, units and company boundaries, Auth leaked-password protection, attachment/storage reconciliation, notification coverage, backup/restore and owner acceptance remain release gates.
+- Historical source account UUIDs that do not map to active target Auth users must be invited/reassigned through the controlled user-management workflow; they must not be silently activated.
+- The legacy Engineering backend is not deployed as a Worker. The target application reads/writes only the SOPHAL GMAO target; the original source repositories and databases remain protected read-only references.
+
+Consequently, the current deployment is an integrated application with real target-side data and working cross-module capabilities, but it must not yet be labelled fully production-ready until the remaining release gates are passed.
 
 ## Next implementation sequence
 
