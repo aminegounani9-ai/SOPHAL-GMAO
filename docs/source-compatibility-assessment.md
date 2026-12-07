@@ -88,3 +88,8 @@ See [SOURCE-PRESERVATION-AND-DATA-BOUNDARY.md](SOURCE-PRESERVATION-AND-DATA-BOUN
 A read-only audit found 4 Engineering part references and 5 machine/part compatibility rows. None of the 4 references is currently linked to a Stock Pro product, so none of the 5 machine/part rows can yet resolve to a Stock Pro SKU. The 76 Stock Pro equipment/part compatibility rows remain separate; 35 product/equipment pairs have multiple rows and one row is designation-only (no product ID). They were not merged or deduplicated.
 
 The Engineering Parts screen now supports editing an existing Engineering reference and explicitly associating it with a Stock Pro product. The machine/part table displays the linked SKU and whether a matching Stock Pro equipment compatibility exists, when the signed-in user has Stock Pro visibility. This is a controlled manual reconciliation path; no product mapping or stock compatibility row is created automatically.
+
+
+## Assignment inheritance — 7 December 2026
+
+The canonical access hierarchy now follows the organisation tree: management → site → service → department → unit → equipment, with warehouse access resolved through its linked site/service/department/unit/equipment. User scope assignments can target management, site, service, department, unit, equipment or warehouse. RLS helper functions inherit parent assignments to the relevant child records; PostgreSQL RLS remains the enforcement boundary. Existing users were not granted additional permissions automatically.
