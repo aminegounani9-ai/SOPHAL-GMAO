@@ -192,9 +192,16 @@ Production migration `20261207145917_add_engineering_people_module_and_scope_rea
 
 The migration adds the `engPeople` permission key, extends scoped read policies for the canonical organisation/equipment hierarchy, and updates the Engineering staff lookup to honor management, site, service, department and unit scopes. It does not insert or delete business records or automatically grant user permissions.
 
-Read-only inventory at the time of this first addendum: 42 production-applied migration records, 32 repository migration files, and 34 archived production SQL files. After the subsequent department-scope migration below, the current inventory is 43 production-applied records, 33 repository migration files, and 35 archived SQL files. The earlier reconciliation figures above remain the historical 6 December snapshot; additional production SQL provenance reconciliation is still required.
+Read-only inventory at the time of this first addendum: 42 production-applied migration records, 32 repository migration files, and 34 archived production SQL files. After the department-scope and hierarchical-inheritance migrations below, the current inventory is 44 production-applied records, 34 repository migration files, and 36 archived SQL files. The earlier reconciliation figures above remain the historical 6 December snapshot; additional production SQL provenance reconciliation is still required.
 
 
 ## Addendum — department assignment scope, 7 December 2026
 
 Production migration `20261207151419_allow_department_scope_assignments` was applied successfully. It extends the polymorphic user-scope check constraint to include `department`, matching the existing validation trigger and scope-authorization helper. The matching migration and applied-SQL archive are committed in the repository. Existing assignments were preserved; the read-only audit found no invalid scope references.
+
+
+## Addendum — hierarchical management and department inheritance, 7 December 2026
+
+Production migration `20261207151845_inherit_management_and_department_scope_access` was applied successfully. It updates the RLS helper functions so management-level assignments inherit to their sites, services, departments, units, equipment and warehouses, while department-level assignments inherit to their parent and child scope records. The `org_managements_member_read` policy now also recognizes `engPeople` and direct management assignment. Existing scope assignments and operational records were not modified.
+
+The migration is tracked in `supabase/migrations/20261207151845_inherit_management_and_department_scope_access.sql` and archived in `docs/migration-reconciliation/applied-sql/20261207151845_inherit_management_and_department_scope_access.sql`.
