@@ -142,7 +142,7 @@ Already present in the target implementation:
 - Preventive-maintenance planning/completion, breakdown/WO records, operating-time history and reliability indicators.
 
 Remaining integration and production gaps:
-- The Engineering QR modal still used a descriptive JSON payload rather than the canonical equipment deep link; this is being aligned with the Stock Equipment QR flow.
+- Both Engineering and Stock Equipment QR labels now resolve through the same canonical equipment UUID deep link. The Engineering QR uses a compact centre logo and high error correction; the equipment page still enforces authentication and assigned scope.
 - Engineering and Stock remain separate feature folders with legacy-derived components and stylesheets. The navigation/session is unified, but the design tokens and component layer still need consolidation.
 - The end-to-end work-order → request → reservation/issue → consumption → closure workflow needs full authenticated role/scope, concurrency and idempotency tests. Existing ledger reconciliation is not a substitute for a complete live workflow test.
 - JWT tests across the actual roles, units and company boundaries, Auth leaked-password protection, attachment/storage reconciliation, notification coverage, backup/restore and owner acceptance remain release gates.
@@ -153,9 +153,9 @@ Consequently, the current deployment is an integrated application with real targ
 
 ## Next implementation sequence
 
-1. Replace the nested-app mounting pattern with shared application routing and shared session context.
-2. Define the canonical schema and API contracts for shared organization, identity, assets, parts, work orders, requests, reservations, issues, consumption and audit.
-3. Build shared authorization and API services before enabling operational writes.
-4. Refactor Stock Pro and Engineering screens into feature modules using shared services.
-5. Implement and test the maintenance-to-warehouse workflow in non-production.
-6. Migrate source data under an approved, reconciled plan.
+1. Consolidate design tokens, shared components and responsive behavior across the already unified host shell and embedded feature modules.
+2. Complete controlled target-user onboarding and re-assignment for historical memberships and scope records that reference legacy Auth UUIDs.
+3. Close remaining workflow gaps: PM notifications/rescheduling, breakdown attachments, reservation/issue/return-to-consumption reconciliation and idempotent closure.
+4. Add automated JWT-based tests for every operational role, unit/equipment scope and company boundary; enable leaked-password protection after Auth flow testing.
+5. Reconcile attachment/Storage objects and run backup/restore, concurrency and end-to-end workflow acceptance tests.
+6. Deploy the accepted main-branch build to Cloudflare and verify the exact deployed commit and live application behavior.
