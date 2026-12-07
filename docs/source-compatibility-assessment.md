@@ -54,20 +54,27 @@ SOPHAL GMAO integration:
 
 ## Verification snapshot
 
-Target-side counts verified read-only on 5 December 2026:
-- 446 canonical equipment
-- 999 breakdowns
-- 1,356 planned PM
-- 1,331 completed PM
-- 2,598 Operating Time rows
-- 140 Engineering personnel and 241 personnel/unit links
+Target-side counts verified read-only on 7 December 2026:
+- 446 canonical equipment; all 446 have both a canonical site and unit
+- 1,000 breakdowns; all 1,000 are linked to canonical equipment
+- 1,356 planned PM; 1,353 linked to canonical equipment
+- 1,331 completed PM; 1,328 linked to canonical equipment
+- 2,598 Operating Time rows; all linked to canonical equipment
+- 140 Engineering personnel and 244 personnel/unit assignment rows
 - 42 stock products, 41 technical part details
-- 11 spare-part requests and 11 request lines
+- 12 spare-part requests and 12 request lines
 - 15 stock movements
 - 76 equipment/part compatibility records
-- 0 SOP records and 0 reference-list records
+- 1 Engineering work-order / Stock request link
 
-The prior migration audit reports 443/443 source Engineering equipment tags found in the target; the three additional target equipment records are retained. The Stock Pro migration selected only the SOPHAL SPA tenant, not other tenant/demo data.
+Preservation exceptions identified during the same read-only review:
+- Six historical PM rows (three planned and three completed) reference tag `MLF-0003` in U5, but no canonical equipment with that tag exists. They remain unit-level historical records and were not force-linked.
+- Of 244 `effectif_unites` assignment rows, 193 map to canonical units, 3 map to canonical services, and 48 legacy labels remain unresolved. No guessed mapping was applied.
+- Eleven Stock requests carry a WO reference. Six references exactly match a breakdown WO, but five of those matches have a different equipment ID; only one is already linked and equipment-consistent. Five requests have no matching breakdown WO. The existing exact equipment validation remains in force; no mismatched request was auto-linked.
+- The 69 user scope assignments inspected have valid referenced management/site/service/unit/equipment/warehouse IDs. Management-level scope selection is now available in the permission and assignment UI.
+- The `engPeople` personnel module is now included in the Engineering navigation and permission matrix. It uses explicit module permission plus organizational scope; no user permission was silently granted by this change.
+
+The prior migration audit reports 443/443 source Engineering equipment tags found in the target; the three additional target equipment records are retained. The Stock Pro migration selected only the SOPHAL SPA tenant, not other tenant/demo data. The original Engineering repository and its reviewed revision remain unchanged.
 
 These counts confirm target contents only. Direct read access to the source Supabase projects was not available through the currently linked Supabase session during this review, so no new source-side query or write was performed. Full parity, Storage-object checksums and end-to-end acceptance remain separate release gates.
 
