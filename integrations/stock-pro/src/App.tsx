@@ -1032,7 +1032,7 @@ export default function App() {
   const accessFor = (key:string) => {
     const p=modulePermissions[key]||{};
     const scopeRequired=!["users","settings"].includes(key);
-    const scopeAllows=(action:string)=>!scopeRequired||myScopeAssignments.some((x:any)=>x.scope_type!=="management"&&x[`can_${action}`]===true);
+    const scopeAllows=(action:string)=>!scopeRequired||myScopeAssignments.some((x:any)=>x[`can_${action}`]===true);
     const canView=isAdmin||(p.can_view===true&&scopeAllows("view"));
     const allowed=(permission:string,scopeAction:string)=>isAdmin||(canView&&p[permission]===true&&scopeAllows(scopeAction));
     return {canView,canCreate:allowed("can_create","create"),canEdit:allowed("can_edit","edit"),canDelete:allowed("can_delete","delete"),canApprove:allowed("can_approve","approve"),canIssue:allowed("can_issue","issue"),canReceive:allowed("can_receive","receive"),canTransfer:allowed("can_transfer","transfer"),canInventory:allowed("can_inventory","inventory"),isAdmin};
