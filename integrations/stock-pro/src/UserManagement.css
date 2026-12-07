@@ -77,3 +77,17 @@
 .users-permission-scope-toolbar select:focus-visible{outline:2px solid var(--accent,#4778bd);outline-offset:2px}
 @media(max-width:760px){.users-permission-scope-toolbar{grid-template-columns:1fr 1fr}.users-permission-scope-toolbar>div{grid-column:1/-1}}
 @media(max-width:520px){.users-selection-actions{display:grid;grid-template-columns:1fr 1fr}.users-selection-actions button{min-height:42px;padding:7px 6px;font-size:10px}.users-permission-scope-toolbar{grid-template-columns:1fr}.users-permission-scope-toolbar>div{grid-column:auto}.users-bulk-user-check{min-width:74px;min-height:44px}}
+
+
+.users-legacy-mapping{margin-top:18px;padding:18px;border:1px solid var(--line,#dfe7e2);border-radius:14px;background:var(--panel,#fff)}
+.users-legacy-mapping .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+.users-legacy-mapping .panel-head h3{margin:0 0 5px;font-size:14px}
+.users-legacy-mapping .panel-head p{margin:0;color:var(--muted,#71827b);font-size:12px;line-height:1.5;max-width:760px}
+.users-legacy-map-list{display:grid;gap:7px}
+.users-legacy-map-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,1.5fr) auto auto;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line,#e2e9e4);border-radius:10px;background:var(--surface-soft,#f8faf8)}
+.users-legacy-map-source{display:grid;gap:3px;min-width:0}
+.users-legacy-map-source b{font-size:12px;overflow-wrap:anywhere;color:var(--text,#243a35)}
+.users-legacy-map-source small{font-size:10px;color:var(--muted,#71827b)}
+.users-legacy-map-row select{height:36px;min-width:0;width:100%;padding:0 9px;border:1px solid var(--line,#dce5df);border-radius:8px;background:var(--surface,#fff);color:var(--text,#243a35);font:inherit;font-size:11px}
+.users-legacy-map-row .status-pill{white-space:nowrap}
+@media(max-width:760px){.users-legacy-map-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.users-legacy-map-source{grid-column:1/-1}.users-legacy-map-row select{grid-column:1/-1}.users-legacy-map-row button{justify-self:start}}
