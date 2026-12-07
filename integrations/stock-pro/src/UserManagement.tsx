@@ -120,9 +120,9 @@ const selected=manageableMembers.find(m=>m.user_id===selectedId);const filtered=
  const idsFor=(type:string)=>myScopes.filter(s=>s.scope_type===type&&s.can_view).map(s=>s.scope_id);
  const assignedManagements=idsFor("management"),assignedSites=idsFor("site"),assignedUnits=idsFor("unit"),assignedServices=idsFor("service"),assignedDepartments=idsFor("department"),assignedEquipment=idsFor("equipment"),assignedWarehouses=idsFor("warehouse");
  const allowedManagements=admin?engineeringManagements:engineeringManagements.filter(x=>assignedManagements.includes(x.id));
- const allowedDepartments=admin?engineeringDepartments:engineeringDepartments.filter(x=>assignedDepartments.includes(x.id)||allowedServices.some(sv=>sv.id===x.service_id)||allowedSites.some(st=>st.id===x.site_id));
  const allowedSites=admin?engineeringSites:engineeringSites.filter(x=>assignedSites.includes(x.id));
  const allowedServices=admin?engineeringServices:engineeringServices.filter(x=>assignedServices.includes(x.id)||allowedSites.some(st=>st.id===x.site_id));
+ const allowedDepartments=admin?engineeringDepartments:engineeringDepartments.filter(x=>assignedDepartments.includes(x.id)||allowedServices.some(sv=>sv.id===x.service_id)||allowedSites.some(st=>st.id===x.site_id));
  const allowedUnits=admin?engineeringUnits:engineeringUnits.filter(x=>assignedUnits.includes(x.id)||allowedServices.some(sv=>sv.id===x.service_id)||allowedSites.some(st=>st.id===x.site_id));
  const allowedEquipment=admin?engineeringEquipment:engineeringEquipment.filter(x=>assignedEquipment.includes(x.id)||allowedUnits.some(u=>u.id===x.unit_id));
  const allowedWarehouses=admin?engineeringWarehouses:engineeringWarehouses.filter(x=>assignedWarehouses.includes(x.id));
