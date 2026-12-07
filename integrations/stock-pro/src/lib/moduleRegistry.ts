@@ -3,6 +3,7 @@ export type GmaoLanguage = "fr" | "en" | "ar";
 export const ENGINEERING_MODULES = [
   { key: "engDashboard", labels: { fr: "Vue générale GMAO", en: "GMAO overview", ar: "نظرة عامة للصيانة" } },
   { key: "engSettings", labels: { fr: "Référentiels GMAO", en: "GMAO reference data", ar: "مرجعيات الصيانة" } },
+  { key: "engPeople", labels: { fr: "Personnel & compétences", en: "Personnel & skills", ar: "الموظفون والكفاءات" } },
   { key: "engBreakdowns", labels: { fr: "Pannes & ordres de travail", en: "Breakdowns & work orders", ar: "الأعطال وأوامر العمل" } },
   { key: "engBreakdownList", labels: { fr: "Historique des interventions", en: "Intervention history", ar: "سجل التدخلات" } },
   { key: "engStats", labels: { fr: "Fiabilité & indicateurs", en: "Reliability & KPIs", ar: "الموثوقية والمؤشرات" } },
