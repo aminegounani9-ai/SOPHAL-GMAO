@@ -103,7 +103,19 @@ export default function EquipmentManagement({companyId,brandLogoUrl="",lang,equi
   const linkedRequestMap=new Map((linkedRequests.data||[]).map((r:any)=>[String(r.id),r]));
   const stockLinksByBreakdown=new Map<string,any[]>();
   for(const link of workOrderStockLinks.data||[]){const key=String(link.panne_id);const arr=stockLinksByBreakdown.get(key)||[];const request=linkedRequestMap.get(String(link.spare_part_request_id));if(request)arr.push(request);stockLinksByBreakdown.set(key,arr);}
-  setBreakdownHistory(breakdownRows.map((r:any)=>({...r,stock_requests:stockLinksByBreakdown.get(String(r.id))||[]})).sort((a:any,b:any)=>String(b.date_panne||"").localeCompare(String(a.date_panne||""))));
+  const explicitBreakdownLinks=breakdownRows.map((r:any)=>({...r,stock_requests:stockLinksByBreakdown.get(String(r.id))||[]}));
+  const inferredBreakdownLinks=explicitBreakdownLinks.map((breakdown:any)=>{
+   if(breakdown.stock_requests.length||!breakdown.wo)return breakdown;
+   const wo=String(breakdown.wo).trim();
+   const candidates=requestRows.filter((request:any)=>String(request.work_order_reference||"").trim()===wo);
+   if(candidates.length!==1)return breakdown;
+   const request=candidates[0];
+   const requestEquipmentId=String(request.equipment_id||"");
+   const requestTag=String(request.equipment_tag||"").trim();
+   const equipmentMatches=requestEquipmentId===String(id)||(!requestEquipmentId&&requestTag===String(e.equipment_tag).trim());
+   return equipmentMatches?{...breakdown,stock_requests:[{...request,link_source:"exact_work_order_inferred"}]}:breakdown;
+  });
+  setBreakdownHistory(inferredBreakdownLinks.sort((a:any,b:any)=>String(b.date_panne||"").localeCompare(String(a.date_panne||""))));
   setEngineeringPartsHistory([...(engineeringPartsById.data||[]),...(engineeringPartsByTag.data||[])].sort((a:any,b:any)=>String(b.date_utilisation||"").localeCompare(String(a.date_utilisation||""))));
   const plannedRows=[...(plannedById.data||[]),...(plannedByTag.data||[])].sort((a:any,b:any)=>String(b.date_prevue||"").localeCompare(String(a.date_prevue||"")));
   const sopIds=[...new Set(plannedRows.map((r:any)=>r.id_sop).filter(Boolean))];
