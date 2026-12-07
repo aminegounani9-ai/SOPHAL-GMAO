@@ -46,3 +46,17 @@
 .users-account-unlinked{display:flex;align-items:flex-start;gap:7px;margin:10px 0;padding:9px 11px;border:1px solid var(--border-color,rgba(120,130,150,.25));border-radius:10px;background:var(--surface-soft,rgba(120,130,150,.05));color:var(--text-muted,#77808e);font-size:12px;line-height:1.5}
 .users-account-unlinked svg{flex:0 0 auto;margin-top:1px}
 @media(max-width:520px){.users-effectif-service-filter{align-items:stretch;flex-direction:column;gap:5px}.users-effectif-service-filter select{min-height:40px}}
+
+
+/* Clear, visible multi-user permission selection */
+.users-selection-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;margin:12px 0;padding:12px;border:1px solid var(--accent,#4778bd);border-radius:12px;background:var(--accent-soft,rgba(71,120,189,.08))}
+.users-selection-tools>div:first-child{display:grid;gap:3px;min-width:0}
+.users-selection-tools>div:first-child b{font-size:13px;color:var(--text-primary,#283344)}
+.users-selection-tools>div:first-child small{font-size:11px;line-height:1.45;color:var(--text-muted,#77808e)}
+.users-selection-tools>strong{font-size:12px;white-space:nowrap;color:var(--accent,#4778bd)}
+.users-selection-actions{display:flex;gap:6px;flex-wrap:wrap}
+.users-selection-actions button{padding:7px 9px;font-size:11px}
+.users-bulk-user-check{display:flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;min-width:68px;padding:6px 7px;border:1px solid var(--border-color,rgba(120,130,150,.25));border-radius:9px;background:var(--surface-soft,rgba(120,130,150,.06));cursor:pointer;color:var(--text-primary,#283344);font-size:10px;font-weight:700}
+.users-bulk-user-check input{width:17px;height:17px;margin:0;accent-color:var(--accent,#4778bd);cursor:pointer}
+.users-bulk-user-check:has(input:checked){border-color:var(--accent,#4778bd);background:var(--accent-soft,rgba(71,120,189,.13));color:var(--accent,#4778bd)}
+@media(max-width:680px){.users-selection-tools{grid-template-columns:1fr;align-items:stretch}.users-selection-actions{display:grid;grid-template-columns:1fr 1fr}.users-selection-actions button{min-height:38px}.users-selection-tools>strong{white-space:normal}.users-bulk-user-check{min-width:58px;padding:5px}}
