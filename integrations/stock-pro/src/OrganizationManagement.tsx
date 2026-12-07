@@ -81,7 +81,7 @@ export default function OrganizationManagement({ companyId, members, currentUser
     if(assignment.scope_type==="equipment"&&((assignmentSiteFilter&&siteId!==assignmentSiteFilter)||(assignmentServiceFilter&&serviceId!==assignmentServiceFilter)||(assignmentUnitFilter&&x.unit_id!==assignmentUnitFilter)))return false;
     return [x.code,x.name,x.equipment_tag].filter(Boolean).join(" ").toLowerCase().includes(assignmentSearch.toLowerCase());
   });
-  const filteredAssignments=useMemo(()=>assignments.filter(a=>!["department","management"].includes(a.scope_type)&&{
+  const filteredAssignments=useMemo(()=>assignments.filter(a=>{if(["department","management"].includes(a.scope_type))return false;
     const member=members.find(m=>m.user_id===a.user_id);
     const term=assignmentMemberFilter.trim().toLowerCase();
     if(!term)return true;
