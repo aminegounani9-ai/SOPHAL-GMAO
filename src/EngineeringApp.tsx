@@ -302,7 +302,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       (!statusFilter || String(x.statut || "").toLowerCase() === statusFilter.toLowerCase()) &&
       (!monthFilter || String(x.date_panne || "").slice(0, 7) === monthFilter);
   });
-  const pmMonitoring = planned.map(row => ({ ...row, timing: getPmTiming(row) }));
+  const pmMonitoring: Row[] = planned.map((row: Row) => ({ ...row, timing: getPmTiming(row) }));
   const filteredPM = pmMonitoring.filter(x => [x.machine_tag, x.machine_designation, x.unite, x.frequence, x.statut, x.responsable, x.timing.status].some(v => String(v ?? "").toLowerCase().includes(search.toLowerCase())));
   const activePmMonitoring = pmMonitoring.filter(x => !["Réalisée", "Annulée"].includes(x.timing.status));
   const pmDueSoon = activePmMonitoring.filter(x => x.timing.status === "Fin tolérance proche").length;
