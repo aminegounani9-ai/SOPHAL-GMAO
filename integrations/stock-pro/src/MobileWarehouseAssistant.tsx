@@ -224,7 +224,7 @@ export default function MobileWarehouseAssistant(props:Props) {
     return()=>document.removeEventListener("keydown",closeOnEscape);
   },[scanOpen]);
   const selectScannedCode=async(code:string)=>{
-    const cleanCode=(value:any)=>String(value??"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/[\\u0000-\\u001F\\u007F]/g,"").trim();
+    const cleanCode=(value:any)=>String(value??"").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/[\u0000-\u001F\u007F]/g,"").trim();
     const raw=cleanCode(code);
     if(!raw||scanLookupBusyRef.current)return;
     scanLookupBusyRef.current=true;
@@ -235,7 +235,7 @@ export default function MobileWarehouseAssistant(props:Props) {
       // QR labels from both SOPHAL GMAO and the legacy Engineering application are supported.
       try{const decoded=cleanCode(decodeURIComponent(raw));if(decoded&&decoded!==raw)add(decoded);}catch{}
       const decodedRaw=candidates[candidates.length-1];
-      const equipmentPrefix=decodedRaw.match(/^(?:SOPHAL|ENGINEERING)[-_ ]?(?:EQ|EQUIPMENT)\\s*[:#|/-]\\s*(.+)$/i);
+      const equipmentPrefix=decodedRaw.match(/^(?:SOPHAL|ENGINEERING)[-_ ]?(?:EQ|EQUIPMENT)\s*[:#|/-]\s*(.+)$/i);
       if(equipmentPrefix)add(equipmentPrefix[1]);
       try{
         const parsed=new URL(decodedRaw,window.location.origin);
@@ -252,7 +252,7 @@ export default function MobileWarehouseAssistant(props:Props) {
       // Some legacy QR labels contain only a UUID or numeric Engineering record ID.
       const normalized=[...new Set(candidates.map(cleanCode).filter(Boolean))];
       const lower=normalized.map(v=>v.toLocaleLowerCase());
-      const normalizeCode=(value:any)=>cleanCode(value).toLocaleLowerCase().replace(/[\\s\\u00A0]+/g,"");
+      const normalizeCode=(value:any)=>cleanCode(value).toLocaleLowerCase().replace(/[\s\u00A0]+/g,"");
       const equipmentFields=["id","equipment_tag","serial_number","source_equipment_uuid","engineering_legacy_id"];
       let equipmentMatch=equipmentRows.find((e:any)=>equipmentFields.some(field=>{
         const value=e?.[field];
@@ -277,7 +277,7 @@ export default function MobileWarehouseAssistant(props:Props) {
               if(result.data){found=result.data;break;}
             }
           }
-          if(!found&&/^\\d+$/.test(candidate)){
+          if(!found&&/^\d+$/.test(candidate)){
             const result=await supabase.from("org_equipment").select(selectEquipment).eq("company_id",props.companyId).eq("engineering_legacy_id",Number(candidate)).limit(1).maybeSingle();
             if(result.error)throw result.error;
             if(result.data)found=result.data;
