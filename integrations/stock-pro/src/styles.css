@@ -7448,3 +7448,132 @@ body,  .app-shell{color:var(--ui-text)}
  .app-shell .request-kpi-copy small{font-size:8px}
  .app-shell .request-kpi>b{font-size:19px}
 }
+
+/* FINAL FIX — stock issue request KPI cards: stable sizing and wrapping */
+.app-shell .request-tracking-panel .request-kpi-grid{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:12px!important;
+  width:100%!important;
+  min-width:0!important;
+}
+.app-shell .request-tracking-panel .request-kpi-grid>.request-kpi{
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  box-sizing:border-box!important;
+  display:grid!important;
+  grid-template-columns:42px minmax(0,1fr) auto!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  align-items:center!important;
+  justify-content:initial!important;
+  justify-items:stretch!important;
+  gap:10px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  min-height:94px!important;
+  height:100%!important;
+  margin:0!important;
+  padding:14px 15px!important;
+  border-width:1px!important;
+  border-style:solid!important;
+  border-radius:14px!important;
+  line-height:1.35!important;
+  text-align:left!important;
+  white-space:normal!important;
+  overflow:hidden!important;
+}
+.app-shell .request-tracking-panel .request-kpi:before{
+  pointer-events:none!important;
+  left:0!important;
+}
+.app-shell .request-tracking-panel .request-kpi-icon{
+  box-sizing:border-box!important;
+  display:grid!important;
+  place-items:center!important;
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  min-height:42px!important;
+  margin:0!important;
+  flex:none!important;
+}
+.app-shell .request-tracking-panel .request-kpi-icon svg{
+  display:block!important;
+  width:19px!important;
+  height:19px!important;
+  flex:none!important;
+}
+.app-shell .request-tracking-panel .request-kpi-copy{
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  align-items:flex-start!important;
+  gap:5px!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  overflow:hidden!important;
+}
+.app-shell .request-tracking-panel .request-kpi-copy strong{
+  display:-webkit-box!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  overflow:hidden!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  overflow-wrap:anywhere!important;
+  font-size:12px!important;
+  line-height:1.25!important;
+}
+.app-shell .request-tracking-panel .request-kpi-copy small{
+  display:-webkit-box!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  overflow:hidden!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  overflow-wrap:anywhere!important;
+  font-size:10px!important;
+  line-height:1.35!important;
+}
+.app-shell .request-tracking-panel .request-kpi>b{
+  display:block!important;
+  min-width:24px!important;
+  margin:0!important;
+  justify-self:end!important;
+  align-self:center!important;
+  font-size:25px!important;
+  line-height:1!important;
+  font-variant-numeric:tabular-nums!important;
+  white-space:nowrap!important;
+}
+.app-shell.theme-dark .request-tracking-panel .request-kpi{
+  color:var(--sg-text,#e6f1eb)!important;
+}
+@media(max-width:1050px){
+  .app-shell .request-tracking-panel .request-kpi-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+@media(max-width:520px){
+  .app-shell .request-tracking-panel .request-kpi-grid{
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:9px!important;
+  }
+  .app-shell .request-tracking-panel .request-kpi-grid>.request-kpi{
+    grid-template-columns:38px minmax(0,1fr) auto!important;
+    min-height:78px!important;
+    padding:11px 13px!important;
+    gap:10px!important;
+  }
+  .app-shell .request-tracking-panel .request-kpi-icon{
+    width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  }
+  .app-shell .request-tracking-panel .request-kpi-copy strong{font-size:12px!important}
+  .app-shell .request-tracking-panel .request-kpi-copy small{font-size:10px!important}
+  .app-shell .request-tracking-panel .request-kpi>b{font-size:23px!important}
+}
