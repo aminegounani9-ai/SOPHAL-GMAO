@@ -1011,7 +1011,7 @@ export default function App() {
 
   async function handleScannedCode(code:string){
     playScanFeedback();
-    const clean=(value:any)=>String(value??"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/[\\u0000-\\u001F\\u007F]/g,"").trim();
+    const clean=(value:any)=>String(value??"").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/[\u0000-\u001F\u007F]/g,"").trim();
     const raw=clean(code);
     if(!raw||!company||!supabase)return;
     const candidates:string[]=[raw];
@@ -1019,15 +1019,15 @@ export default function App() {
     // Decode SOPHAL-EQ:<tag> QR labels before attempting URL parsing.
     try{add(decodeURIComponent(raw));}catch{}
     const first=candidates[0];
-    const payloadPrefix=first.match(/^(?:SOPHAL|ENGINEERING)[-_ ]?(?:EQ|EQUIPMENT)\\s*[:#|/-]\\s*(.+)$/i);
+    const payloadPrefix=first.match(/^(?:SOPHAL|ENGINEERING)[-_ ]?(?:EQ|EQUIPMENT)\s*[:#|/-]\s*(.+)$/i);
     if(payloadPrefix)add(payloadPrefix[1]);
     for(const value of [...candidates]){
       try{
         const url=new URL(value,window.location.origin);
         for(const key of ["equipment_id","equipmentId","equipment","equipment_tag","equipmentTag","source_equipment_uuid","product_id","productId","product","sku","part","part_number","partNumber","barcode","manufacturer_reference","manufacturerReference","id"])
           add(url.searchParams.get(key));
-        const equipmentPath=url.pathname.match(/\\/(?:equipment|equipments)\\/([^/]+)/i);
-        const productPath=url.pathname.match(/\\/(?:product|products|part|parts)\\/([^/]+)/i);
+        const equipmentPath=url.pathname.match(/\/(?:equipment|equipments)\/([^/]+)/i);
+        const productPath=url.pathname.match(/\/(?:product|products|part|parts)\/([^/]+)/i);
         if(equipmentPath)add(decodeURIComponent(equipmentPath[1]));
         if(productPath)add(decodeURIComponent(productPath[1]));
       }catch{}
@@ -1040,7 +1040,7 @@ export default function App() {
       }catch{}
     }
     const normalized=[...new Set(candidates.map(clean).filter(Boolean))];
-    const norm=(value:any)=>clean(value).toLocaleLowerCase().replace(/[\\s\\u00A0]+/g,"");
+    const norm=(value:any)=>clean(value).toLocaleLowerCase().replace(/[\s\u00A0]+/g,"");
     const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     let equipmentMatch:any=null;
     const equipmentSelect="id,equipment_tag,name";
@@ -1057,7 +1057,7 @@ export default function App() {
         if(result.error)throw result.error;
         if(result.data)equipmentMatch=result.data;
       }
-      if(!equipmentMatch&&/^\\d+$/.test(candidate)){
+      if(!equipmentMatch&&/^\d+$/.test(candidate)){
         const result=await supabase.from("org_equipment").select(equipmentSelect).eq("company_id",company.id).eq("engineering_legacy_id",Number(candidate)).limit(1).maybeSingle();
         if(result.error)throw result.error;
         if(result.data)equipmentMatch=result.data;
