@@ -462,3 +462,14 @@
     animation:none!important;transition:none!important;
   }
 }
+
+/* All modal/dialog portals inherit the same active application theme. */
+html[data-theme="dark"] [role="dialog"]{background:#14272b!important;color:#e7efea!important;border-color:#355453!important}
+html[data-theme="dark"] [role="dialog"] h1,html[data-theme="dark"] [role="dialog"] h2,html[data-theme="dark"] [role="dialog"] h3,
+html[data-theme="dark"] [role="dialog"] strong,html[data-theme="dark"] [role="dialog"] b{color:#e7efea}
+html[data-theme="dark"] [role="dialog"] input:not([type=checkbox]):not([type=radio]),html[data-theme="dark"] [role="dialog"] select,
+html[data-theme="dark"] [role="dialog"] textarea{background:#0e2227!important;color:#e7efea!important;border-color:#355453!important}
+html[data-theme="dark"] [role="dialog"] label,html[data-theme="dark"] [role="dialog"] p,html[data-theme="dark"] [role="dialog"] small{color:#b6c9c1}
+html[data-theme="light"] [role="dialog"]{background:#fffdf8;color:#203a38;border-color:#dce3d8}
+html[data-theme="light"] [role="dialog"] input:not([type=checkbox]):not([type=radio]),html[data-theme="light"] [role="dialog"] select,
+html[data-theme="light"] [role="dialog"] textarea{background:#fffefa;color:#203a38;border-color:#d8e2d8}
