@@ -154,8 +154,6 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [refFormOpen, setRefFormOpen] = useState(false);
   const [refForm, setRefForm] = useState({ id: "", type_liste: "", valeur: "", parent: "", ordre: "0", actif: true });
   const [sopForm, setSopForm] = useState(blankSOP());
-  const [linkForm, setLinkForm] = useState({ panne_id: "", request_id: "" });
-  const [requestForm, setRequestForm] = useState({ panne_id: "", product_id: "", quantity: "1", priority: "normal", required_date: today(), justification: "" });
   const [unitFilter, setUnitFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [monthFilter, setMonthFilter] = useState("");
@@ -747,70 +745,6 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     if (error) setError(error.message);
     else { setNotice("Operating Time enregistré."); setTimeForm(blankTime()); await load(); }
     setBusy(false);
-  }
-
-  async function createRequestFromWO(e: FormEvent) {
-    e.preventDefault();
-    if (!db || !user || !requestForm.panne_id || !requestForm.product_id || Number(requestForm.quantity) <= 0) return;
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const panne = breakdowns.find(x => String(x.id) === requestForm.panne_id);
-      const product = parts.find(x => x.id === requestForm.product_id);
-      const machine = machines.find(x => x.org_equipment_id === panne?.equipment_id) || machines.find(x => x.tag === panne?.machine);
-      if (!panne || !product || !machine) throw new Error("Sélectionnez un WO et une pièce valides.");
-      const { data: equipment, error: equipmentError } = await db.from("org_equipment")
-        .select("id,site_id,unit_id,service_id,department_id,equipment_tag,engineering_department")
-        .eq("company_id", COMPANY_ID).eq("id", machine.org_equipment_id).maybeSingle();
-      if (equipmentError) throw equipmentError;
-      if (!equipment?.id || !equipment.unit_id) throw new Error("Cet équipement n'est pas encore rattaché à une unité dans le référentiel commun.");
-      const requestNumber = "ENG-" + today().replaceAll("-", "") + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
-      const { error: requestError } = await db.rpc("create_engineering_linked_spare_part_request", {
-        p_panne_id: panne.id, p_company_id: COMPANY_ID, p_request_number: requestNumber,
-        p_lines: [{ product_id: product.id, quantity: Number(requestForm.quantity), notes: requestForm.justification.trim() || null }],
-        p_requested_for: user.user_metadata?.full_name || user.email || "Utilisateur",
-        p_department: equipment.engineering_department || panne.unite || null,
-        p_priority: requestForm.priority, p_required_date: requestForm.required_date || null,
-        p_justification: requestForm.justification.trim() || ("Demande de pièce pour le WO " + panne.wo),
-        p_site_id: equipment.site_id, p_unit_id: equipment.unit_id, p_service_id: equipment.service_id,
-        p_department_id: equipment.department_id, p_equipment_id: equipment.id, p_requested_for_user_id: user.id
-      });
-      if (requestError) throw requestError;
-      setNotice("Demande " + requestNumber + " créée depuis le WO et transmise au Magasin.");
-      setRequestForm({ panne_id: "", product_id: "", quantity: "1", priority: "normal", required_date: today(), justification: "" });
-      await load();
-    } catch (e: any) { setError(e?.message || "Impossible de créer la demande magasin."); }
-    finally { setBusy(false); }
-  }
-  async function linkRequest(e: FormEvent) {
-    e.preventDefault(); if (!db || !linkForm.panne_id || !linkForm.request_id) return;
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const panne = breakdowns.find(x => String(x.id) === String(linkForm.panne_id));
-      const request = requests.find(x => String(x.id) === String(linkForm.request_id));
-      if (!panne || !request) throw new Error("Sélectionnez un ordre de travail et une demande magasin existants.");
-      if (request.work_order_reference && String(request.work_order_reference) !== String(panne.wo)) {
-        throw new Error("Cette demande magasin est déjà associée à un autre ordre de travail.");
-      }
-      if (!panne.equipment_id || !request.equipment_id || String(request.equipment_id) !== String(panne.equipment_id)) {
-        throw new Error("L'équipement de la demande magasin doit correspondre exactement à celui du WO.");
-      }
-      if (links.some(x => String(x.panne_id) === String(panne.id) && String(x.spare_part_request_id) === String(request.id))) {
-        throw new Error("Cette demande est déjà liée à cet ordre de travail.");
-      }
-      const { error } = await db.rpc("link_existing_spare_part_request_to_work_order", {
-        p_company_id: COMPANY_ID,
-        p_panne_id: Number(panne.id),
-        p_request_id: request.id
-      });
-      if (error) throw error;
-      setNotice("Demande magasin liée à l'ordre de travail après validation du WO et de l'équipement.");
-      setLinkForm({ panne_id: "", request_id: "" });
-      await load();
-    } catch (error: any) {
-      setError(error?.message || "Impossible de lier cette demande magasin.");
-    } finally {
-      setBusy(false);
-    }
   }
 
   async function saveMachineCompatibility(e: FormEvent) {
