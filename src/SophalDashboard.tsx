@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowRight, BarChart3, Boxes, CalendarClock, ClipboardList, Clock3, FolderKanban, Package, RefreshCw, Users, Warehouse, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, ArrowRight, BarChart3, Boxes, CalendarClock, ClipboardList, Clock3, FolderKanban, Package, RefreshCw, Users, Wrench } from "lucide-react";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import { fetchAllRows } from "../integrations/stock-pro/src/lib/fetchAllRows";
 import { isClosedGmaoStatus } from "./gmao-domain";
