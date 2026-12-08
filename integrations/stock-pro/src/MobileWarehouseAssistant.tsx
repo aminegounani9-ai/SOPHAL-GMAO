@@ -130,7 +130,7 @@ export default function MobileWarehouseAssistant(props:Props) {
       // stream scanner. This keeps decoding active frame-after-frame (QR + 1D
       // barcodes), instead of relying on a one-shot video-element decode.
       const reader=new BrowserMultiFormatReader();
-      reader.timeBetweenDecodingAttempts=120;
+      (reader as any).timeBetweenDecodingAttempts=120;
       zxingRef.current=reader;
       const controls=await reader.decodeFromStream(pendingStream,video,(result,error)=>{
         if(session!==cameraSessionRef.current||!scanOpenRef.current)return;
