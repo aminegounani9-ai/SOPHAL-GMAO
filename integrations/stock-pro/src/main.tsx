@@ -5,6 +5,7 @@ import AppErrorBoundary from "./AppErrorBoundary";
 import "./styles.css";
 import "./sophal-theme.css";
 import "./enterprise-design-system.css";
+import "./sophal-header-fix.css";
 
 const root = document.getElementById("root");
 if (root) {
