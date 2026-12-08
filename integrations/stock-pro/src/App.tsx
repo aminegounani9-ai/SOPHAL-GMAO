@@ -13,8 +13,8 @@ import { resolveAssignedContext, applyAssignedScopeFilter } from "./lib/assignme
 import { ENGINEERING_MODULE_KEYS } from "./lib/moduleRegistry";
 import { reportPlatformError } from "./lib/platformTelemetry";
 import type { Company, Product } from "./lib/supabase";
-import EngineeringApp from "../../../src/EngineeringApp";
-import SophalDashboard from "../../../src/SophalDashboard";
+const EngineeringApp = lazy(() => import("../../../src/EngineeringApp"));
+const SophalDashboard = lazy(() => import("../../../src/SophalDashboard"));
 
 const SOPHAL_COMPANY_ID = "496c6d2b-df22-4859-af96-48196b0a39c3";
 type Page = "engDashboard" | "engSettings" | "engPeople" | "engBreakdownList" | "engStats" | "engBreakdowns" | "engPm" | "engOperating" | "engParts" | "engRequests" | "engSop" | "dashboard" | "projects" | "requests" | "categories" | "stock" | "warehouses" | "transfers" | "inventory" | "locations" | "spareParts" | "reports" | "users" | "settings" | "organization" | "equipment" | "warehouseMap" | "mobileAssistant" | "controlCenter" | "ownerCenter";
