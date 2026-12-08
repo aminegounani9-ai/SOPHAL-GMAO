@@ -142,7 +142,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [woPieces, setWoPieces] = useState<Row[]>([]);
   const [pieceDraft, setPieceDraft] = useState({ piece_id: "", quantity: "1" });
   const [pieceEntryMode, setPieceEntryMode] = useState<"team_available" | "store_request">("team_available");
-  const [storeRequestDraft, setStoreRequestDraft] = useState({ enabled: false, product_id: "", quantity: "1", priority: "normal", required_date: today(), justification: "" });
+  const [storeRequestDraft, setStoreRequestDraft] = useState({ product_id: "", quantity: "1", priority: "normal", required_date: today(), justification: "" });
   const [pmForm, setPmForm] = useState(blankPM());
   const [editingPmId, setEditingPmId] = useState<number | null>(null);
   const [completeForm, setCompleteForm] = useState({ pmId: "", technicien: "", date_debut: localDateTime(), date_fin: localDateTime(), downtime: "0", commentaire: "" });
@@ -595,7 +595,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (error) { setError("WO enregistré, mais les nouvelles pièces consommées n'ont pas été liées : " + error.message); setBusy(false); await load(); return; }
     }
     let requestCreated = false;
-    if (pieceEntryMode === "store_request" && !editingBreakdownId) {
+    if (pieceEntryMode === "store_request") {
       if (!storeRequestDraft.product_id || Number(storeRequestDraft.quantity) <= 0) {
         setError("WO enregistré, mais la demande magasin n’a pas été créée : sélectionnez une pièce et une quantité valides.");
         setBusy(false); await load(); return;
@@ -631,7 +631,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     }
     setNotice((editingBreakdownId ? "Ordre de travail mis à jour." : "Ordre de travail " + wo + " créé.") + (requestCreated ? " Demande magasin réelle créée et transmise au circuit d’approbation." : ""));
     setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceEntryMode("team_available");
-    setStoreRequestDraft({enabled:false,product_id:"",quantity:"1",priority:"normal",required_date:today(),justification:""});
+    setStoreRequestDraft({product_id:"",quantity:"1",priority:"normal",required_date:today(),justification:""});
     await load(); setBusy(false);
   }
 
@@ -1117,7 +1117,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
                     <Field label="Date souhaitée"><input type="date" value={storeRequestDraft.required_date} onChange={e=>setStoreRequestDraft(v=>({...v,required_date:e.target.value}))}/></Field>
                   </div>
                   <Field label="Justification / besoin technique" wide><textarea rows={2} value={storeRequestDraft.justification} onChange={e=>setStoreRequestDraft(v=>({...v,justification:e.target.value}))} placeholder="Décrire le besoin de la pièce..."/></Field>
-                  {editingBreakdownId && <p className="eng-help">En mode modification, une demande ne sera pas créée automatiquement une deuxième fois. Créez une nouvelle panne/WO ou utilisez le workflow des demandes pour une demande complémentaire.</p>}
+                  
                 </div>
               )}
             </div>
