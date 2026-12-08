@@ -224,20 +224,32 @@ export default function MobileWarehouseAssistant(props:Props) {
     return()=>document.removeEventListener("keydown",closeOnEscape);
   },[scanOpen]);
   const selectScannedCode=async(code:string)=>{
-    const raw=String(code||"").trim();
+    const cleanCode=(value:any)=>String(value??"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/[\\u0000-\\u001F\\u007F]/g,"").trim();
+    const raw=cleanCode(code);
     if(!raw||scanLookupBusyRef.current)return;
     scanLookupBusyRef.current=true;
     setScanError("");
     try{
       const candidates=[raw];
-      const equipmentPrefix=raw.match(/^SOPHAL-EQ\s*:\s*(.+)$/i);
-      if(equipmentPrefix)candidates.push(equipmentPrefix[1].trim());
-      try{const parsed=new URL(raw,window.location.origin);for(const key of ["sku","id","equipment","equipment_id","equipmentId","equipment_tag","equipmentTag","product","product_id","productId","part","part_number","barcode","manufacturer_reference"])candidates.push(parsed.searchParams.get(key)||"");const last=parsed.pathname.split("/").filter(Boolean).pop()||"";if(last)candidates.push(decodeURIComponent(last));}catch{}
-      try{const parsed=JSON.parse(raw);for(const key of ["sku","barcode","part_number","manufacturer_reference","product_id","productId","equipment_id","equipmentId","equipment_tag","equipmentTag","equipment","id"])candidates.push(parsed[key]||"");}catch{}
-      const normalized=[...new Set(candidates.map(v=>String(v||"").trim()).filter(Boolean))];
+      // Decode URL-encoded QR text and normalize invisible Unicode/control characters.
+      try{const decoded=cleanCode(decodeURIComponent(raw));if(decoded&&decoded!==raw)candidates.push(decoded);}catch{}
+      const decodedRaw=candidates[candidates.length-1];
+      const equipmentPrefix=decodedRaw.match(/^SOPHAL[-_ ]?EQ\\s*[:#|/-]\\s*(.+)$/i);
+      if(equipmentPrefix)candidates.push(cleanCode(equipmentPrefix[1]));
+      try{
+        const parsed=new URL(decodedRaw,window.location.origin);
+        for(const key of ["sku","id","equipment","equipment_id","equipmentId","equipment_tag","equipmentTag","product","product_id","productId","part","part_number","barcode","manufacturer_reference"])candidates.push(cleanCode(parsed.searchParams.get(key)||""));
+        const last=parsed.pathname.split("/").filter(Boolean).pop()||"";
+        if(last)candidates.push(cleanCode(decodeURIComponent(last)));
+      }catch{}
+      try{
+        const parsed=JSON.parse(decodedRaw);
+        for(const key of ["sku","barcode","part_number","manufacturer_reference","product_id","productId","equipment_id","equipmentId","equipment_tag","equipmentTag","equipment","id"])candidates.push(cleanCode(parsed[key]||""));
+      }catch{}
+      const normalized=[...new Set(candidates.map(cleanCode).filter(Boolean))];
       const lower=normalized.map(v=>v.toLowerCase());
-      const normalizeCode=(value:any)=>String(value??"").normalize("NFKC").trim().toLowerCase().replace(/\s+/g,"");
-      let equipmentMatch=equipmentRows.find((e:any)=>[e.id,e.equipment_tag,e.serial_number].some((v:any)=>lower.includes(String(v||"").trim().toLowerCase())||normalized.some(candidate=>normalizeCode(candidate)===normalizeCode(v))));
+      const normalizeCode=(value:any)=>cleanCode(value).toLocaleLowerCase().replace(/\\s+/g,"");
+      let equipmentMatch=equipmentRows.find((e:any)=>[e.id,e.equipment_tag,e.serial_number].some((v:any)=>v!=null&&(lower.includes(cleanCode(v).toLowerCase())||normalized.some(candidate=>normalizeCode(candidate)===normalizeCode(v)))));
       if(!equipmentMatch&&supabase){
         const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
         for(const candidate of normalized){
@@ -253,7 +265,7 @@ export default function MobileWarehouseAssistant(props:Props) {
         }
       }
       if(equipmentMatch){setSelectedEquipmentId(equipmentMatch.id);setMobileView("equipment");setScanError("");stopScanner();return;}
-      let productMatch=products.find((p:any)=>[p.id,p.sku,p.barcode,p.part_number,p.manufacturer_reference].some((v:any)=>lower.includes(String(v||"").trim().toLowerCase())));
+      let productMatch=products.find((p:any)=>[p.id,p.sku,p.barcode,p.part_number,p.manufacturer_reference].some((v:any)=>v!=null&&normalized.some(candidate=>normalizeCode(candidate)===normalizeCode(v))));
       if(!productMatch&&supabase){
         for(const candidate of normalized){
           let detail:any=null;
@@ -271,8 +283,8 @@ export default function MobileWarehouseAssistant(props:Props) {
         }
       }
       if(productMatch){setSelectedProductId(productMatch.id);setMobileView("home");setScanError("");stopScanner();setScanKey(v=>v+1);return;}
-      setScanError(t.notFound);
-    }catch(error:any){setScanError(error?.message||t.notFound);console.error("SOPHAL QR lookup failed",error);}
+      setScanError(t.notFound+" — Code lu : "+raw.slice(0,100));
+    }catch(error:any){setScanError((error?.message||t.notFound)+" — Code lu : "+raw.slice(0,100));console.error("SOPHAL QR lookup failed",{error,raw,normalizedCompanyId:props.companyId,equipmentRows:equipmentRows.length});}
     finally{scanLookupBusyRef.current=false;}
   };
   const startScanner=()=>{if(scanOpenRef.current)return;scanLookupBusyRef.current=false;props.onClearScanContext?.();setMobileView("scanner");scanOpenRef.current=true;setSelectedEquipmentId(null);setRequestEquipmentId(null);setSelectedProductId(null);setScanError("");setScanValue("");setCameraReady(false);setCameraStarting(false);setScanKey(v=>v+1);setScanOpen(true);};
