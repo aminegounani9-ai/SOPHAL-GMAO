@@ -130,21 +130,29 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [notice, setNotice] = useState("");
   useEffect(() => {
     if (!error) return;
+    let ctx: AudioContext | null = null;
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const play = (start: number, frequency: number) => {
-        const oscillator = ctx.createOscillator(); const gain = ctx.createGain();
-        oscillator.type = "sine"; oscillator.frequency.value = frequency;
-        gain.gain.setValueAtTime(0.0001, ctx.currentTime + start);
-        gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + 0.22);
-        oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(ctx.currentTime + start); oscillator.stop(ctx.currentTime + start + 0.24);
+      ctx = new AudioCtx();
+      const audio = ctx;
+      const playAlert = () => {
+        const play = (start: number, frequency: number) => {
+          const oscillator = audio.createOscillator(); const gain = audio.createGain();
+          oscillator.type = "sine"; oscillator.frequency.value = frequency;
+          gain.gain.setValueAtTime(0.0001, audio.currentTime + start);
+          gain.gain.exponentialRampToValueAtTime(0.16, audio.currentTime + start + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + start + 0.24);
+          oscillator.connect(gain); gain.connect(audio.destination);
+          oscillator.start(audio.currentTime + start); oscillator.stop(audio.currentTime + start + 0.26);
+        };
+        play(0, 880); play(0.30, 660);
+        window.setTimeout(() => { void audio.close().catch(() => undefined); }, 950);
       };
-      play(0, 880); play(0.28, 660);
-      window.setTimeout(() => { void ctx.close(); }, 900);
-    } catch { /* Audio may be blocked by browser policy; the visual alert remains available. */ }
+      if (audio.state === "suspended") void audio.resume().then(playAlert).catch(() => undefined);
+      else playAlert();
+    } catch { /* The centered visual alert remains available when device audio is blocked. */ }
+    return () => { if (ctx && ctx.state !== "closed") void ctx.close().catch(() => undefined); };
   }, [error]);
   const [search, setSearch] = useState("");
   const [equipmentUnitFilter, setEquipmentUnitFilter] = useState("");
@@ -919,7 +927,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       </aside>}
       <main className="eng-main">
         <div className="eng-heading"><div><span className="eng-kicker">SOPHAL GMAO / ENGINEERING</span><h1>{tabs.find(t=>t.id===tab)?.label}</h1><p>Base centralisée · Référentiel Engineering · Synchronisation avec le magasin</p></div><div className="eng-actions"><input placeholder="Rechercher…" value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/> Actualiser</button></div></div>
-        {notice&&<div className="eng-alert success"><CheckCircle2 size={16}/>{notice}</div>}{error&&<div role="alertdialog" aria-modal="true" aria-live="assertive" className="eng-error-center" onClick={event=>{if(event.target===event.currentTarget)setError("");}}><div className="eng-error-center-card"><div className="eng-error-center-icon"><AlertTriangle size={28}/></div><div className="eng-error-center-copy"><strong>Erreur SOPHAL GMAO</strong><p>{error}</p></div><button type="button" className="eng-error-center-close" onClick={()=>setError("")}>Compris</button></div></div>}
+        {notice&&<div className="eng-alert success"><CheckCircle2 size={16}/>{notice}</div>}{error&&<div role="alertdialog" aria-modal="true" aria-live="assertive" aria-label="Erreur SOPHAL GMAO" className="eng-error-center" style={{position:"fixed",inset:0,zIndex:2147483600,display:"grid",placeItems:"center",padding:"max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom))",background:"rgba(8,15,28,.72)",backdropFilter:"blur(6px)",WebkitBackdropFilter:"blur(6px)"}} onClick={event=>{if(event.target===event.currentTarget)setError("");}}><div className="eng-error-center-card" style={{boxSizing:"border-box",width:"min(520px, calc(100vw - 28px))",maxWidth:"100%",maxHeight:"calc(100dvh - 28px)",overflowY:"auto",display:"flex",flexWrap:"wrap",alignItems:"center",gap:14,padding:"clamp(16px, 4vw, 26px)",borderRadius:18,background:"var(--surface, #fff)",boxShadow:"0 24px 80px rgba(0,0,0,.38)"}}><div className="eng-error-center-icon" style={{flex:"0 0 auto"}}><AlertTriangle size={28}/></div><div className="eng-error-center-copy" style={{flex:"1 1 220px",minWidth:0,overflowWrap:"anywhere"}}><strong>Erreur SOPHAL GMAO</strong><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",lineHeight:1.55}}>{error}</p></div><button type="button" className="eng-error-center-close" style={{flex:"1 1 100%",minHeight:44}} onClick={()=>setError("")}>Compris</button></div></div>}
 
         {tab==="dashboard"&&<>
           <section className="eng-panel eng-dashboard-filters">
