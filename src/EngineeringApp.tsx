@@ -15,14 +15,14 @@ import "./engineering.css";
 
 type Tab = "dashboard" | "equipment" | "people" | "breakdowns" | "breakdownList" | "pm" | "operating" | "parts" | "requests" | "sop" | "settings" | "stats";
 type Row = Record<string, any>;
-const tabs: { id: Tab; label: string }[] = [
-  { id: "dashboard", label: "Vue générale" }, { id: "equipment", label: "Parc machines" },
-  { id: "people", label: "Effectif" }, { id: "breakdowns", label: "Saisie panne / WO" },
-  { id: "breakdownList", label: "Liste des pannes" }, { id: "pm", label: "Maintenance préventive" },
-  { id: "operating", label: "Operating Time" }, { id: "parts", label: "Pièces de rechange" },
-  { id: "requests", label: "Demandes magasin" }, { id: "sop", label: "SOP" },
-  { id: "settings", label: "Paramètres / Référentiels" }, { id: "stats", label: "Statistiques & fiabilité" }
-];
+const engineeringTabs = (lang:"fr"|"en"|"ar"): { id: Tab; label: string }[] => {
+  const labels = {
+    fr:["Vue générale","Parc machines","Effectif","Saisie panne / OT","Liste des pannes","Maintenance préventive","Temps de fonctionnement","Pièces de rechange","Demandes magasin","SOP","Paramètres / Référentiels","Statistiques & fiabilité"],
+    en:["Overview","Equipment register","Personnel","Breakdown / WO entry","Breakdown history","Preventive maintenance","Operating time","Spare parts","Warehouse requests","SOP","Settings / Reference data","Reliability & statistics"],
+    ar:["نظرة عامة","سجل المعدات","الموظفون","تسجيل عطل / أمر عمل","سجل الأعطال","الصيانة الوقائية","وقت التشغيل","قطع الغيار","طلبات المخزن","إجراءات SOP","الإعدادات / البيانات المرجعية","الإحصائيات والموثوقية"]
+  }[lang];
+  return (["dashboard","equipment","people","breakdowns","breakdownList","pm","operating","parts","requests","sop","settings","stats"] as Tab[]).map((id,index)=>({id,label:labels[index]}));
+};
 const today = () => { const d = new Date(); const p = (n: number) => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); };
 const localDateTime = () => {
   const d = new Date();
@@ -92,6 +92,7 @@ const standardReferenceSets: { type_liste: string; valeurs: string[] }[] = [
 export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard", sharedUser, brandPrimary, brandAccent, hideNavigation = false, currency = "DZD", moduleAccess, stockCompatibilityVisible = false, initialEquipmentId, stockWarehouses = [], stockCategories = [], myScopes = [], currentRole = "", stockLang = "fr", requestAccess }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab; sharedUser?: any; brandPrimary?: string; brandAccent?: string; hideNavigation?: boolean; currency?: string; moduleAccess?: { canView?: boolean; canCreate?: boolean; canEdit?: boolean; canDelete?: boolean }; stockCompatibilityVisible?: boolean; initialEquipmentId?: string | null; stockWarehouses?: Row[]; stockCategories?: Row[]; myScopes?: Row[]; currentRole?: string; stockLang?: "fr"|"en"|"ar"; requestAccess?: {isAdmin:boolean;canView:boolean;canCreate:boolean;canEdit:boolean;canDelete:boolean;canApprove:boolean;canIssue:boolean;canReceive:boolean;canTransfer:boolean;canInventory:boolean} }) {
   const COMPANY_ID = companyId;
   const db = supabase;
+  const tabs = engineeringTabs(stockLang);
   const [user, setUser] = useState<any>(null);
   const [membershipRole, setMembershipRole] = useState("");
   const [authReady, setAuthReady] = useState(false);
@@ -835,14 +836,14 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   if (!db) return <div className={"engineering-app theme-" + theme}><div className="eng-empty">Configuration Supabase manquante.</div></div>;
   if (!authReady) return <div className={"engineering-app theme-" + theme}><div className="eng-empty">Vérification de la session…</div></div>;
   if (recoveryMode && user) return <div className={"engineering-app theme-" + theme}>
-    <header className="eng-top"><span>SOPHAL GMAO · SÉCURITÉ DU COMPTE</span></header>
+    <header className="eng-top"><span>{stockLang==="ar"?"SOPHAL GMAO · أمان الحساب":stockLang==="en"?"SOPHAL GMAO · ACCOUNT SECURITY":"SOPHAL GMAO · SÉCURITÉ DU COMPTE"}</span></header>
     <div className="eng-login"><div className="eng-login-icon"><ShieldCheck/></div><h1>Nouveau mot de passe</h1><p>Choisissez un mot de passe sécurisé de 8 caractères minimum.</p>
       <form onSubmit={saveRecoveredPassword}><Field label="Nouveau mot de passe"><input type="password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></Field>{authError&&<p className="eng-error">{authError}</p>}<button type="submit" className="eng-primary" disabled={busy}>Enregistrer le mot de passe</button></form>
       <small>Réinitialisation sécurisée via Supabase Auth.</small>
     </div>
   </div>;
   if (!user) return <div className={"engineering-app theme-" + theme}>
-    <header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING</span></header>
+    <header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>{stockLang==="ar"?"هندسة الصيانة":stockLang==="en"?"MAINTENANCE ENGINEERING":"MAINTENANCE ENGINEERING"}</span></header>
     <div className="eng-login"><div className="eng-login-icon"><Wrench/></div><h1>Maintenance Engineering</h1><p>Connexion sécurisée à l'espace SOPHAL GMAO partagé avec Gestion Stock Pro.</p>
       <form onSubmit={signIn}><Field label="Adresse e-mail"><input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></Field><Field label="Mot de passe"><input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></Field><button type="button" className="eng-link" onClick={()=>void sendPasswordRecovery()} disabled={busy}>Mot de passe oublié ?</button>{authError&&<p className="eng-error">{authError}</p>}<button type="submit" className="eng-primary" disabled={busy}><LogIn size={16}/> Se connecter</button></form>
       <small>Les comptes utilisateurs doivent être associés explicitement à SOPHAL GMAO.</small>
@@ -920,14 +921,14 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const dashboardMaxUnit = Math.max(1,...dashboardUnits.map(([,value])=>value.total));
 
   return <div className={"engineering-app theme-" + theme + (embedded ? " eng-embedded" : "")} style={{ "--eng-accent": brandPrimary || "#087e78", "--eng-green": brandAccent || "#6f9f68" } as any}>
-    {!embedded&&<header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES</span><div><span>{user.email}</span><button onClick={signOut}>Déconnexion</button></div></header>}
+    {!embedded&&<header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>{stockLang==="ar"?"هندسة الصيانة · بيانات مركزية":stockLang==="en"?"MAINTENANCE ENGINEERING · CENTRALIZED DATA":"MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES"}</span><div><span>{user.email}</span><button onClick={signOut}>{stockLang==="ar"?"تسجيل الخروج":stockLang==="en"?"Sign out":"Déconnexion"}</button></div></header>}
     <div className={"eng-layout"+(hideNavigation?" eng-layout-no-nav":"")}>
       {!hideNavigation&&<aside className="eng-nav"><div className="eng-brand"><Wrench/><div><strong>Engineering</strong><small>Maintenance & Reliability</small></div></div>
         {tabs.filter(t=>!(embedded&&t.id==="equipment")).map(t=><button key={t.id} className={tab===t.id?"active":""} onClick={()=>setTab(t.id)}>{t.label}</button>)}
         <div className="eng-nav-bottom"><ShieldCheck size={15}/> Accès protégé par RLS</div>
       </aside>}
       <main className="eng-main">
-        <div className="eng-heading"><div><span className="eng-kicker">SOPHAL GMAO / ENGINEERING</span><h1>{tabs.find(t=>t.id===tab)?.label}</h1><p>Base centralisée · Référentiel Engineering · Synchronisation avec le magasin</p></div><div className="eng-actions"><input placeholder="Rechercher…" value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/> Actualiser</button></div></div>
+        <div className="eng-heading"><div><span className="eng-kicker">SOPHAL GMAO / ENGINEERING</span><h1>{tabs.find(t=>t.id===tab)?.label}</h1><p>{stockLang==="ar"?"قاعدة بيانات موحدة · مرجع الهندسة · مزامنة مع المخزن":stockLang==="en"?"Centralized database · Engineering register · Warehouse synchronization":"Base centralisée · Référentiel Engineering · Synchronisation avec le magasin"}</p></div><div className="eng-actions"><input placeholder={stockLang==="ar"?"بحث…":stockLang==="en"?"Search…":"Rechercher…"} value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/> {stockLang==="ar"?"تحديث":stockLang==="en"?"Refresh":"Actualiser"}</button></div></div>
         {notice&&<div className="eng-alert success"><CheckCircle2 size={16}/>{notice}</div>}{error&&<CenteredAlertPortal label="Erreur SOPHAL GMAO" zIndex={2147483600} onBackdropClick={()=>setError("")}><div className="eng-error-center-card" style={{boxSizing:"border-box",width:"min(520px, 100%)",maxWidth:"100%",maxHeight:"calc(100% - 28px)",overflowY:"auto",display:"flex",flexWrap:"wrap",alignItems:"center",gap:14,padding:"clamp(16px, 4vw, 26px)",borderRadius:18,background:"var(--surface, #fff)",boxShadow:"0 24px 80px rgba(0,0,0,.38)"}}><div className="eng-error-center-icon" style={{flex:"0 0 auto"}}><AlertTriangle size={28}/></div><div className="eng-error-center-copy" style={{flex:"1 1 220px",minWidth:0,overflowWrap:"anywhere"}}><strong>Erreur SOPHAL GMAO</strong><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",lineHeight:1.55}}>{error}</p></div><button type="button" className="eng-error-center-close" style={{flex:"1 1 100%",minHeight:44}} onClick={()=>setError("")}>Compris</button></div></CenteredAlertPortal>}
 
         {tab==="dashboard"&&<>
