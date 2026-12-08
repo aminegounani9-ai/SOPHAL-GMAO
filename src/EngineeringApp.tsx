@@ -645,6 +645,25 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     setBusy(false);
   }
 
+  function linkedRequestSummary(panneId: number | string) {
+    const linked = links.filter(link => String(link.panne_id) === String(panneId));
+    if (!linked.length) return "—";
+    return linked.map(link => {
+      const request = requests.find(row => String(row.id) === String(link.spare_part_request_id));
+      if (!request) return "Demande indisponible";
+      const items = requestItems.filter(item => String(item.request_id) === String(request.id));
+      const requested = items.reduce((sum, item) => sum + Number(item.requested_quantity || 0), 0);
+      const issued = items.reduce((sum, item) => sum + Number(item.issued_quantity || 0), 0);
+      const statusLabels: Record<string, string> = {
+        submitted: "En attente", approved: "Approuvée", partially_issued: "Sortie partielle",
+        fulfilled: "Délivrée", rejected: "Refusée", cancelled: "Annulée"
+      };
+      return (request.request_number || String(request.id)) + " · " +
+        (statusLabels[request.status] || request.status || "Statut inconnu") +
+        " · " + issued.toLocaleString("fr-FR") + "/" + requested.toLocaleString("fr-FR") + " délivrée(s)";
+    }).join(" ; ");
+  }
+
   async function saveOperatingTime(e: FormEvent) {
     e.preventDefault(); if (!db) return;
     const machine = machineByTag.get(timeForm.machine);
@@ -1032,7 +1051,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         {tab==="breakdowns"&&woForm.machine&&<section className="eng-panel"><PanelTitle title={"Historique de l'équipement · "+woForm.machine} meta={breakdowns.filter(x=>x.machine===woForm.machine).length+" pannes enregistrées"}/><DataTable headers={["WO","Date","Problème","Downtime","Statut"]} rows={breakdowns.filter(x=>x.machine===woForm.machine).slice(0,20).map(x=>[x.wo,x.date_panne,x.probleme,x.downtime+" min",x.statut])}/></section>}
         {tab==="breakdownList"&&<section className="eng-panel"><PanelTitle title="Historique des pannes & ordres de travail" meta={filteredBreakdowns.length+" affichées / "+breakdowns.length+" total"}/>
           <div className="eng-filter-row"><Field label="Unité"><select value={unitFilter} onChange={e=>setUnitFilter(e.target.value)}><option value="">Toutes les unités</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field><Field label="Statut"><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">Tous les statuts</option><option>Open</option><option>In progress</option><option>Close</option><option>Resolved</option></select></Field><Field label="Mois"><input type="month" value={monthFilter} onChange={e=>setMonthFilter(e.target.value)}/></Field><button className="eng-secondary" onClick={()=>{setUnitFilter("");setStatusFilter("");setMonthFilter("");setSearch("")}}>Réinitialiser</button></div>
-          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["WO","Date","Unité","Machine","Area","Problème","Service","Technicien","Pièces consommées","Downtime","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredBreakdowns.map(x=><tr key={x.id}><td><strong>{x.wo}</strong></td><td>{x.date_panne} {x.heure_panne}</td><td>{x.unite}</td><td>{x.machine}</td><td>{x.area||"—"}</td><td className="eng-cell-long">{x.probleme}</td><td>{x.service||"—"}</td><td>{x.technicien||"—"}</td><td className="eng-cell-long">{x.pieces_consommees||"—"}</td><td>{(x.downtime||0)+" min"}</td><td><StatusPill value={x.statut}/></td><td><button className="eng-icon-btn" onClick={()=>openBreakdown(x)} title="Modifier"><Pencil size={14}/></button></td></tr>)}</tbody></table>{!filteredBreakdowns.length&&<Empty text="Aucune panne ne correspond aux filtres."/ >}</div>
+          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["WO","Date","Unité","Machine","Area","Problème","Service","Technicien","Pièces consommées","Demande magasin · suivi","Downtime","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredBreakdowns.map(x=><tr key={x.id}><td><strong>{x.wo}</strong></td><td>{x.date_panne} {x.heure_panne}</td><td>{x.unite}</td><td>{x.machine}</td><td>{x.area||"—"}</td><td className="eng-cell-long">{x.probleme}</td><td>{x.service||"—"}</td><td>{x.technicien||"—"}</td><td className="eng-cell-long">{x.pieces_consommees||"—"}</td><td className="eng-cell-long">{linkedRequestSummary(x.id)}</td><td>{(x.downtime||0)+" min"}</td><td><StatusPill value={x.statut}/></td><td><button className="eng-icon-btn" onClick={()=>openBreakdown(x)} title="Modifier"><Pencil size={14}/></button></td></tr>)}</tbody></table>{!filteredBreakdowns.length&&<Empty text="Aucune panne ne correspond aux filtres."/ >}</div>
         </section>}
 
         {tab==="pm"&&<><section className="eng-kpis"><Kpi icon={<CalendarDays/>} label="PM à venir" value={pmUpcoming.toLocaleString("fr-FR")}/><Kpi icon={<Clock3/>} label="Dans la tolérance" value={pmWithinTolerance.toLocaleString("fr-FR")}/><Kpi icon={<AlertTriangle/>} label="Fin de tolérance proche" value={pmDueSoon.toLocaleString("fr-FR")}/><Kpi icon={<AlertTriangle/>} label="Hors tolérance" value={pmOverdue.toLocaleString("fr-FR")}/></section><section className="eng-panel"><PanelTitle title={editingPmId?"Modifier le planning PM":"Planifier une maintenance préventive"} meta="Machine · fréquence · tolérance · responsable · service · SOP"/>
