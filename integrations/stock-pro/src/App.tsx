@@ -117,7 +117,7 @@ const nav: { id: Page; icon: typeof LayoutDashboard; group: string }[] = [
   { id:"equipment", icon:ScanBarcode, group:"maintenance" },
   { id:"engBreakdowns", icon:Activity, group:"maintenance" },
   { id:"engBreakdownList", icon:ClipboardCheck, group:"maintenance" },
-  { id:"engPm", icon:CalendarDays, group:"maintenance" },
+  { id:"engPm", icon:ClipboardCheck, group:"maintenance" },
   { id:"engOperating", icon:Gauge, group:"maintenance" },
   { id:"engPeople", icon:Users, group:"maintenance" },
   { id:"engSop", icon:ShieldCheck, group:"maintenance" },
