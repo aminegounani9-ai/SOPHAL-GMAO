@@ -123,6 +123,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [units, setUnits] = useState<Row[]>([]);
   const [services, setServices] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
+  const [lookupLoading, setLookupLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
@@ -246,6 +247,55 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   }, [db, user, COMPANY_ID, stockCompatibilityVisible]);
 
   useEffect(() => { void load(); }, [load]);
+
+  // Load the small set of lookup data used by the breakdown form independently.
+  // The form no longer waits for the full maintenance history, PM, stock and reports queries.
+  useEffect(() => {
+    if (!db || !user) return;
+    let cancelled = false;
+    const loadBreakdownLookups = async () => {
+      setLookupLoading(true);
+      try {
+        const [equipmentResult, unitsResult, sitesResult, servicesResult] = await Promise.all([
+          db.from("org_equipment")
+            .select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status")
+            .eq("company_id", COMPANY_ID).order("equipment_tag").limit(2000),
+          db.from("org_units").select("id,code,name,site_id,service_id,department_id")
+            .eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id").limit(500),
+          db.from("org_sites").select("id,code,name")
+            .eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id").limit(200),
+          db.from("org_services").select("id,code,name,site_id,unit_id")
+            .eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id").limit(500)
+        ]);
+        const failed = [equipmentResult, unitsResult, sitesResult, servicesResult].find(result => result.error);
+        if (failed?.error) throw failed.error;
+        if (cancelled) return;
+        const equipmentRows = equipmentResult.data || [];
+        const unitRows = unitsResult.data || [];
+        const siteRows = sitesResult.data || [];
+        const unitNames = new Map(unitRows.map((x: any) => [x.id, normalizeUnitCode(x.code || x.name)]));
+        const siteNames = new Map(siteRows.map((x: any) => [x.id, [x.code, x.name].filter(Boolean).join(" · ")]));
+        setMachines(equipmentRows.map((x: any) => ({
+          id: x.engineering_legacy_id ?? x.id, org_equipment_id: x.id, source_system: x.source_system,
+          tag: x.equipment_tag, designation: x.name, unite: x.source_unit || unitNames.get(x.unit_id) || "",
+          site: x.source_site || siteNames.get(x.site_id) || "", marque: x.manufacturer, modele: x.model,
+          numero_serie: x.serial_number, groupe: x.source_group || "", zone: x.source_zone || x.location || "",
+          date_mise_service: x.engineering_date_mise_service || x.commissioned_at || "",
+          commentaire: x.engineering_comment || x.notes || "", unit_id: x.unit_id, site_id: x.site_id,
+          service_id: x.service_id, department_id: x.department_id, status: x.status, actif: x.is_active, raw: x
+        })));
+        setUnits(unitRows);
+        setSites(siteRows);
+        setServices(servicesResult.data || []);
+      } catch (lookupError: any) {
+        if (!cancelled) setError(lookupError?.message || "Impossible de charger les unités et équipements.");
+      } finally {
+        if (!cancelled) setLookupLoading(false);
+      }
+    };
+    void loadBreakdownLookups();
+    return () => { cancelled = true; };
+  }, [db, user?.id, COMPANY_ID]);
   useEffect(() => {
     let cancelled = false;
     if (!qrMachine) { setQrImageData(""); return; }
@@ -945,8 +995,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           <form className="eng-form" onSubmit={saveBreakdown}>
             <Field label="N° WO / Référence"><input value={woForm.wo} onChange={e=>setWoForm({...woForm,wo:e.target.value})} placeholder="Généré automatiquement si vide"/></Field>
             <Field label="Date et heure de la panne *"><input type="datetime-local" required value={woForm.date_panne} onChange={e=>setWoForm({...woForm,date_panne:e.target.value})}/></Field>
-            <Field label="Unité *"><select required value={woForm.unite} onChange={e=>setWoForm({...woForm,unite:e.target.value,machine:""})}><option value="">Sélectionner...</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field>
-            <Field label="Machine *"><select required value={woForm.machine} onChange={e=>{const m=machineByTag.get(e.target.value);setWoForm(v=>({...v,machine:e.target.value,area:m?.zone||v.area,unite:m?.unite||v.unite}));}}><option value="">Sélectionner...</option>{machines.filter(x=>!woForm.unite||x.unite===woForm.unite).map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field>
+            <Field label="Unité *"><select required value={woForm.unite} onChange={e=>setWoForm({...woForm,unite:e.target.value,machine:""})}><option value="">{lookupLoading && engineeringUnits.length===0 ? "Chargement des unités..." : "Sélectionner..."}</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field>
+            <Field label="Machine *"><select required value={woForm.machine} onChange={e=>{const m=machineByTag.get(e.target.value);setWoForm(v=>({...v,machine:e.target.value,area:m?.zone||v.area,unite:m?.unite||v.unite}));}}><option value="">{lookupLoading && machines.length===0 ? "Chargement des équipements..." : machines.length===0 ? "Aucun équipement disponible" : "Sélectionner..."}</option>{machines.filter(x=>!woForm.unite||normalizeUnitCode(x.unite)===normalizeUnitCode(woForm.unite)).map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field>
             <Field label="Scanner / saisir le tag équipement"><div className="eng-inline-fields"><input value={machineScanValue} placeholder="Scanner USB ou saisir le tag" onChange={e=>setMachineScanValue(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();const m=machineByTag.get(machineScanValue.trim());if(m){setWoForm(v=>({...v,machine:m.tag,unite:m.unite||v.unite,area:m.zone||v.area}));setMachineScanValue("");setNotice("Équipement "+m.tag+" associé à la panne.");}else setError("Aucun équipement ne correspond à ce tag.");}}}/><button type="button" className="eng-secondary" onClick={()=>{const m=machineByTag.get(machineScanValue.trim());if(m){setWoForm(v=>({...v,machine:m.tag,unite:m.unite||v.unite,area:m.zone||v.area}));setMachineScanValue("");setNotice("Équipement "+m.tag+" associé à la panne.");}else setError("Aucun équipement ne correspond à ce tag.");}}><ScanBarcode size={15}/> Associer</button></div></Field>
             <Field label="Zone / Area"><input list="eng-zones" value={woForm.area} onChange={e=>setWoForm({...woForm,area:e.target.value})}/><datalist id="eng-zones">{machines.map(x=>x.zone).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).map(x=><option key={x} value={x}/>)}</datalist></Field>
             <Field label="Problème / Symptôme *" wide><textarea required rows={3} value={woForm.probleme} onChange={e=>setWoForm({...woForm,probleme:e.target.value})} placeholder="Décrire l'anomalie, le défaut ou le symptôme constaté..."/></Field>
