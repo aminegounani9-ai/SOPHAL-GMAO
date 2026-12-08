@@ -39,6 +39,8 @@ export default function MobileWarehouseAssistant(props:Props) {
   const videoRef=useRef<HTMLVideoElement|null>(null);
   const streamRef=useRef<MediaStream|null>(null);
   const zxingRef=useRef<BrowserMultiFormatReader|null>(null);
+  const scannerControlsRef=useRef<{stop:()=>void}|null>(null);
+  const nativeScanFrameRef=useRef<number|null>(null);
   const cameraSessionRef=useRef(0);
   const cameraStartingRef=useRef(false);
   const [scanKey,setScanKey]=useState(0);
@@ -99,6 +101,31 @@ export default function MobileWarehouseAssistant(props:Props) {
       await video.play();
       if(session!==cameraSessionRef.current||!scanOpenRef.current)return;
       setCameraReady(true);
+      // Native QR detection is used where supported; ZXing remains active as
+      // the cross-browser and 1D-barcode fallback.
+      const NativeBarcodeDetector=(window as any).BarcodeDetector;
+      if(NativeBarcodeDetector){
+        try{
+          const detector=new NativeBarcodeDetector({formats:["qr_code"]});
+          let nativeBusy=false;
+          const detectFrame=async()=>{
+            if(session!==cameraSessionRef.current||!scanOpenRef.current)return;
+            if(!nativeBusy&&video.readyState>=2){
+              nativeBusy=true;
+              try{
+                const found=await detector.detect(video);
+                const value=found.find((item:any)=>item.rawValue)?.rawValue;
+                if(value){void selectScannedCode(String(value).trim());return;}
+              }catch(error){console.debug("Native QR detector fallback",error);}
+              finally{nativeBusy=false;}
+            }
+            if(session===cameraSessionRef.current&&scanOpenRef.current){
+              nativeScanFrameRef.current=window.requestAnimationFrame(()=>{void detectFrame();});
+            }
+          };
+          nativeScanFrameRef.current=window.requestAnimationFrame(()=>{void detectFrame();});
+        }catch(error){console.debug("Native QR detector unavailable",error);}
+      }
       // Attach the already-authorized camera stream through ZXing's continuous
       // stream scanner. This keeps decoding active frame-after-frame (QR + 1D
       // barcodes), instead of relying on a one-shot video-element decode.
@@ -121,6 +148,7 @@ export default function MobileWarehouseAssistant(props:Props) {
         controls.stop();
         return;
       }
+      scannerControlsRef.current=controls;
     }catch(error){
       if(session===cameraSessionRef.current){
         const active=streamRef.current||pendingStream;
@@ -148,6 +176,9 @@ export default function MobileWarehouseAssistant(props:Props) {
       if(scanTimerRef.current)window.clearTimeout(scanTimerRef.current);
       cameraSessionRef.current++;
       cameraStartingRef.current=false;
+      if(nativeScanFrameRef.current!==null)window.cancelAnimationFrame(nativeScanFrameRef.current);
+      nativeScanFrameRef.current=null;
+      scannerControlsRef.current?.stop();scannerControlsRef.current=null;
       try{(zxingRef.current as any)?.reset();}catch{}
       zxingRef.current=null;
       const video=videoRef.current;
@@ -172,6 +203,9 @@ export default function MobileWarehouseAssistant(props:Props) {
     // can leave the camera indicator active.
     if(scanTimerRef.current)window.clearTimeout(scanTimerRef.current);
     scanTimerRef.current=undefined;
+    if(nativeScanFrameRef.current!==null)window.cancelAnimationFrame(nativeScanFrameRef.current);
+    nativeScanFrameRef.current=null;
+    scannerControlsRef.current?.stop();scannerControlsRef.current=null;
     try{(zxingRef.current as any)?.reset();}catch(error){console.warn("Scanner reset failed",error);}
     zxingRef.current=null;
     const video=videoRef.current;
@@ -196,6 +230,8 @@ export default function MobileWarehouseAssistant(props:Props) {
     setScanError("");
     try{
       const candidates=[raw];
+      const equipmentPrefix=raw.match(/^SOPHAL-EQ\s*:\s*(.+)$/i);
+      if(equipmentPrefix)candidates.push(equipmentPrefix[1].trim());
       try{const parsed=new URL(raw,window.location.origin);for(const key of ["sku","id","equipment","equipment_id","equipmentId","equipment_tag","equipmentTag","product","product_id","productId","part","part_number","barcode","manufacturer_reference"])candidates.push(parsed.searchParams.get(key)||"");const last=parsed.pathname.split("/").filter(Boolean).pop()||"";if(last)candidates.push(decodeURIComponent(last));}catch{}
       try{const parsed=JSON.parse(raw);for(const key of ["sku","barcode","part_number","manufacturer_reference","product_id","productId","equipment_id","equipmentId","equipment_tag","equipmentTag","equipment","id"])candidates.push(parsed[key]||"");}catch{}
       const normalized=[...new Set(candidates.map(v=>String(v||"").trim()).filter(Boolean))];
@@ -254,6 +290,9 @@ export default function MobileWarehouseAssistant(props:Props) {
     setCameraStarting(false);
     cameraSessionRef.current++;
     cameraStartingRef.current=false;
+    if(nativeScanFrameRef.current!==null)window.cancelAnimationFrame(nativeScanFrameRef.current);
+    nativeScanFrameRef.current=null;
+    scannerControlsRef.current?.stop();scannerControlsRef.current=null;
     try{(zxingRef.current as any)?.reset();}catch(error){console.warn("Scanner reset failed",error);}
     zxingRef.current=null;
     const video=videoRef.current;
