@@ -12,6 +12,7 @@ const StockProApp = lazy(async () => {
   // Final shared header overrides must load after every module stylesheet.
   await import("../integrations/stock-pro/src/sophal-header-fix.css");
   await import("../integrations/stock-pro/src/sophal-navigation.css");
+  await import("../integrations/stock-pro/src/sophal-unified-ui.css");
   return import("../integrations/stock-pro/src/App");
 });
 
