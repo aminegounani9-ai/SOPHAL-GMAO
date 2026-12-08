@@ -635,15 +635,10 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         setError("WO enregistré, mais la demande magasin n’a pas été créée : " + (requestError?.message || "Identifiant de demande absent") + ". Le formulaire de panne est conservé pour réessayer.");
         setBusy(false); await load(); return;
       }
-      const { data: requestRecord, error: requestLookupError } = await db.from("spare_part_requests").select("id,request_number,status").eq("id", createdRequestId).eq("company_id", COMPANY_ID).single();
-      if (requestLookupError || !requestRecord) {
-        setError("Demande créée et liée au WO, mais récupération de son code impossible : " + (requestLookupError?.message || ""));
-        setBusy(false); await load(); return;
-      }
-      setLinkedRequestCode(requestRecord.request_number);
+      setLinkedRequestCode(requestNumber);
       requestCreated = true;
       if (sendRequest) {
-        setNotice("Demande " + requestRecord.request_number + " créée et envoyée au circuit d’approbation. Le WO " + wo + " est conservé et lié à cette demande.");
+        setNotice("Demande " + requestNumber + " créée et envoyée au circuit d’approbation. Le WO " + wo + " est conservé et lié à cette demande.");
         setWoForm(v => ({ ...v, wo }));
         setPieceEntryMode("store_request");
         await load(); setBusy(false); return;
