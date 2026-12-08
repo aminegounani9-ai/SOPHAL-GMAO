@@ -549,7 +549,7 @@ export default function App() {
 
   const loadNotifications = useCallback(async () => {
     if(!supabase||!company||!session?.user?.id)return;
-    const {data,error}=await fetchAllRows(() => supabase!.from("notifications").select("id,title,message,notification_type,entity_type,entity_id,is_read,created_at").eq("company_id",company.id).eq("recipient_user_id",session.user.id).neq("notification_type","project_update").neq("notification_type","project_task").order("created_at",{ascending:false}).order("id",{ascending:false}));
+    const {data,error}=await fetchAllRows(() => supabase!.from("notifications").select("id,title,message,notification_type,entity_type,entity_id,is_read,created_at").eq("company_id",company.id).eq("recipient_user_id",session.user.id).order("created_at",{ascending:false}).order("id",{ascending:false}));
     if(error){console.warn("Notifications unavailable:",error.message);return;}
     const rows=(data??[]) as AppNotification[];
     const previous=seenNotificationIdsRef.current;
@@ -674,12 +674,12 @@ export default function App() {
   async function markNotificationRead(item:AppNotification){
     if(!supabase||!session?.user?.id)return;
     if(!item.is_read){const {error}=await supabase!.from("notifications").update({is_read:true}).eq("id",item.id).eq("recipient_user_id",session.user.id);if(error){flash("error",error.message);return;}setNotifications(list=>list.map(n=>n.id===item.id?{...n,is_read:true}:n));}
-    if(item.entity_type==="spare_part_request")setPage("requests");if(item.entity_type==="project"||item.entity_type==="project_task")setPage("projects");if(item.entity_type==="team_user")setPage("users");setNotificationsOpen(false);
+    if(item.entity_type==="spare_part_request"||item.entity_type==="spare_part_requests")setPage("requests");if(item.entity_type==="project"||item.entity_type==="project_task"||item.entity_type==="task")setPage("projects");if(item.entity_type==="team_user")setPage("users");if(item.entity_type==="stock_transfer"||item.entity_type==="transfer")setPage("transfers");if(item.entity_type==="inventory_count"||item.entity_type==="inventory")setPage("inventory");if(item.entity_type==="stock_movement"||item.entity_type==="movement")setPage("stock");if(item.entity_type==="storage_location"||item.entity_type==="location")setPage("locations");if(item.entity_type==="equipment"||item.entity_type==="org_equipment")setPage("equipment");if(item.entity_type==="panne"||item.entity_type==="work_order")setPage("engBreakdownList");setNotificationsOpen(false);
   }
   async function markAllNotificationsRead(){
     if(!supabase||!company||!session?.user?.id)return;
     const unread=notifications.filter(n=>!n.is_read);if(!unread.length)return;
-    const {error}=await supabase!.from("notifications").update({is_read:true}).eq("company_id",company.id).eq("recipient_user_id",session.user.id).eq("is_read",false).neq("notification_type","project_update").neq("notification_type","project_task");
+    const {error}=await supabase!.from("notifications").update({is_read:true}).eq("company_id",company.id).eq("recipient_user_id",session.user.id).eq("is_read",false);
     if(error){flash("error",error.message);return;}setNotifications(list=>list.map(n=>({...n,is_read:true})));
   }
 
