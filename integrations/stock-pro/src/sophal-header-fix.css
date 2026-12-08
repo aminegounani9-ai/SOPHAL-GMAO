@@ -251,3 +251,40 @@
     border-radius:7px!important;
   }
 }
+
+
+/* Final compact header mark: smaller on desktop and mobile, never clipped. */
+#root .app-shell.gmao-v2 .topbar .mobile-brand .brand-mark.app-brand-mark{
+  flex:0 0 25px!important;
+  width:25px!important;
+  min-width:25px!important;
+  height:25px!important;
+  min-height:25px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+#root .app-shell.gmao-v2 .topbar .mobile-brand .app-brand-image{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+@media(max-width:760px){
+  #root .app-shell.gmao-v2 .topbar .mobile-brand .brand-mark.app-brand-mark{
+    flex:0 0 22px!important;
+    width:22px!important;
+    min-width:22px!important;
+    height:22px!important;
+    min-height:22px!important;
+  }
+}
