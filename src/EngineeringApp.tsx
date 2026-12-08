@@ -143,7 +143,6 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [woPieces, setWoPieces] = useState<Row[]>([]);
   const [pieceDraft, setPieceDraft] = useState({ piece_id: "", quantity: "1" });
   const [pieceEntryMode, setPieceEntryMode] = useState<"team_available" | "store_request">("team_available");
-  const [linkedRequestCode, setLinkedRequestCode] = useState("");
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [pendingStoreRequest, setPendingStoreRequest] = useState<Row | null>(null);
   const [pmForm, setPmForm] = useState(blankPM());
@@ -611,7 +610,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       const requestNumber = pendingStoreRequest.requestNumber;
       setPendingStoreRequest(null);
       setNotice("Ordre de travail " + wo + " enregistré. Demande " + requestNumber + " liée à l’OT et transmise au circuit d’approbation magasin.");
-      setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceEntryMode("team_available"); setLinkedRequestCode("");
+      setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceEntryMode("team_available");
       setRequestModalOpen(false);
       await load(); setBusy(false); return;
     }
@@ -985,7 +984,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setPersonFormOpen(false)}>Annuler</button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div>
         </form></section>}</>}
 
-        {requestModalOpen && (()=>{const selected=machineByTag.get(woForm.machine);return <div className="eng-original-request-host"><SpareParts companyId={COMPANY_ID} products={parts} categories={stockCategories} warehouses={stockWarehouses} myScopes={myScopes} role={currentRole||membershipRole||"technician"} access={requestAccess||{isAdmin:false,canView:true,canCreate:true,canEdit:false,canDelete:false,canApprove:false,canIssue:false,canReceive:false,canTransfer:false,canInventory:false}} lang={stockLang} view="requests" initialEquipmentId={selected?.org_equipment_id||null} initialWorkOrderReference={woForm.wo} requestModalOnly onSaved={async()=>{await load();}} onRequestCreated={request=>{setPendingStoreRequest(request);setLinkedRequestCode(request.requestNumber);setNotice("Demande "+request.requestNumber+" envoyée. Les pièces et le code de traçabilité sont repris dans la saisie de panne.");setRequestModalOpen(false);}} /></div>;})()}
+        {requestModalOpen && (()=>{const selected=machineByTag.get(woForm.machine);return <div className="eng-original-request-host"><SpareParts companyId={COMPANY_ID} products={parts} categories={stockCategories} warehouses={stockWarehouses} myScopes={myScopes} role={currentRole||membershipRole||"technician"} access={requestAccess||{isAdmin:false,canView:true,canCreate:true,canEdit:false,canDelete:false,canApprove:false,canIssue:false,canReceive:false,canTransfer:false,canInventory:false}} lang={stockLang} view="requests" initialEquipmentId={selected?.org_equipment_id||null} initialWorkOrderReference={woForm.wo} requestModalOnly onSaved={async()=>{await load();}} onRequestCreated={request=>{setPendingStoreRequest(request);setNotice("Demande "+request.requestNumber+" envoyée. Les pièces et le code de traçabilité sont repris dans la saisie de panne.");setRequestModalOpen(false);}} /></div>;})()}
         {tab==="breakdowns"&&<section className="eng-panel"><PanelTitle title={editingBreakdownId?"Modifier l'ordre de travail":"Déclaration complète d'une panne"} meta="Identification · Description · Intervention · Pièces consommées" action={editingBreakdownId?<button className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([])}}>Nouvelle panne</button>:null}/>
           {editingBreakdownId && links.some(x=>String(x.panne_id)===String(editingBreakdownId)) && <div className="eng-help" role="status">Cet OT possède une demande magasin liée : l’équipement et la référence WO sont verrouillés pour conserver la traçabilité Engineering ↔ Magasin.</div>}
           <form className="eng-form" onSubmit={saveBreakdown}>
