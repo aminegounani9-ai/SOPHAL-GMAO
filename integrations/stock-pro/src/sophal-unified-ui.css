@@ -200,3 +200,265 @@
   .app-shell.gmao-v2 .engineering-app .eng-inline-fields button{grid-column:1/-1}
 }
 
+
+
+/* SOPHAL GMAO — refined notification experience and clean original logo.
+   The SOPHAL logo artwork is kept unchanged; only its decorative frame is removed. */
+#root .app-shell.gmao-v2 .sidebar .brand .brand-mark.app-brand-mark,
+#root .app-shell.gmao-v2 .topbar .mobile-brand .brand-mark.app-brand-mark{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 48px!important;
+  width:48px!important;
+  min-width:48px!important;
+  height:48px!important;
+  min-height:48px!important;
+  padding:0!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  outline:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+#root .app-shell.gmao-v2 .sidebar .brand .app-brand-image,
+#root .app-shell.gmao-v2 .topbar .mobile-brand .app-brand-image{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  outline:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+#root .app-shell.gmao-v2 .sidebar .brand{
+  min-height:76px!important;
+  padding:7px 8px 17px!important;
+  border-bottom:0!important;
+  gap:12px!important;
+}
+#root .app-shell.gmao-v2 .topbar .mobile-brand{
+  gap:8px!important;
+}
+@media(max-width:1100px) and (min-width:761px){
+  #root .app-shell.gmao-v2 .sidebar .brand .brand-mark.app-brand-mark{
+    flex-basis:44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;
+  }
+}
+@media(max-width:760px){
+  #root .app-shell.gmao-v2 .topbar .mobile-brand .brand-mark.app-brand-mark{
+    flex-basis:40px!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;
+  }
+  #root .app-shell.gmao-v2 .sidebar .brand .brand-mark.app-brand-mark{
+    flex-basis:48px!important;width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important;
+  }
+}
+#root .app-shell.gmao-v2 .notification-wrap{position:relative;isolation:isolate}
+#root .app-shell.gmao-v2 .notification-trigger{
+  position:relative!important;
+  overflow:visible!important;
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,background .22s ease!important;
+}
+#root .app-shell.gmao-v2 .notification-trigger:hover{transform:translateY(-2px) scale(1.025)!important}
+#root .app-shell.gmao-v2 .notification-trigger.is-open{
+  transform:scale(1.04)!important;
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--sg-primary) 13%,transparent),0 8px 22px rgba(20,70,60,.15)!important;
+}
+#root .app-shell.gmao-v2 .notification-badge{
+  display:grid!important;place-items:center!important;
+  min-width:19px!important;height:19px!important;padding:0 5px!important;
+  border:2px solid var(--sg-surface)!important;border-radius:999px!important;
+  background:linear-gradient(135deg,#ff7180,#dc354f)!important;
+  color:#fff!important;font-size:9px!important;font-weight:850!important;
+  box-shadow:0 3px 10px rgba(220,53,79,.32)!important;
+  animation:sophal-notification-pulse 2.4s ease-in-out infinite;
+}
+#root .app-shell.gmao-v2 .notification-popover{
+  width:min(440px,calc(100vw - 28px))!important;
+  max-height:min(620px,calc(100dvh - 112px))!important;
+  border:1px solid var(--sg-line)!important;
+  border-radius:19px!important;
+  background:var(--sg-surface)!important;
+  color:var(--sg-text)!important;
+  box-shadow:0 26px 76px rgba(12,42,38,.22),0 5px 18px rgba(12,42,38,.08)!important;
+  transform-origin:top right;
+  animation:sophal-notification-panel-in .26s cubic-bezier(.2,.8,.2,1) both!important;
+}
+#root .app-shell.gmao-v2 .notification-popover-head{
+  position:relative!important;
+  display:flex!important;align-items:flex-start!important;justify-content:space-between!important;
+  flex-wrap:wrap!important;gap:12px!important;
+  padding:17px 18px 14px!important;
+  border-bottom:1px solid var(--sg-line)!important;
+  background:linear-gradient(135deg,var(--sg-surface),var(--sg-surface-2))!important;
+}
+#root .app-shell.gmao-v2 .notification-popover-head>div:first-child{
+  display:grid!important;gap:5px!important;min-width:110px!important;
+}
+#root .app-shell.gmao-v2 .notification-popover-head>div:first-child b{
+  color:var(--sg-text)!important;font:800 15px/1.25 Manrope,"DM Sans",sans-serif!important;letter-spacing:-.25px!important;
+}
+#root .app-shell.gmao-v2 .notification-popover-head>div:first-child small{
+  color:var(--sg-muted)!important;font-size:10px!important;font-weight:650!important;
+}
+#root .app-shell.gmao-v2 .notification-head-actions{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  flex-wrap:wrap!important;gap:6px!important;max-width:100%!important;
+}
+#root .app-shell.gmao-v2 .notification-head-actions .gsp-notification-action{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+  min-height:32px!important;padding:7px 9px!important;
+  border:1px solid var(--sg-line)!important;border-radius:9px!important;
+  background:var(--sg-surface)!important;color:var(--sg-text)!important;
+  font-size:9px!important;font-weight:800!important;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease!important;
+}
+#root .app-shell.gmao-v2 .notification-head-actions .gsp-notification-action:hover:not(:disabled){
+  transform:translateY(-1px)!important;border-color:var(--sg-primary)!important;
+  background:var(--sg-surface-2)!important;color:var(--sg-primary-hover)!important;
+}
+#root .app-shell.gmao-v2 .notification-head-actions .gsp-notification-action.is-danger{
+  color:#b4474b!important;border-color:#efd5d2!important;background:#fff8f6!important;
+}
+#root .app-shell.gmao-v2 .notification-head-actions .gsp-notification-action:disabled{opacity:.42!important}
+#root .app-shell.gmao-v2 .notification-list{
+  display:block!important;min-height:0!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;scrollbar-width:thin;
+  scrollbar-color:var(--sg-line) transparent;
+}
+#root .app-shell.gmao-v2 .notification-item{
+  position:relative!important;
+  display:grid!important;grid-template-columns:38px minmax(0,1fr) 8px!important;
+  align-items:start!important;gap:11px!important;
+  min-height:78px!important;padding:14px 17px!important;
+  border:0!important;border-bottom:1px solid var(--sg-line)!important;
+  background:var(--sg-surface)!important;color:var(--sg-text)!important;
+  text-align:start!important;
+  transition:background .18s ease,transform .18s ease!important;
+  animation:sophal-notification-row-in .3s both;
+}
+#root .app-shell.gmao-v2 .notification-item:nth-child(1){animation-delay:0ms}
+#root .app-shell.gmao-v2 .notification-item:nth-child(2){animation-delay:35ms}
+#root .app-shell.gmao-v2 .notification-item:nth-child(3){animation-delay:70ms}
+#root .app-shell.gmao-v2 .notification-item:nth-child(4){animation-delay:105ms}
+#root .app-shell.gmao-v2 .notification-item:nth-child(5){animation-delay:140ms}
+#root .app-shell.gmao-v2 .notification-item:hover{background:var(--sg-surface-2)!important}
+#root .app-shell.gmao-v2 .notification-item.unread{
+  background:color-mix(in srgb,var(--sg-primary) 6%,var(--sg-surface))!important;
+}
+#root .app-shell.gmao-v2 .notification-item-icon{
+  width:38px!important;height:38px!important;display:grid!important;place-items:center!important;
+  border:1px solid color-mix(in srgb,var(--sg-primary) 16%,var(--sg-line))!important;
+  border-radius:12px!important;background:var(--sg-surface-2)!important;color:var(--sg-primary)!important;
+}
+#root .app-shell.gmao-v2 .notification-item-copy{display:grid!important;gap:5px!important;min-width:0!important}
+#root .app-shell.gmao-v2 .notification-item-copy b{
+  color:var(--sg-text)!important;font-size:11px!important;font-weight:850!important;line-height:1.4!important;
+}
+#root .app-shell.gmao-v2 .notification-item-copy small{
+  color:var(--sg-muted)!important;font-size:10px!important;line-height:1.55!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#root .app-shell.gmao-v2 .notification-item-copy time{
+  color:var(--sg-muted)!important;font-size:9px!important;font-weight:650!important;
+}
+#root .app-shell.gmao-v2 .notification-unread-dot{
+  width:8px!important;height:8px!important;margin-top:5px!important;border-radius:50%!important;
+  background:var(--sg-primary)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--sg-primary) 13%,transparent)!important;
+}
+#root .app-shell.gmao-v2 .notification-empty{
+  min-height:210px!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  flex-direction:column!important;gap:9px!important;padding:25px!important;
+  color:var(--sg-muted)!important;text-align:center!important;
+}
+#root .app-shell.gmao-v2 .notification-empty>svg{
+  width:42px!important;height:42px!important;padding:10px!important;border-radius:14px!important;
+  background:var(--sg-surface-2)!important;color:var(--sg-primary)!important;
+}
+#root .app-shell.gmao-v2 .notification-empty b{color:var(--sg-text)!important;font-size:12px!important;font-weight:850!important}
+#root .app-shell.gmao-v2 .notification-empty small{color:var(--sg-muted)!important;font-size:10px!important}
+#root .app-shell.gmao-v2 .gsp-live-notification-toast{
+  animation:sophal-notification-toast-in .42s cubic-bezier(.2,.85,.25,1) both;
+  border-color:color-mix(in srgb,var(--sg-primary) 25%,var(--sg-line))!important;
+  background:color-mix(in srgb,var(--sg-surface) 94%,transparent)!important;
+  box-shadow:0 22px 65px rgba(8,40,35,.24)!important;
+}
+#root .app-shell.gmao-v2 .gsp-live-notification-toast>span:first-child{
+  background:var(--sg-primary)!important;color:#fff!important;
+  box-shadow:0 5px 16px color-mix(in srgb,var(--sg-primary) 25%,transparent)!important;
+  animation:sophal-notification-icon-pop .48s cubic-bezier(.2,.8,.2,1) both;
+}
+#root .app-shell.gmao-v2 .gsp-live-notification-toast>button:last-child:hover{transform:scale(1.12);opacity:.8}
+@keyframes sophal-notification-panel-in{
+  from{opacity:0;transform:translateY(-9px) scale(.975);filter:blur(3px)}
+  to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+@keyframes sophal-notification-row-in{
+  from{opacity:0;transform:translateY(7px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes sophal-notification-toast-in{
+  0%{opacity:0;transform:translate3d(0,-14px,0) scale(.97)}
+  65%{opacity:1;transform:translate3d(0,2px,0) scale(1.005)}
+  100%{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes sophal-notification-icon-pop{
+  0%{transform:scale(.72) rotate(-12deg)}
+  70%{transform:scale(1.08) rotate(4deg)}
+  100%{transform:scale(1) rotate(0)}
+}
+@keyframes sophal-notification-pulse{
+  0%,100%{box-shadow:0 3px 10px rgba(220,53,79,.28)!important}
+  50%{box-shadow:0 3px 13px rgba(220,53,79,.5),0 0 0 4px rgba(220,53,79,.10)!important}
+}
+.app-shell.gmao-v2.theme-dark .notification-popover-head{
+  background:linear-gradient(135deg,#142b32,#18343a)!important;
+}
+.app-shell.gmao-v2.theme-dark .notification-head-actions .gsp-notification-action{
+  background:#19343a!important;border-color:#34535a!important;color:#d9e9e1!important;
+}
+.app-shell.gmao-v2.theme-dark .notification-head-actions .gsp-notification-action.is-danger{
+  background:#3b292a!important;border-color:#6c4445!important;color:#ffb2ac!important;
+}
+.app-shell.gmao-v2.theme-dark .notification-item.unread{
+  background:rgba(34,137,119,.13)!important;
+}
+.app-shell.gmao-v2.theme-dark .notification-item-icon{
+  background:#1c3c40!important;border-color:#35595a!important;color:#8bd5bc!important;
+}
+@media(max-width:760px){
+  #root .app-shell.gmao-v2 .notification-popover{
+    position:fixed!important;top:108px!important;left:10px!important;right:10px!important;
+    width:auto!important;max-width:none!important;max-height:calc(100dvh - 126px)!important;
+    border-radius:17px!important;transform-origin:top center!important;
+  }
+  #root .app-shell.gmao-v2 .notification-popover-head{padding:13px!important;gap:9px!important}
+  #root .app-shell.gmao-v2 .notification-head-actions{width:100%!important;justify-content:stretch!important}
+  #root .app-shell.gmao-v2 .notification-head-actions .gsp-notification-action{
+    flex:1 1 calc(50% - 6px)!important;min-width:0!important;min-height:36px!important;
+    padding:7px 6px!important;font-size:9px!important;
+  }
+  #root .app-shell.gmao-v2 .notification-item{grid-template-columns:35px minmax(0,1fr) 8px!important;padding:12px!important;min-height:72px!important}
+  #root .app-shell.gmao-v2 .notification-item-icon{width:35px!important;height:35px!important}
+  #root .app-shell.gmao-v2 .gsp-live-notification-toast{
+    top:max(108px,env(safe-area-inset-top))!important;left:12px!important;right:12px!important;
+    width:auto!important;max-width:none!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #root .app-shell.gmao-v2 .notification-popover,
+  #root .app-shell.gmao-v2 .notification-item,
+  #root .app-shell.gmao-v2 .notification-badge,
+  #root .app-shell.gmao-v2 .gsp-live-notification-toast,
+  #root .app-shell.gmao-v2 .gsp-live-notification-toast>span:first-child{
+    animation:none!important;transition:none!important;
+  }
+}
