@@ -60,6 +60,9 @@
   .app-shell.gmao-v2 .topbar{padding-inline:18px}
 }
 @media(max-width:760px){
+  .app-shell.gmao-v2>.sidebar:not(.mobile-nav-open) .nav-group{display:contents!important}
+  .app-shell.gmao-v2>.sidebar:not(.mobile-nav-open) .nav-group-toggle{display:none!important}
+  .app-shell.gmao-v2>.sidebar:not(.mobile-nav-open) .nav-group-items{display:contents!important}
   .app-shell.gmao-v2>.sidebar{width:min(310px,86vw);flex-basis:auto;padding:20px 13px 16px}
   .app-shell.gmao-v2>.sidebar .nav-group{display:grid!important;gap:4px!important}
   .app-shell.gmao-v2 .nav-group-toggle{display:flex!important;min-height:38px}
