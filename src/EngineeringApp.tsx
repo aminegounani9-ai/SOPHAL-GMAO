@@ -141,6 +141,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [editingBreakdownId, setEditingBreakdownId] = useState<number | null>(null);
   const [woPieces, setWoPieces] = useState<Row[]>([]);
   const [pieceDraft, setPieceDraft] = useState({ piece_id: "", quantity: "1" });
+  const [pieceEntryMode, setPieceEntryMode] = useState<"team_available" | "store_request">("team_available");
   const [pmForm, setPmForm] = useState(blankPM());
   const [editingPmId, setEditingPmId] = useState<number | null>(null);
   const [completeForm, setCompleteForm] = useState({ pmId: "", technicien: "", date_debut: localDateTime(), date_fin: localDateTime(), downtime: "0", commentaire: "" });
@@ -506,7 +507,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
 
   function openBreakdown(row?: Row) {
     if (!row) {
-      setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceDraft({ piece_id: "", quantity: "1" }); setTab("breakdowns"); return;
+      setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceDraft({ piece_id: "", quantity: "1" }); setPieceEntryMode("team_available"); setTab("breakdowns"); return;
     }
     setEditingBreakdownId(row.id);
     setWoForm({
@@ -517,7 +518,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       date_fin: row.date_fin ? String(row.date_fin).replace(" ", "T").slice(0, 16) : "",
       downtime: String(row.downtime || 0), statut: row.statut || "Open"
     });
-    setWoPieces(panneParts.filter(x => x.panne_id === row.id).map(x => ({ id: x.id, piece_id: String(x.piece_id || ""), quantity: String(x.quantite || 1), nom: x.nom, reference: x.reference, existing: true })));
+    setWoPieces(panneParts.filter(x => x.panne_id === row.id).map(x => ({ id: x.id, piece_id: String(x.piece_id || ""), quantity: String(x.quantite || 1), nom: x.nom, reference: x.reference, source_type: x.source_type || "team_available", existing: true })));
+    setPieceEntryMode("team_available");
     setTab("breakdowns");
   }
   async function saveBreakdown(e: FormEvent) {
@@ -565,7 +567,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     const partRows = woPieces.filter(x => x.piece_id && !x.existing).map(x => {
       const ref = partRefs.find(p => String(p.id) === String(x.piece_id));
       return {
-        company_id: COMPANY_ID, panne_id: panneId, piece_id: ref?.id || null, machine: machine.tag, wo,
+        company_id: COMPANY_ID, panne_id: panneId, piece_id: ref?.id || null, machine: machine.tag, wo, source_type: x.source_type || "team_available",
         reference: ref?.reference || x.reference || null, nom: ref?.nom || x.nom || "Pièce",
         quantite: Math.max(1, Number(x.quantity || 1)), date_utilisation: datePart(woForm.date_panne) || today(),
         technicien: woForm.technicien || null, equipment_id: machine.org_equipment_id
@@ -576,7 +578,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     const existingPartResults = await Promise.all(existingPartRows.map(async (x: Row) => {
       const ref = partRefs.find(p => String(p.id) === String(x.piece_id));
       return db.from("panne_pieces").update({
-        quantite: Math.max(1, Number(x.quantity || 1)), machine: machine.tag, wo,
+        quantite: Math.max(1, Number(x.quantity || 1)), machine: machine.tag, wo, source_type: x.source_type || "team_available",
         reference: ref?.reference || x.reference || null, nom: ref?.nom || x.nom || "Pièce",
         date_utilisation: datePart(woForm.date_panne) || today(),
         technicien: woForm.technicien || null, equipment_id: machine.org_equipment_id
@@ -1041,8 +1043,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <Field label="Fin intervention"><input type="datetime-local" value={woForm.date_fin} onChange={e=>setWoForm({...woForm,date_fin:e.target.value})}/></Field>
             <Field label="Downtime calculé (min)"><input type="number" min="0" value={durationMinutes(woForm.date_debut,woForm.date_fin)||woForm.downtime} onChange={e=>setWoForm({...woForm,downtime:e.target.value})}/></Field>
             <Field label="Statut"><select value={woForm.statut} onChange={e=>setWoForm({...woForm,statut:e.target.value})}><option value="Open">Open</option><option value="In progress">In progress</option><option value="Close">Close</option><option value="Resolved">Resolved</option></select></Field>
-            <div className="eng-field eng-field-wide"><span>Pièces consommées</span><div className="eng-inline-fields"><select value={pieceDraft.piece_id} onChange={e=>setPieceDraft({...pieceDraft,piece_id:e.target.value})}><option value="">Choisir une pièce technique...</option>{partRefs.filter(x=>x.actif!==false).map(x=><option key={x.id} value={x.id}>{x.reference||"Sans réf."} · {x.nom}</option>)}</select><input type="number" min="1" value={pieceDraft.quantity} onChange={e=>setPieceDraft({...pieceDraft,quantity:e.target.value})}/><button type="button" className="eng-secondary" onClick={()=>{if(!pieceDraft.piece_id)return;const p=partRefs.find(x=>String(x.id)===pieceDraft.piece_id);setWoPieces(v=>[...v,{piece_id:pieceDraft.piece_id,quantity:pieceDraft.quantity,nom:p?.nom,reference:p?.reference,existing:false}]);setPieceDraft({piece_id:"",quantity:"1"});}}><Plus size={14}/> Ajouter</button></div>
-              {woPieces.length>0&&<div className="eng-selected-parts">{woPieces.map((x,i)=><div key={i}><span>{x.reference||"—"} · {x.nom||"Pièce"} × {x.quantity}</span><button type="button" className="eng-icon-btn" onClick={()=>setWoPieces(v=>v.filter((_,j)=>j!==i))}><X size={14}/></button></div>)}</div>}
+            <div className="eng-field eng-field-wide"><span>Origine de la pièce</span><div className="eng-inline-fields"><button type="button" className={pieceEntryMode==="team_available"?"eng-primary":"eng-secondary"} onClick={()=>setPieceEntryMode("team_available")}><Users size={14}/> Pièce disponible avec l’équipe</button><button type="button" className={pieceEntryMode==="store_request"?"eng-primary":"eng-secondary"} onClick={()=>setPieceEntryMode("store_request")}><Package size={14}/> Demander une pièce au magasin</button></div>{pieceEntryMode==="team_available"?<><p className="eng-help">La pièce est déjà disponible chez l’équipe maintenance. Son utilisation sera enregistrée dans la panne/WO sans demande magasin et sans mouvement ni déduction du stock magasin.</p><span>Pièces utilisées par l’équipe</span><div className="eng-inline-fields"><select value={pieceDraft.piece_id} onChange={e=>setPieceDraft({...pieceDraft,piece_id:e.target.value})}><option value="">Choisir une pièce technique...</option>{partRefs.filter(x=>x.actif!==false).map(x=><option key={x.id} value={x.id}>{x.reference||"Sans réf."} · {x.nom}</option>)}</select><input type="number" min="1" value={pieceDraft.quantity} onChange={e=>setPieceDraft({...pieceDraft,quantity:e.target.value})}/><button type="button" className="eng-secondary" onClick={()=>{if(!pieceDraft.piece_id)return;const p=partRefs.find(x=>String(x.id)===pieceDraft.piece_id);setWoPieces(v=>[...v,{piece_id:pieceDraft.piece_id,quantity:pieceDraft.quantity,nom:p?.nom,reference:p?.reference,source_type:"team_available",existing:false}]);setPieceDraft({piece_id:"",quantity:"1"});}}><Plus size={14}/> Ajouter</button></div>
+              {woPieces.length>0&&<div className="eng-selected-parts">{woPieces.map((x,i)=><div key={i}><span>{x.reference||"—"} · {x.nom||"Pièce"} × {x.quantity} · Équipe</span><button type="button" className="eng-icon-btn" onClick={()=>setWoPieces(v=>v.filter((_,j)=>j!==i))}><X size={14}/></button></div>)}</div>}
             </div>
             <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([])}}>Réinitialiser</button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> {editingBreakdownId?"Enregistrer les modifications":"Créer l'ordre de travail"}</button></div>
           </form>
