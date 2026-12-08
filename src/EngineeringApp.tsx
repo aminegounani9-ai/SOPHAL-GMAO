@@ -546,7 +546,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     e.preventDefault(); if (!db) return;
     const machine = machineByTag.get(woForm.machine);
     if (!machine || !woForm.probleme.trim() || !woForm.unite.trim()) { setError("Sélectionnez une unité, une machine et décrivez le problème."); return; }
-    const wo = woForm.wo;
+    const wo = woForm.wo || (pendingStoreRequest ? "" : generateWorkOrderReference());
     const duplicateWoQuery = await db.from("pannes").select("id").eq("wo", wo).limit(2);
     if (duplicateWoQuery.error) { setError("Vérification du numéro WO impossible : " + duplicateWoQuery.error.message); return; }
     const duplicateWo = (duplicateWoQuery.data || []).find((row: any) => String(row.id) !== String(editingBreakdownId || ""));
