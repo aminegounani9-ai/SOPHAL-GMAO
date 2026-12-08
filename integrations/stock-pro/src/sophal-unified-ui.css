@@ -1,0 +1,100 @@
+/* SOPHAL GMAO — unified visual language for every workspace */
+.app-shell.gmao-v2{
+  --sg-bg:#f0f4ef;--sg-surface:#fffefa;--sg-surface-2:#f5f8f3;--sg-line:#dce6dc;
+  --sg-text:#193a39;--sg-muted:#718680;--sg-primary:#087e78;--sg-primary-hover:#08645f;
+  --sg-accent:#c3df91;--sg-radius:16px;
+  background:var(--sg-bg)!important;color:var(--sg-text)!important;
+}
+.app-shell.gmao-v2 .main-area{
+  background:radial-gradient(ellipse at 92% 0%,rgba(173,211,190,.17),transparent 34%),var(--sg-bg)!important;
+}
+.app-shell.gmao-v2 .topbar{
+  min-height:68px;border-bottom:1px solid var(--sg-line)!important;
+  box-shadow:0 4px 18px rgba(26,62,52,.035)!important;
+}
+.app-shell.gmao-v2 .breadcrumbs{color:#718680!important}
+.app-shell.gmao-v2 .breadcrumbs b{color:#234541!important}
+.app-shell.gmao-v2 .page-content{max-width:1740px}
+.app-shell.gmao-v2 .page-heading{margin-bottom:22px}
+.app-shell.gmao-v2 .page-heading h1{color:#193b3a!important;font-size:clamp(22px,2vw,29px);font-weight:850;letter-spacing:-.7px}
+.app-shell.gmao-v2 .page-heading p{color:#718680!important;line-height:1.65}
+.app-shell.gmao-v2 .panel,
+.app-shell.gmao-v2 .stat-card,
+.app-shell.gmao-v2 .integration-card,
+.app-shell.gmao-v2 .security-panel{
+  border:1px solid #dfe8df!important;border-radius:15px!important;
+  background:#fffefa!important;box-shadow:0 8px 24px rgba(25,57,49,.045)!important;
+}
+.app-shell.gmao-v2 .panel-head{margin-bottom:16px}
+.app-shell.gmao-v2 .panel-head h3{color:#214440!important;font-size:14px;font-weight:800}
+.app-shell.gmao-v2 .panel-head p{color:#7b8f87!important;line-height:1.5}
+.app-shell.gmao-v2 .primary-btn{
+  border:1px solid #0c8176!important;border-radius:10px!important;
+  background:linear-gradient(135deg,#138d7e,#08766f)!important;
+  color:#fff!important;box-shadow:0 5px 13px rgba(8,126,120,.16)!important;
+}
+.app-shell.gmao-v2 .primary-btn:hover{background:linear-gradient(135deg,#0e7e72,#075e5a)!important}
+.app-shell.gmao-v2 .secondary-btn{
+  border:1px solid #d7e5da!important;border-radius:10px!important;background:#eff5ef!important;color:#315c53!important;
+}
+.app-shell.gmao-v2 .icon-btn,.app-shell.gmao-v2 .theme-switch{
+  border:1px solid #e0e8df!important;border-radius:10px!important;background:#f5f8f3!important;color:#42665d!important;
+}
+.app-shell.gmao-v2 .table-wrap{
+  border:1px solid #e2eae2!important;border-radius:12px!important;overflow:auto;
+}
+.app-shell.gmao-v2 table{border-collapse:separate;border-spacing:0}
+.app-shell.gmao-v2 th{
+  background:#edf4ed!important;color:#55746a!important;border-bottom:1px solid #dce7dc!important;
+  font-size:9px!important;letter-spacing:.075em!important;
+}
+.app-shell.gmao-v2 td{color:#49645c!important;border-bottom:1px solid #edf1eb!important}
+.app-shell.gmao-v2 tbody tr:hover td{background:#f7faf5!important}
+.app-shell.gmao-v2 input:not([type=checkbox]):not([type=radio]),
+.app-shell.gmao-v2 select,.app-shell.gmao-v2 textarea{
+  border-color:#d8e4da!important;border-radius:9px!important;background:#fbfcf8!important;color:#23423d!important;
+}
+.app-shell.gmao-v2 input:focus,.app-shell.gmao-v2 select:focus,.app-shell.gmao-v2 textarea:focus{
+  border-color:#72aaa0!important;box-shadow:0 0 0 3px rgba(8,126,120,.11)!important;outline:0;
+}
+.app-shell.gmao-v2 .status-pill{border:1px solid #e1e8df;background:#f2f6f0;color:#657c72}
+.app-shell.gmao-v2 .status-pill.positive{background:#e8f5ed;border-color:#cfe7d8;color:#247451}
+.app-shell.gmao-v2 .empty-state{color:#80938a}
+.app-shell.gmao-v2 .empty-state b{color:#3d5a50}
+.app-shell.gmao-v2.theme-dark{
+  --sg-bg:#0b1b22;--sg-surface:#132a31;--sg-surface-2:#172f35;--sg-line:#2c484b;
+  --sg-text:#e5efea;--sg-muted:#9bb0a8;--sg-primary:#16887b;--sg-primary-hover:#0c625e;
+  background:var(--sg-bg)!important;color:var(--sg-text)!important;
+}
+.app-shell.gmao-v2.theme-dark .main-area{background:radial-gradient(ellipse at 90% 0%,rgba(26,112,92,.14),transparent 35%),var(--sg-bg)!important}
+.app-shell.gmao-v2.theme-dark .breadcrumbs{color:#9bb0a8!important}
+.app-shell.gmao-v2.theme-dark .breadcrumbs b,.app-shell.gmao-v2.theme-dark .page-heading h1{color:#e6f1eb!important}
+.app-shell.gmao-v2.theme-dark .page-heading p,.app-shell.gmao-v2.theme-dark .panel-head p{color:#9bb0a8!important}
+.app-shell.gmao-v2.theme-dark .panel,
+.app-shell.gmao-v2.theme-dark .stat-card,
+.app-shell.gmao-v2.theme-dark .integration-card,
+.app-shell.gmao-v2.theme-dark .security-panel{
+  background:linear-gradient(150deg,#152d34,#11252d)!important;border-color:#2d484b!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.16)!important;color:#e5efea!important;
+}
+.app-shell.gmao-v2.theme-dark .panel-head h3,.app-shell.gmao-v2.theme-dark .stat-value{color:#e5efea!important}
+.app-shell.gmao-v2.theme-dark .primary-btn{background:linear-gradient(135deg,#16887b,#0c625e)!important;border-color:#218b7b!important}
+.app-shell.gmao-v2.theme-dark .secondary-btn{background:#1b353b!important;border-color:#3a5956!important;color:#c7e0ad!important}
+.app-shell.gmao-v2.theme-dark .icon-btn,.app-shell.gmao-v2.theme-dark .theme-switch{background:#1a333a!important;border-color:#42605b!important;color:#d9e9e0!important}
+.app-shell.gmao-v2.theme-dark .table-wrap{background:#10232b!important;border-color:#2b454b!important}
+.app-shell.gmao-v2.theme-dark th{background:#1b343a!important;color:#b1c8bf!important;border-color:#2b454b!important}
+.app-shell.gmao-v2.theme-dark td{background:transparent!important;color:#c0d0ca!important;border-color:#263f45!important}
+.app-shell.gmao-v2.theme-dark tbody tr:hover td{background:#1a343a!important}
+.app-shell.gmao-v2.theme-dark input:not([type=checkbox]):not([type=radio]),
+.app-shell.gmao-v2.theme-dark select,.app-shell.gmao-v2.theme-dark textarea{
+  background:#0d2028!important;border-color:#355159!important;color:#e3eee8!important;
+}
+.app-shell.gmao-v2.theme-dark .status-pill{background:#20383d!important;color:#c1d1ca!important;border-color:#3b5658!important}
+.app-shell.gmao-v2.theme-dark .status-pill.positive{background:#153c34!important;color:#9cddbd!important}
+.app-shell.gmao-v2.theme-dark .empty-state,.app-shell.gmao-v2.theme-dark .empty-state b{color:#b4c8c0!important}
+@media(max-width:760px){
+  .app-shell.gmao-v2 .page-heading{gap:10px;margin-bottom:16px}
+  .app-shell.gmao-v2 .page-heading h1{font-size:22px}
+  .app-shell.gmao-v2 .panel,.app-shell.gmao-v2 .stat-card{border-radius:13px!important}
+}
+@media(prefers-reduced-motion:reduce){.app-shell.gmao-v2 *{scroll-behavior:auto!important;transition-duration:.01ms!important}}
