@@ -52,6 +52,7 @@ const getPmTiming = (row: Row, referenceDate = today()) => {
 
 const normalizeUnitCode = (v: any) => String(v || "").replace(/^U3\/1$/, "U3-1").replace(/^U3\/2$/, "U3-2");
 const uid = () => globalThis.crypto?.randomUUID?.() ?? "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === "x" ? r : (r & 3 | 8)).toString(16); });
+const generateWorkOrderReference = () => "WO-" + today().replaceAll("-", "") + "-" + uid().replaceAll("-", "").slice(0, 10).toUpperCase();
 const datePart = (v: string) => v ? v.slice(0, 10) : "";
 const timePart = (v: string) => v && v.includes("T") ? v.slice(11, 16) : "";
 const dbDateTime = (v: string) => v ? v.replace("T", " ") : "";
@@ -127,6 +128,24 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [lookupLoading, setLookupLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!error) return;
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const play = (start: number, frequency: number) => {
+        const oscillator = ctx.createOscillator(); const gain = ctx.createGain();
+        oscillator.type = "sine"; oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + 0.22);
+        oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(ctx.currentTime + start); oscillator.stop(ctx.currentTime + start + 0.24);
+      };
+      play(0, 880); play(0.28, 660);
+      window.setTimeout(() => { void ctx.close(); }, 900);
+    } catch { /* Audio may be blocked by browser policy; the visual alert remains available. */ }
+  }, [error]);
   const [search, setSearch] = useState("");
   const [equipmentUnitFilter, setEquipmentUnitFilter] = useState("");
   const [equipmentStatusFilter, setEquipmentStatusFilter] = useState("active");
@@ -527,7 +546,11 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     e.preventDefault(); if (!db) return;
     const machine = machineByTag.get(woForm.machine);
     if (!machine || !woForm.probleme.trim() || !woForm.unite.trim()) { setError("Sélectionnez une unité, une machine et décrivez le problème."); return; }
-    const wo = woForm.wo.trim() || ("WO-" + today().replaceAll("-", "") + "-" + Date.now().toString().slice(-6));
+    const wo = woForm.wo.trim() || generateWorkOrderReference();
+    const duplicateWoQuery = await db.from("pannes").select("id").eq("wo", wo).limit(2);
+    if (duplicateWoQuery.error) { setError("Vérification du numéro WO impossible : " + duplicateWoQuery.error.message); return; }
+    const duplicateWo = (duplicateWoQuery.data || []).find((row: any) => String(row.id) !== String(editingBreakdownId || ""));
+    if (duplicateWo) { setError("Le numéro WO « " + wo + " » existe déjà dans SOPHAL GMAO. Aucun enregistrement n’a été effectué. Saisissez une autre référence WO."); return; }
     if (editingBreakdownId) {
       const existingLinks = links.filter(x => String(x.panne_id) === String(editingBreakdownId));
       if (existingLinks.length) {
@@ -558,10 +581,10 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     let panneId = editingBreakdownId;
     if (editingBreakdownId) {
       const { error } = await db.from("pannes").update(payload).eq("id", editingBreakdownId).eq("company_id", COMPANY_ID);
-      if (error) { setError(error.message); setBusy(false); return; }
+      if (error) { setError(error.code === "23505" || error.message?.includes("pannes_wo_key") ? "Ce numéro WO est déjà utilisé. Vérifiez la référence WO et réessayez ; aucune donnée existante n’a été modifiée." : error.message); setBusy(false); return; }
     } else {
       const { data, error } = await db.from("pannes").insert({ ...payload, uuid: uid(), date_creation: stamp() }).select("id").single();
-      if (error) { setError(error.message); setBusy(false); return; }
+      if (error) { setError(error.code === "23505" || error.message?.includes("pannes_wo_key") ? "Ce numéro WO est déjà utilisé. Le numéro automatique a été régénéré ; réessayez. Aucune panne existante n’a été modifiée." : error.message); setBusy(false); return; }
       panneId = data.id;
     }
     const existingPartRows = woPieces.filter(x => x.existing && x.id);
@@ -896,7 +919,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       </aside>}
       <main className="eng-main">
         <div className="eng-heading"><div><span className="eng-kicker">SOPHAL GMAO / ENGINEERING</span><h1>{tabs.find(t=>t.id===tab)?.label}</h1><p>Base centralisée · Référentiel Engineering · Synchronisation avec le magasin</p></div><div className="eng-actions"><input placeholder="Rechercher…" value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/> Actualiser</button></div></div>
-        {error&&<div className="eng-alert error"><AlertTriangle size={16}/>{error}</div>}{notice&&<div className="eng-alert success"><CheckCircle2 size={16}/>{notice}</div>}
+        {notice&&<div className="eng-alert success"><CheckCircle2 size={16}/>{notice}</div>}{error&&<div role="alertdialog" aria-modal="true" aria-live="assertive" className="eng-error-center" onClick={event=>{if(event.target===event.currentTarget)setError("");}}><div className="eng-error-center-card"><div className="eng-error-center-icon"><AlertTriangle size={28}/></div><div className="eng-error-center-copy"><strong>Erreur SOPHAL GMAO</strong><p>{error}</p></div><button type="button" className="eng-error-center-close" onClick={()=>setError("")}>Compris</button></div></div>}
 
         {tab==="dashboard"&&<>
           <section className="eng-panel eng-dashboard-filters">
@@ -1006,7 +1029,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
               <span>Origine de la pièce</span>
               <div className="eng-inline-fields">
                 <button type="button" className={pieceEntryMode==="team_available"?"eng-primary":"eng-secondary"} disabled={Boolean(pendingStoreRequest)} onClick={()=>setPieceEntryMode("team_available")}><Users size={14}/> Pièce disponible avec l’équipe</button>
-                <button type="button" className={pieceEntryMode==="store_request"?"eng-primary":"eng-secondary"} onClick={()=>{setPieceEntryMode("store_request");const selected=machineByTag.get(woForm.machine);if(!selected){setError("Sélectionnez d’abord l’équipement de la panne.");return;}if(pendingStoreRequest){setError("Une demande "+pendingStoreRequest.requestNumber+" est déjà en attente de rattachement à ce WO.");return;}const wo=woForm.wo.trim()||("WO-"+today().replaceAll("-","")+"-"+Date.now().toString().slice(-6));setWoForm(v=>({...v,wo}));setRequestModalOpen(true);}}><Package size={14}/> Demander une pièce au magasin</button>
+                <button type="button" className={pieceEntryMode==="store_request"?"eng-primary":"eng-secondary"} onClick={()=>{setPieceEntryMode("store_request");const selected=machineByTag.get(woForm.machine);if(!selected){setError("Sélectionnez d’abord l’équipement de la panne.");return;}if(pendingStoreRequest){setError("Une demande "+pendingStoreRequest.requestNumber+" est déjà en attente de rattachement à ce WO.");return;}const wo=woForm.wo.trim()||generateWorkOrderReference();setWoForm(v=>({...v,wo}));setRequestModalOpen(true);}}><Package size={14}/> Demander une pièce au magasin</button>
               </div>
               {pieceEntryMode === "team_available" ? (
                 <div>
