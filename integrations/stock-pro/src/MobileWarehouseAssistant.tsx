@@ -46,17 +46,17 @@ export default function MobileWarehouseAssistant(props:Props) {
   const [scanKey,setScanKey]=useState(0);
   const ar=lang==="ar", en=lang==="en";
   const t=ar
-    ? {eyebrow:"مساعد المخزن",title:"كل ما تحتاجه في يدك",sub:"ابحث عن قطعة، أرسل طلبك وتابع حالة التحضير والاستلام من الهاتف.",parts:"قطع الغيار",stores:"المخازن",access:"صلاحية الطلب",flow:"مسار بسيط",step1:"ابحث عن القطعة",step2:"أرسل الطلب",step3:"استلم بعد تأكيد المخزن",hint:"طلب القطعة لا يخصم من المخزون. الخصم يتم فقط عند تسجيل التسليم الفعلي من طرف أمين المخزن.",requests:"الطلبات والحجوزات",scan:"مسح المعدة أو قطعة الغيار",manual:"بحث يدوي",searchPlaceholder:"اكتب المرجع أو اسم القطعة",notFound:"لم يتم العثور على قطعة بهذا الرمز",cameraError:"تعذر تشغيل الكاميرا. امسح رمز المعدة أو قطعة الغيار، أو استخدم البحث اليدوي.",choose:"اختيار",selected:"القطعة المختارة",close:"إغلاق"}
+    ? {eyebrow:"مساعد المخزن",title:"كل ما تحتاجه في يدك",sub:"ابحث عن قطعة، أرسل طلبك وتابع حالة التحضير والاستلام من الهاتف.",parts:"قطع الغيار",stores:"المخازن",access:"صلاحية الطلب",flow:"مسار بسيط",step1:"ابحث عن القطعة",step2:"أرسل الطلب",step3:"استلم بعد تأكيد المخزن",hint:"طلب القطعة لا يخصم من المخزون. الخصم يتم فقط عند تسجيل التسليم الفعلي من طرف أمين المخزن.",requests:"الطلبات والحجوزات",scan:"مسح المعدة أو قطعة الغيار",manual:"بحث يدوي",searchPlaceholder:"اكتب المرجع أو اسم القطعة",notFound:"لم يتم العثور على معدة أو قطعة بهذا الرمز",cameraError:"تعذر تشغيل الكاميرا. امسح رمز المعدة أو قطعة الغيار، أو استخدم البحث اليدوي.",choose:"اختيار",selected:"القطعة المختارة",close:"إغلاق"}
     : en
-    ? {eyebrow:"MOBILE WAREHOUSE",title:"Your warehouse, in your pocket",sub:"Find a spare part, submit a request and follow preparation and handover from your phone.",parts:"Spare parts",stores:"Warehouses",access:"Request access",flow:"Simple workflow",step1:"Find the part",step2:"Send your request",step3:"Collect after warehouse confirmation",hint:"Submitting a request does not reduce stock. Stock is deducted only when the storekeeper records the actual handover.",requests:"Requests & reservations",scan:"Scan equipment or a spare part",manual:"Manual search",searchPlaceholder:"Enter part number or name",notFound:"No part matches this code",cameraError:"Camera unavailable. Scan an equipment QR or spare-part barcode, or use manual search.",choose:"Select",selected:"Selected part",close:"Close"}
-    : {eyebrow:"ASSISTANT MAGASIN MOBILE",title:"Le magasin, simplement depuis votre téléphone",sub:"Recherchez une pièce, envoyez une demande et suivez sa préparation et sa délivrance depuis votre mobile.",parts:"Pièces référencées",stores:"Entrepôts",access:"Accès aux demandes",flow:"Un parcours simple",step1:"Rechercher la pièce",step2:"Envoyer la demande",step3:"Retirer après confirmation du magasin",hint:"Une demande ne diminue pas le stock. La sortie est enregistrée uniquement lors de la remise réelle par le magasinier.",requests:"Demandes & réservations",scan:"Scanner un équipement ou une pièce",manual:"Recherche manuelle",searchPlaceholder:"Saisir la référence ou le nom",notFound:"Aucune pièce ne correspond à ce code",cameraError:"Caméra indisponible. Scannez le QR d’un équipement ou le code-barres d’une pièce, ou utilisez la recherche manuelle.",choose:"Choisir",selected:"Pièce sélectionnée",close:"Fermer"};
+    ? {eyebrow:"MOBILE WAREHOUSE",title:"Your warehouse, in your pocket",sub:"Find a spare part, submit a request and follow preparation and handover from your phone.",parts:"Spare parts",stores:"Warehouses",access:"Request access",flow:"Simple workflow",step1:"Find the part",step2:"Send your request",step3:"Collect after warehouse confirmation",hint:"Submitting a request does not reduce stock. Stock is deducted only when the storekeeper records the actual handover.",requests:"Requests & reservations",scan:"Scan equipment or a spare part",manual:"Manual search",searchPlaceholder:"Enter part number or name",notFound:"No equipment or spare part matches this code",cameraError:"Camera unavailable. Scan an equipment QR or spare-part barcode, or use manual search.",choose:"Select",selected:"Selected part",close:"Close"}
+    : {eyebrow:"ASSISTANT MAGASIN MOBILE",title:"Le magasin, simplement depuis votre téléphone",sub:"Recherchez une pièce, envoyez une demande et suivez sa préparation et sa délivrance depuis votre mobile.",parts:"Pièces référencées",stores:"Entrepôts",access:"Accès aux demandes",flow:"Un parcours simple",step1:"Rechercher la pièce",step2:"Envoyer la demande",step3:"Retirer après confirmation du magasin",hint:"Une demande ne diminue pas le stock. La sortie est enregistrée uniquement lors de la remise réelle par le magasinier.",requests:"Demandes & réservations",scan:"Scanner un équipement ou une pièce",manual:"Recherche manuelle",searchPlaceholder:"Saisir la référence ou le nom",notFound:"Aucun équipement ni aucune pièce ne correspond à ce code",cameraError:"Caméra indisponible. Scannez le QR d’un équipement ou le code-barres d’une pièce, ou utilisez la recherche manuelle.",choose:"Choisir",selected:"Pièce sélectionnée",close:"Fermer"};
 
   useEffect(()=>{
     let active=true;
     const loadEquipment=async()=>{
       if(!supabase){if(active)setEquipmentLoading(false);return;}
       setEquipmentLoading(true);setEquipmentLoadError("");
-      let query:any=supabase!.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,site_id,unit_id,service_id,status").eq("company_id",props.companyId).order("name");
+      let query:any=supabase!.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,site_id,unit_id,service_id,status,source_equipment_uuid,engineering_legacy_id").eq("company_id",props.companyId).order("name");
       if(!props.access?.isAdmin)query=applyAssignedScopeFilter(query,props.myScopes||[],{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});
       const [equipmentResult,unitsResult]=await Promise.all([
         fetchAllRows(()=>query),
@@ -224,68 +224,101 @@ export default function MobileWarehouseAssistant(props:Props) {
     return()=>document.removeEventListener("keydown",closeOnEscape);
   },[scanOpen]);
   const selectScannedCode=async(code:string)=>{
-    const cleanCode=(value:any)=>String(value??"").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/[\u0000-\u001F\u007F]/g,"").trim();
+    const cleanCode=(value:any)=>String(value??"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/[\\u0000-\\u001F\\u007F]/g,"").trim();
     const raw=cleanCode(code);
     if(!raw||scanLookupBusyRef.current)return;
     scanLookupBusyRef.current=true;
     setScanError("");
     try{
-      const candidates=[raw];
-      // Decode URL-encoded QR text and normalize invisible Unicode/control characters.
-      try{const decoded=cleanCode(decodeURIComponent(raw));if(decoded&&decoded!==raw)candidates.push(decoded);}catch{}
+      const candidates:string[]=[raw];
+      const add=(value:any)=>{const cleaned=cleanCode(value);if(cleaned&&!candidates.includes(cleaned))candidates.push(cleaned);};
+      // QR labels from both SOPHAL GMAO and the legacy Engineering application are supported.
+      try{const decoded=cleanCode(decodeURIComponent(raw));if(decoded&&decoded!==raw)add(decoded);}catch{}
       const decodedRaw=candidates[candidates.length-1];
-      const equipmentPrefix=decodedRaw.match(/^SOPHAL[-_ ]?EQ\s*[:#|/-]\s*(.+)$/i);
-      if(equipmentPrefix)candidates.push(cleanCode(equipmentPrefix[1]));
+      const equipmentPrefix=decodedRaw.match(/^(?:SOPHAL|ENGINEERING)[-_ ]?(?:EQ|EQUIPMENT)\\s*[:#|/-]\\s*(.+)$/i);
+      if(equipmentPrefix)add(equipmentPrefix[1]);
       try{
         const parsed=new URL(decodedRaw,window.location.origin);
-        for(const key of ["sku","id","equipment","equipment_id","equipmentId","equipment_tag","equipmentTag","product","product_id","productId","part","part_number","barcode","manufacturer_reference"])candidates.push(cleanCode(parsed.searchParams.get(key)||""));
+        for(const key of ["sku","id","equipment","equipment_id","equipmentId","equipment_uuid","equipmentUuid","source_equipment_uuid","sourceEquipmentUuid","equipment_tag","equipmentTag","legacy_id","legacyId","engineering_legacy_id","product","product_id","productId","part","part_number","partNumber","barcode","manufacturer_reference","manufacturerReference","reference"])
+          add(parsed.searchParams.get(key));
         const last=parsed.pathname.split("/").filter(Boolean).pop()||"";
-        if(last)candidates.push(cleanCode(decodeURIComponent(last)));
+        if(last){try{add(decodeURIComponent(last));}catch{add(last);}}
       }catch{}
       try{
         const parsed=JSON.parse(decodedRaw);
-        for(const key of ["sku","barcode","part_number","manufacturer_reference","product_id","productId","equipment_id","equipmentId","equipment_tag","equipmentTag","equipment","id"])candidates.push(cleanCode(parsed[key]||""));
+        for(const key of ["sku","barcode","part_number","partNumber","manufacturer_reference","manufacturerReference","alternative_part_number","product_id","productId","equipment_id","equipmentId","equipment_uuid","equipmentUuid","source_equipment_uuid","sourceEquipmentUuid","equipment_tag","equipmentTag","legacy_id","legacyId","engineering_legacy_id","equipment","id","reference"])
+          add(parsed?.[key]);
       }catch{}
+      // Some legacy QR labels contain only a UUID or numeric Engineering record ID.
       const normalized=[...new Set(candidates.map(cleanCode).filter(Boolean))];
-      const lower=normalized.map(v=>v.toLowerCase());
-      const normalizeCode=(value:any)=>cleanCode(value).toLocaleLowerCase().replace(/\s+/g,"");
-      let equipmentMatch=equipmentRows.find((e:any)=>[e.id,e.equipment_tag,e.serial_number].some((v:any)=>v!=null&&(lower.includes(cleanCode(v).toLowerCase())||normalized.some(candidate=>normalizeCode(candidate)===normalizeCode(v)))));
+      const lower=normalized.map(v=>v.toLocaleLowerCase());
+      const normalizeCode=(value:any)=>cleanCode(value).toLocaleLowerCase().replace(/[\\s\\u00A0]+/g,"");
+      const equipmentFields=["id","equipment_tag","serial_number","source_equipment_uuid","engineering_legacy_id"];
+      let equipmentMatch=equipmentRows.find((e:any)=>equipmentFields.some(field=>{
+        const value=e?.[field];
+        return value!=null&&normalized.some(candidate=>normalizeCode(candidate)===normalizeCode(value));
+      }));
       if(!equipmentMatch&&supabase){
+        const selectEquipment="id,equipment_tag,name,serial_number,manufacturer,model,location,site_id,unit_id,service_id,status,source_equipment_uuid,engineering_legacy_id";
         const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
         for(const candidate of normalized){
-          let result:any=null;
-          const selectEquipment="id,equipment_tag,name,serial_number,manufacturer,model,location,site_id,unit_id,service_id,status";
-          if(uuid.test(candidate))result=await supabase.from("org_equipment").select(selectEquipment).eq("company_id",props.companyId).eq("id",candidate).maybeSingle();
-          if(result?.error)throw result.error;
-          if(!result?.data)result=await supabase.from("org_equipment").select(selectEquipment).eq("company_id",props.companyId).ilike("equipment_tag",candidate).maybeSingle();
-          if(result?.error)throw result.error;
-          if(!result?.data)result=await supabase.from("org_equipment").select(selectEquipment).eq("company_id",props.companyId).ilike("serial_number",candidate).maybeSingle();
-          if(result?.error)throw result.error;
-          if(result?.data){equipmentMatch=result.data;break;}
+          let found:any=null;
+          if(uuid.test(candidate)){
+            for(const field of ["id","source_equipment_uuid"]){
+              const result=await supabase.from("org_equipment").select(selectEquipment).eq("company_id",props.companyId).eq(field,candidate).limit(1).maybeSingle();
+              if(result.error)throw result.error;
+              if(result.data){found=result.data;break;}
+            }
+          }
+          if(!found){
+            for(const field of ["equipment_tag","serial_number"]){
+              const result=await supabase.from("org_equipment").select(selectEquipment).eq("company_id",props.companyId).ilike(field,candidate).limit(1).maybeSingle();
+              if(result.error)throw result.error;
+              if(result.data){found=result.data;break;}
+            }
+          }
+          if(!found&&/^\\d+$/.test(candidate)){
+            const result=await supabase.from("org_equipment").select(selectEquipment).eq("company_id",props.companyId).eq("engineering_legacy_id",Number(candidate)).limit(1).maybeSingle();
+            if(result.error)throw result.error;
+            if(result.data)found=result.data;
+          }
+          if(found){equipmentMatch=found;break;}
         }
       }
-      if(equipmentMatch){setSelectedEquipmentId(equipmentMatch.id);setMobileView("equipment");setScanError("");stopScanner();return;}
-      let productMatch=products.find((p:any)=>[p.id,p.sku,p.barcode,p.part_number,p.manufacturer_reference].some((v:any)=>v!=null&&normalized.some(candidate=>normalizeCode(candidate)===normalizeCode(v))));
+      if(equipmentMatch){
+        setSelectedEquipmentId(equipmentMatch.id);setRequestEquipmentId(equipmentMatch.id);
+        setMobileView("equipment");setScanError("");stopScanner();return;
+      }
+      let productMatch=products.find((p:any)=>["id","sku","barcode","part_number","manufacturer_reference","alternative_part_number"].some(field=>{
+        const value=p?.[field];return value!=null&&normalized.some(candidate=>normalizeCode(candidate)===normalizeCode(value));
+      }));
       if(!productMatch&&supabase){
         for(const candidate of normalized){
-          let detail:any=null;
-          detail=await supabase.from("spare_part_details").select("product_id").eq("company_id",props.companyId).eq("part_number",candidate).maybeSingle();
-          if(detail.error)throw detail.error;
-          if(!detail.data?.product_id){detail=await supabase.from("spare_part_details").select("product_id").eq("company_id",props.companyId).eq("manufacturer_reference",candidate).maybeSingle();if(detail.error)throw detail.error;}
-          const productId=detail.data?.product_id;
-          if(productId){const product=await supabase.from("products").select("id,sku,name,barcode").eq("company_id",props.companyId).eq("id",productId).maybeSingle();if(product.error)throw product.error;if(product.data){productMatch=product.data;break;}}
-          const bySku=await supabase.from("products").select("id,sku,name,barcode").eq("company_id",props.companyId).eq("sku",candidate).maybeSingle();
-          if(bySku.error)throw bySku.error;
-          if(bySku.data){productMatch=bySku.data;break;}
-          const byBarcode=await supabase.from("products").select("id,sku,name,barcode").eq("company_id",props.companyId).eq("barcode",candidate).maybeSingle();
-          if(byBarcode.error)throw byBarcode.error;
-          if(byBarcode.data){productMatch=byBarcode.data;break;}
+          // Part references are stored in spare_part_details, not necessarily in products.barcode.
+          for(const field of ["part_number","manufacturer_reference","alternative_part_number"]){
+            const detail=await supabase.from("spare_part_details").select("product_id").eq("company_id",props.companyId).ilike(field,candidate).not("product_id","is",null).limit(1).maybeSingle();
+            if(detail.error)throw detail.error;
+            if(detail.data?.product_id){
+              const product=await supabase.from("products").select("id,sku,name,barcode").eq("company_id",props.companyId).eq("id",detail.data.product_id).limit(1).maybeSingle();
+              if(product.error)throw product.error;
+              if(product.data){productMatch=product.data;break;}
+            }
+          }
+          if(productMatch)break;
+          for(const field of ["sku","barcode"]){
+            const product=await supabase.from("products").select("id,sku,name,barcode").eq("company_id",props.companyId).ilike(field,candidate).limit(1).maybeSingle();
+            if(product.error)throw product.error;
+            if(product.data){productMatch=product.data;break;}
+          }
+          if(productMatch)break;
         }
       }
       if(productMatch){setSelectedProductId(productMatch.id);setMobileView("home");setScanError("");stopScanner();setScanKey(v=>v+1);return;}
       setScanError(t.notFound+" — Code lu : "+raw.slice(0,100));
-    }catch(error:any){setScanError((error?.message||t.notFound)+" — Code lu : "+raw.slice(0,100));console.error("SOPHAL QR lookup failed",{error,raw,normalizedCompanyId:props.companyId,equipmentRows:equipmentRows.length});}
-    finally{scanLookupBusyRef.current=false;}
+    }catch(error:any){
+      setScanError((error?.message||t.notFound)+" — Code lu : "+raw.slice(0,100));
+      console.error("SOPHAL QR lookup failed",{error,raw,normalizedCompanyId:props.companyId,equipmentRows:equipmentRows.length});
+    }finally{scanLookupBusyRef.current=false;}
   };
   const startScanner=()=>{if(scanOpenRef.current)return;scanLookupBusyRef.current=false;props.onClearScanContext?.();setMobileView("scanner");scanOpenRef.current=true;setSelectedEquipmentId(null);setRequestEquipmentId(null);setSelectedProductId(null);setScanError("");setScanValue("");setCameraReady(false);setCameraStarting(false);setScanKey(v=>v+1);setScanOpen(true);};
   const closeEquipmentDetail=()=>{setMobileView("home");setSelectedEquipmentId(null);setRequestEquipmentId(null);props.onClearScanContext?.();};
