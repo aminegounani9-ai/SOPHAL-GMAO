@@ -537,7 +537,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     setPmForm({
       machine_tag: row.machine_tag || "", unite: row.unite || "", groupe: row.groupe || "",
       frequence: row.frequence || "Mensuelle", date_prevue: row.date_prevue || today(),
-      tolerance_jours: String(row.tolerance_jours ?? 7), responsable: row.responsable || "",
+      tolerance_jours: String(row.tolerance_jours ?? defaultPmTolerance(row.frequence || "Mensuelle", "7")), responsable: row.responsable || "",
       service_intervenant: row.service_intervenant || "", statut: row.statut || "Planifiée", commentaire: row.commentaire || "",
       motif_report: row.motif_report || "", id_sop: row.id_sop ? String(row.id_sop) : ""
     });
@@ -550,7 +550,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       company_id: COMPANY_ID, equipment_id: machine.org_equipment_id, machine_tag: machine.tag,
       machine_designation: machine.designation, unite: pmForm.unite || machine.unite || "",
       groupe: pmForm.groupe || machine.groupe || null, frequence: pmForm.frequence,
-      tolerance_jours: Math.max(0, Number(pmForm.tolerance_jours || 7)), date_prevue: pmForm.date_prevue,
+      tolerance_jours: Math.max(0, Number(pmForm.tolerance_jours || defaultPmTolerance(pmForm.frequence, "7"))), date_prevue: pmForm.date_prevue,
       mois: pmForm.date_prevue.slice(0, 7), annee: Number(pmForm.date_prevue.slice(0, 4)),
       id_sop: pmForm.id_sop ? Number(pmForm.id_sop) : null, statut: pmForm.statut,
       commentaire: pmForm.commentaire || null, motif_report: pmForm.motif_report || null,
