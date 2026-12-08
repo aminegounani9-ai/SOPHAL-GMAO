@@ -251,7 +251,6 @@ export default function MobileWarehouseAssistant(props:Props) {
       }catch{}
       // Some legacy QR labels contain only a UUID or numeric Engineering record ID.
       const normalized=[...new Set(candidates.map(cleanCode).filter(Boolean))];
-      const lower=normalized.map(v=>v.toLocaleLowerCase());
       const normalizeCode=(value:any)=>cleanCode(value).toLocaleLowerCase().replace(/[\s\u00A0]+/g,"");
       const equipmentFields=["id","equipment_tag","serial_number","source_equipment_uuid","engineering_legacy_id"];
       let equipmentMatch=equipmentRows.find((e:any)=>equipmentFields.some(field=>{
