@@ -112,32 +112,29 @@ const ModuleLoading = () => <div className="panel module-loading" role="status">
 
 
 const nav: { id: Page; icon: typeof LayoutDashboard; group: string }[] = [
-  { id:"dashboard", icon:LayoutDashboard, group:"workspace" },
-  { id:"projects", icon:FolderKanban, group:"workspace" },
-  { id:"engDashboard", icon:Wrench, group:"operations" },
-  { id:"engSettings", icon:Settings, group:"operations" },
-  { id:"engPeople", icon:Users, group:"operations" },
-  { id:"equipment", icon:ScanBarcode, group:"operations" },
-  { id:"engBreakdowns", icon:Activity, group:"operations" },
-  { id:"engBreakdownList", icon:ClipboardCheck, group:"operations" },
-  { id:"engStats", icon:BarChart3, group:"operations" },
-  { id:"engPm", icon:ClipboardCheck, group:"operations" },
-  { id:"engOperating", icon:Gauge, group:"operations" },
-  { id:"engParts", icon:Package, group:"operations" },
-  { id:"engRequests", icon:Boxes, group:"operations" },
-  { id:"engSop", icon:ShieldCheck, group:"operations" },
-  { id:"spareParts", icon:Wrench, group:"operations" },
-  { id:"categories", icon:Boxes, group:"operations" },
-  { id:"requests", icon:ClipboardCheck, group:"operations" },
-  { id:"stock", icon:Activity, group:"operations" },
-  { id:"warehouses", icon:Warehouse, group:"operations" },
-  { id:"locations", icon:Boxes, group:"operations" },
-  { id:"warehouseMap", icon:MapIcon, group:"operations" },
-  { id:"mobileAssistant", icon:Smartphone, group:"operations" },
-  { id:"transfers", icon:ArrowLeftRight, group:"operations" },
-  { id:"inventory", icon:ClipboardCheck, group:"operations" },
-  { id:"reports", icon:BarChart3, group:"finance" },
-  { id:"controlCenter", icon:Gauge, group:"finance" },
+  { id:"dashboard", icon:LayoutDashboard, group:"overview" },
+  { id:"projects", icon:FolderKanban, group:"overview" },
+  { id:"equipment", icon:ScanBarcode, group:"maintenance" },
+  { id:"engBreakdowns", icon:Activity, group:"maintenance" },
+  { id:"engBreakdownList", icon:ClipboardCheck, group:"maintenance" },
+  { id:"engPm", icon:CalendarDays, group:"maintenance" },
+  { id:"engOperating", icon:Gauge, group:"maintenance" },
+  { id:"engPeople", icon:Users, group:"maintenance" },
+  { id:"engSop", icon:ShieldCheck, group:"maintenance" },
+  { id:"spareParts", icon:Package, group:"warehouse" },
+  { id:"categories", icon:Boxes, group:"warehouse" },
+  { id:"requests", icon:ClipboardCheck, group:"warehouse" },
+  { id:"stock", icon:Activity, group:"warehouse" },
+  { id:"warehouses", icon:Warehouse, group:"warehouse" },
+  { id:"locations", icon:MapIcon, group:"warehouse" },
+  { id:"warehouseMap", icon:MapIcon, group:"warehouse" },
+  { id:"mobileAssistant", icon:Smartphone, group:"warehouse" },
+  { id:"transfers", icon:ArrowLeftRight, group:"warehouse" },
+  { id:"inventory", icon:ClipboardCheck, group:"warehouse" },
+  { id:"engStats", icon:BarChart3, group:"performance" },
+  { id:"reports", icon:FileSpreadsheet, group:"performance" },
+  { id:"controlCenter", icon:Gauge, group:"performance" },
+  { id:"engSettings", icon:Settings, group:"administration" },
   { id:"users", icon:Users, group:"administration" },
   { id:"organization", icon:Building2, group:"administration" },
   { id:"settings", icon:Settings, group:"administration" },
@@ -148,6 +145,7 @@ const nav: { id: Page; icon: typeof LayoutDashboard; group: string }[] = [
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [page, setPage] = useState<Page>(() => new URLSearchParams(window.location.search).get("equipment") ? "equipment" : "dashboard");
+  const [expandedNavGroups, setExpandedNavGroups] = useState<Set<string>>(() => new Set(["overview","maintenance"]));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [brandLogo,setBrandLogo]=useState<string>("");
   useEffect(()=>{for(const rel of ["icon","apple-touch-icon"]){let link=document.querySelector("link[rel="+JSON.stringify(rel)+"]") as HTMLLinkElement|null;if(!brandLogo){link?.removeAttribute("href");continue;}if(!link){link=document.createElement("link");link.rel=rel;document.head.appendChild(link);}link.href=brandLogo;}},[brandLogo]);
@@ -1127,6 +1125,8 @@ export default function App() {
     ? nav.filter(item=>mobileFieldPages.includes(item.id)&&canViewNavigationItem(item))
     : nav.filter(canViewNavigationItem);
   const visiblePageIds=visibleNav.map(item=>item.id).join("|");
+  const activeNavGroup=visibleNav.find(item=>item.id===page)?.group;
+  useEffect(()=>{if(activeNavGroup)setExpandedNavGroups(previous=>previous.has(activeNavGroup)?previous:new Set([...previous,activeNavGroup]));},[activeNavGroup]);
   useEffect(()=>{if(company&&!visibleNav.some(item=>item.id===page)){setPage((visibleNav[0]?.id||"dashboard") as Page);}},[company?.id,page,visiblePageIds,hasProjectAccess,isFieldMobileUser]);
   const title = page==="ownerCenter" ? t.ownerCenter : t[page];
   const money = (value:number) => new Intl.NumberFormat(lang==="en"?"en-US":lang==="ar"?"ar-DZ":"fr-DZ",{style:"currency",currency:company?.currency_code||"DZD",maximumFractionDigits:0}).format(value||0);
@@ -1160,7 +1160,7 @@ export default function App() {
     {mobileNavOpen&&<button type="button" className="mobile-nav-backdrop" aria-label={tr(lang,"Fermer le menu","Close navigation","إغلاق القائمة")} onClick={()=>setMobileNavOpen(false)}/>}
     <aside className={"sidebar "+(mobileNavOpen?"mobile-nav-open":"")}>
       <div className="brand"><span className="brand-mark app-brand-mark">{brandLogo?<img className="app-brand-image" src={brandLogo} alt={company?.brand_display_name||company?.name||"Company logo"}/>:<Building2 size={24} aria-hidden="true"/>}</span><div><b>{company?.brand_display_name||"SOPHAL GMAO"}</b><small>GMAO INTÉGRÉE · SOPHAL</small></div></div>
-      <nav id="sophal-primary-navigation" className="sidebar-navigation" aria-label={lang==="ar"?"التنقل الرئيسي":lang==="en"?"Primary navigation":"Navigation principale"}>{(["workspace","operations","finance","administration"] as const).map(group=>{const items=visibleNav.filter(item=>item.group===group);if(!items.length)return null;const groupLabels:Record<string,string>=lang==="ar"?{workspace:"الرئيسية والمشاريع",operations:"عمليات GMAO الموحدة",finance:"المؤشرات والتقارير",administration:"إدارة النظام"}:lang==="en"?{workspace:"OVERVIEW & PROJECTS",operations:"INTEGRATED GMAO OPERATIONS",finance:"PERFORMANCE & REPORTS",administration:"SYSTEM ADMINISTRATION"}:{workspace:"ACCUEIL & PROJETS",operations:"OPÉRATIONS GMAO INTÉGRÉES",finance:"PERFORMANCE & RAPPORTS",administration:"ADMINISTRATION DU SYSTÈME"};const groupLabel=groupLabels[group];return <div className="nav-group" key={group}><div className="nav-group-title">{groupLabel}</div>{items.map(item=>{const Icon=item.icon;const label=t[item.id];return <button key={item.id} type="button" title={label} aria-label={label} aria-current={page===item.id?"page":undefined} className={"nav-item "+(page===item.id?"active":"")} onClick={()=>{setPage(item.id);setMobileNavOpen(false);}}><Icon size={18}/><span>{label}</span>{item.id==="stock"&&<i className="nav-dot"/>}</button>})}</div>})}</nav>
+      <nav id="sophal-primary-navigation" className="sidebar-navigation" aria-label={lang==="ar"?"التنقل الرئيسي":lang==="en"?"Primary navigation":"Navigation principale"}>{(["overview","maintenance","warehouse","performance","administration"] as const).map(group=>{const items=visibleNav.filter(item=>item.group===group);if(!items.length)return null;const groupLabels:Record<string,string>=lang==="ar"?{overview:"الرئيسية",maintenance:"الصيانة والهندسة",warehouse:"المخزون والمخازن",performance:"الأداء والتقارير",administration:"الإدارة والإعدادات"}:lang==="en"?{overview:"OVERVIEW",maintenance:"MAINTENANCE",warehouse:"WAREHOUSE & STOCK",performance:"PERFORMANCE",administration:"ADMINISTRATION"}:{overview:"ESPACE DE TRAVAIL",maintenance:"MAINTENANCE & ENGINEERING",warehouse:"MAGASIN & STOCK",performance:"PILOTAGE & RAPPORTS",administration:"ADMINISTRATION"};const expanded=expandedNavGroups.has(group);return <section className={"nav-group "+(expanded?"is-expanded":"")} key={group}><button type="button" className="nav-group-toggle" aria-expanded={expanded} onClick={()=>setExpandedNavGroups(previous=>{const next=new Set(previous);if(next.has(group))next.delete(group);else next.add(group);return next;})}><span className="nav-group-title">{groupLabels[group]}</span><ChevronDown size={14}/></button>{expanded&&<div className="nav-group-items">{items.map(item=>{const Icon=item.icon;const label=item.id==="engSettings"?tr(lang,"Référentiels techniques","Technical reference data","المرجعيات التقنية"):t[item.id];return <button key={item.id} type="button" title={label} aria-label={label} aria-current={page===item.id?"page":undefined} className={"nav-item "+(page===item.id?"active":"")} onClick={()=>{setPage(item.id);setMobileNavOpen(false);}}><Icon size={18}/><span>{label}</span>{item.id==="stock"&&<i className="nav-dot"/>}</button>})}</div>}</section>})}</nav>
       <div className="sidebar-bottom"><a className="help-card" href="https://wa.me/213540155485" target="_blank" rel="noopener noreferrer" aria-label="Contacter le support sur WhatsApp"><CircleHelp size={18}/><b>Besoin d'aide ?</b><span>Votre gestion, simplifiée.</span></a><button className="nav-item" onClick={()=>setLang(lang==="fr"?"en":lang==="en"?"ar":"fr")}><Languages size={18}/><span>{t.language}: {lang.toUpperCase()}</span></button><button className="nav-item" onClick={signOut}><LogOut size={18}/><span>{t.logout}</span></button><div className="user-mini"><div className="avatar">{isDemoSession?"D":(members.find((m:any)=>m.user_id===session.user.id)?.full_name||session.user.user_metadata?.full_name||session.user.email?.split("@")[0]||"Utilisateur").trim().split(/\s+/).slice(0,2).map((v:string)=>v[0]?.toUpperCase()).join("")}</div><div><b>{isDemoSession?"Demo invité":members.find((m:any)=>m.user_id===session.user.id)?.full_name||session.user.user_metadata?.full_name||session.user.email?.split("@")[0]||"Utilisateur"}</b><small>{isDemoSession?"Session de démonstration":session.user.email}</small></div>{!isDemoSession&&<Settings size={16}/>}</div></div>
     </aside>
     <main className="main-area">
