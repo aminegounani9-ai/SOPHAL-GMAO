@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import QRCode from "qrcode";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
+import SpareParts from "../integrations/stock-pro/src/SpareParts";
 import { fetchAllRows } from "../integrations/stock-pro/src/lib/fetchAllRows";
 import { calculateReliabilityKpis, isClosedGmaoStatus } from "./gmao-domain";
 import "./engineering.css";
@@ -86,7 +87,7 @@ const standardReferenceSets: { type_liste: string; valeurs: string[] }[] = [
   { type_liste: "STATUT_EQUIPEMENT", valeurs: ["Actif", "Inactif"] }
 ];
 
-export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard", sharedUser, brandPrimary, brandAccent, hideNavigation = false, currency = "DZD", moduleAccess, stockCompatibilityVisible = false, initialEquipmentId }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab; sharedUser?: any; brandPrimary?: string; brandAccent?: string; hideNavigation?: boolean; currency?: string; moduleAccess?: { canView?: boolean; canCreate?: boolean; canEdit?: boolean; canDelete?: boolean }; stockCompatibilityVisible?: boolean; initialEquipmentId?: string | null }) {
+export default function EngineeringApp({ companyId, theme = "light", onBack, embedded = false, initialTab = "dashboard", sharedUser, brandPrimary, brandAccent, hideNavigation = false, currency = "DZD", moduleAccess, stockCompatibilityVisible = false, initialEquipmentId, stockWarehouses = [], stockCategories = [], myScopes = [], currentRole = "", requestAccess }: { companyId: string; theme?: "dark" | "light"; onBack?: () => void; embedded?: boolean; initialTab?: Tab; sharedUser?: any; brandPrimary?: string; brandAccent?: string; hideNavigation?: boolean; currency?: string; moduleAccess?: { canView?: boolean; canCreate?: boolean; canEdit?: boolean; canDelete?: boolean }; stockCompatibilityVisible?: boolean; initialEquipmentId?: string | null; stockWarehouses?: Row[]; stockCategories?: Row[]; myScopes?: Row[]; currentRole?: string; requestAccess?: {isAdmin:boolean;canView:boolean;canCreate:boolean;canEdit:boolean;canDelete:boolean;canApprove:boolean;canIssue:boolean;canReceive:boolean;canTransfer:boolean;canInventory:boolean} }) {
   const COMPANY_ID = companyId;
   const db = supabase;
   const [user, setUser] = useState<any>(null);
@@ -144,6 +145,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [pieceEntryMode, setPieceEntryMode] = useState<"team_available" | "store_request">("team_available");
   const [storeRequestDraft, setStoreRequestDraft] = useState({ product_id: "", quantity: "1", priority: "normal", required_date: today(), justification: "" });
   const [linkedRequestCode, setLinkedRequestCode] = useState("");
+  const [requestModalOpen, setRequestModalOpen] = useState(false);
+  const [pendingStoreRequest, setPendingStoreRequest] = useState<Row | null>(null);
   const [pmForm, setPmForm] = useState(blankPM());
   const [editingPmId, setEditingPmId] = useState<number | null>(null);
   const [completeForm, setCompleteForm] = useState({ pmId: "", technicien: "", date_debut: localDateTime(), date_fin: localDateTime(), downtime: "0", commentaire: "" });
@@ -524,14 +527,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     setPieceEntryMode("team_available");
     setTab("breakdowns");
   }
-  async function saveBreakdown(e: FormEvent, sendRequest = false) {
+  async function saveBreakdown(e: FormEvent) {
     e.preventDefault(); if (!db) return;
-    if (sendRequest && (!storeRequestDraft.product_id || !Number.isFinite(Number(storeRequestDraft.quantity)) || Number(storeRequestDraft.quantity) <= 0)) {
-      setError("Sélectionnez une pièce du magasin et saisissez une quantité supérieure à zéro."); return;
-    }
-    if (sendRequest && editingBreakdownId && links.some(x => String(x.panne_id) === String(editingBreakdownId))) {
-      setError("Une demande magasin est déjà liée à cet OT. Consultez son code et son statut dans la traçabilité avant d’en créer une autre."); return;
-    }
     const machine = machineByTag.get(woForm.machine);
     if (!machine || !woForm.probleme.trim() || !woForm.unite.trim()) { setError("Sélectionnez une unité, une machine et décrivez le problème."); return; }
     const wo = woForm.wo.trim() || ("WO-" + today().replaceAll("-", "") + "-" + Date.now().toString().slice(-6));
@@ -601,48 +598,25 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       const { error } = await db.from("panne_pieces").insert(partRows);
       if (error) { setError("WO enregistré, mais les nouvelles pièces consommées n'ont pas été liées : " + error.message); setBusy(false); await load(); return; }
     }
-    let requestCreated = false;
-    if (pieceEntryMode === "store_request" && sendRequest) {
-      if (!storeRequestDraft.product_id || Number(storeRequestDraft.quantity) <= 0) {
-        setError("WO enregistré, mais la demande magasin n’a pas été créée : sélectionnez une pièce et une quantité valides.");
+    if (pendingStoreRequest) {
+      if (pendingStoreRequest.workOrderReference !== wo || pendingStoreRequest.equipmentId !== machine.org_equipment_id) {
+        setError("La demande " + pendingStoreRequest.requestNumber + " est associée à un autre WO ou équipement. Conservez la référence et l’équipement sélectionnés pour terminer le rattachement.");
         setBusy(false); await load(); return;
       }
-      const { data: equipment, error: equipmentError } = await db.from("org_equipment")
-        .select("id,site_id,unit_id,service_id,department_id,engineering_department")
-        .eq("company_id", COMPANY_ID).eq("id", machine.org_equipment_id).maybeSingle();
-      if (equipmentError || !equipment?.id || !equipment.unit_id) {
-        setError("WO enregistré, mais la demande magasin n’a pas été créée : équipement non rattaché à une unité. " + (equipmentError?.message || ""));
-        setBusy(false); await load(); return;
-      }
-      const product = parts.find(x => String(x.id) === String(storeRequestDraft.product_id));
-      if (!product) {
-        setError("WO enregistré, mais la pièce sélectionnée n’existe plus dans le catalogue magasin.");
-        setBusy(false); await load(); return;
-      }
-      const requestNumber = "ENG-" + today().replaceAll("-", "") + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
       setEditingBreakdownId(panneId);
-      const { data: createdRequestId, error: requestError } = await db.rpc("create_engineering_linked_spare_part_request", {
-        p_panne_id: panneId, p_company_id: COMPANY_ID, p_request_number: requestNumber,
-        p_lines: [{ product_id: product.id, quantity: Number(storeRequestDraft.quantity), notes: storeRequestDraft.justification.trim() || null }],
-        p_requested_for: user?.user_metadata?.full_name || user?.email || "Utilisateur",
-        p_department: equipment.engineering_department || woForm.unite || null,
-        p_priority: storeRequestDraft.priority, p_required_date: storeRequestDraft.required_date || null,
-        p_justification: storeRequestDraft.justification.trim() || ("Demande de pièce pour le WO " + wo),
-        p_site_id: equipment.site_id, p_unit_id: equipment.unit_id, p_service_id: equipment.service_id,
-        p_department_id: equipment.department_id, p_equipment_id: equipment.id, p_requested_for_user_id: user?.id
+      const { error: linkError } = await db.rpc("link_engineering_spare_part_request_to_panne", {
+        p_panne_id: panneId, p_request_id: pendingStoreRequest.id, p_company_id: COMPANY_ID
       });
-      if (requestError || !createdRequestId) {
-        setError("WO enregistré, mais la demande magasin n’a pas été créée : " + (requestError?.message || "Identifiant de demande absent") + ". Le formulaire de panne est conservé pour réessayer.");
+      if (linkError) {
+        setError("WO enregistré, mais le rattachement de la demande " + pendingStoreRequest.requestNumber + " a échoué : " + linkError.message + ". Réenregistrez le WO pour réessayer.");
         setBusy(false); await load(); return;
       }
-      setLinkedRequestCode(requestNumber);
-      requestCreated = true;
-      if (sendRequest) {
-        setNotice("Demande " + requestNumber + " créée et envoyée au circuit d’approbation. Le WO " + wo + " est conservé et lié à cette demande.");
-        setWoForm(v => ({ ...v, wo }));
-        setPieceEntryMode("store_request");
-        await load(); setBusy(false); return;
-      }
+      setNotice("Ordre de travail " + wo + " enregistré. Demande " + pendingStoreRequest.requestNumber + " liée à l’OT et transmise au circuit d’approbation magasin.");
+      setPendingStoreRequest(null);
+      setLinkedRequestCode(pendingStoreRequest.requestNumber);
+      setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceEntryMode("team_available"); setLinkedRequestCode(""); setPendingStoreRequest(null); setRequestModalOpen(false);
+      setStoreRequestDraft({product_id:"",quantity:"1",priority:"normal",required_date:today(),justification:""});
+      await load(); setBusy(false); return;
     }
     setNotice((editingBreakdownId ? "Ordre de travail mis à jour." : "Ordre de travail " + wo + " créé.") + (requestCreated ? " Demande magasin réelle créée et transmise au circuit d’approbation." : ""));
     setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceEntryMode("team_available"); setLinkedRequestCode("");
@@ -1015,6 +989,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setPersonFormOpen(false)}>Annuler</button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div>
         </form></section>}</>}
 
+        {requestModalOpen && (()=>{const selected=machineByTag.get(woForm.machine);return <div className="eng-original-request-host"><SpareParts companyId={COMPANY_ID} products={parts} categories={stockCategories} warehouses={stockWarehouses} myScopes={myScopes} role={currentRole||membershipRole||"technician"} access={requestAccess||{isAdmin:false,canView:true,canCreate:true,canEdit:false,canDelete:false,canApprove:false,canIssue:false,canReceive:false,canTransfer:false,canInventory:false}} lang="fr" view="requests" initialEquipmentId={selected?.org_equipment_id||null} initialWorkOrderReference={woForm.wo} requestModalOnly onSaved={async()=>{await load();}} onRequestCreated={request=>{setPendingStoreRequest(request);setLinkedRequestCode(request.requestNumber);setNotice("Demande "+request.requestNumber+" envoyée. Les pièces et le code de traçabilité sont repris dans la saisie de panne.");setRequestModalOpen(false);}} /></div>;})()}
         {tab==="breakdowns"&&<section className="eng-panel"><PanelTitle title={editingBreakdownId?"Modifier l'ordre de travail":"Déclaration complète d'une panne"} meta="Identification · Description · Intervention · Pièces consommées" action={editingBreakdownId?<button className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([]);setLinkedRequestCode("")}}>Nouvelle panne</button>:null}/>
           {editingBreakdownId && links.filter(x=>String(x.panne_id)===String(editingBreakdownId)).map(link=>{const req=requests.find(r=>String(r.id)===String(link.spare_part_request_id));const lines=requestItems.filter(item=>String(item.request_id)===String(link.spare_part_request_id));return <div className="eng-subpanel" key={link.id}><strong>Demande magasin liée · {req?.request_number||"Code en chargement"}</strong><p className="eng-help">Statut : {req?.status||"—"} · WO : {woForm.wo||"—"}</p>{lines.map(item=>{const product=parts.find(p=>String(p.id)===String(item.product_id));return <div className="eng-selected-parts" key={item.id}><span>{product?.sku||"—"} · {product?.name||"Pièce"} × {item.requested_quantity} demandée · {item.approved_quantity??0} approuvée · {item.issued_quantity??0} délivrée</span></div>})}<p className="eng-help">La demande reste liée au WO pendant l’approbation et la délivrance. Les quantités approuvées et délivrées sont reprises depuis le module magasin.</p></div>})}
           {editingBreakdownId && links.some(x=>String(x.panne_id)===String(editingBreakdownId)) && <div className="eng-help" role="status">Cet OT possède une demande magasin liée : l’équipement et la référence WO sont verrouillés pour conserver la traçabilité Engineering ↔ Magasin.</div>}
@@ -1037,7 +1012,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
               <span>Origine de la pièce</span>
               <div className="eng-inline-fields">
                 <button type="button" className={pieceEntryMode==="team_available"?"eng-primary":"eng-secondary"} onClick={()=>setPieceEntryMode("team_available")}><Users size={14}/> Pièce disponible avec l’équipe</button>
-                <button type="button" className={pieceEntryMode==="store_request"?"eng-primary":"eng-secondary"} onClick={()=>setPieceEntryMode("store_request")}><Package size={14}/> Demander une pièce au magasin</button>
+                <button type="button" className={pieceEntryMode==="store_request"?"eng-primary":"eng-secondary"} onClick={()=>{setPieceEntryMode("store_request");const selected=machineByTag.get(woForm.machine);if(!selected){setError("Sélectionnez d’abord l’équipement de la panne.");return;}if(pendingStoreRequest){setError("Une demande "+pendingStoreRequest.requestNumber+" est déjà en attente de rattachement à ce WO.");return;}const wo=woForm.wo.trim()||("WO-"+today().replaceAll("-","")+"-"+Date.now().toString().slice(-6));setWoForm(v=>({...v,wo}));setRequestModalOpen(true);}}><Package size={14}/> Demander une pièce au magasin</button>
               </div>
               {pieceEntryMode === "team_available" ? (
                 <div>
@@ -1061,26 +1036,11 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
                 </div>
               ) : (
                 <div className="eng-subpanel">
-                  <p className="eng-help">La demande réelle sera créée et transmise au workflow d’approbation du magasin, directement depuis ce formulaire. Le numéro WO et l’équipement seront liés automatiquement.</p>
-                  <Field label="Article du catalogue magasin *"><select required={pieceEntryMode==="store_request"} value={storeRequestDraft.product_id} onChange={e=>setStoreRequestDraft(v=>({...v,product_id:e.target.value}))}><option value="">Sélectionner une pièce du magasin...</option>{parts.map(x=><option key={x.id} value={x.id}>{x.sku} · {x.name}</option>)}</select></Field>
-                  <div className="eng-inline-fields">
-                    <Field label="Quantité demandée *"><input type="number" min="0.001" step="0.001" required={pieceEntryMode==="store_request"} value={storeRequestDraft.quantity} onChange={e=>setStoreRequestDraft(v=>({...v,quantity:e.target.value}))}/></Field>
-                    <Field label="Priorité"><select value={storeRequestDraft.priority} onChange={e=>setStoreRequestDraft(v=>({...v,priority:e.target.value}))}><option value="low">Basse</option><option value="normal">Normale</option><option value="high">Haute</option><option value="urgent">Urgente</option></select></Field>
-                    <Field label="Date souhaitée"><input type="date" value={storeRequestDraft.required_date} onChange={e=>setStoreRequestDraft(v=>({...v,required_date:e.target.value}))}/></Field>
-                  </div>
-                  <Field label="Justification / besoin technique" wide><textarea rows={2} value={storeRequestDraft.justification} onChange={e=>setStoreRequestDraft(v=>({...v,justification:e.target.value}))} placeholder="Décrire le besoin de la pièce..."/></Field>
-                  {linkedRequestCode && <div className="eng-alert success"><strong>Code demande : {linkedRequestCode}</strong><br/>Demande liée au WO {woForm.wo || "en cours"} · Le statut et les quantités approuvées restent suivis dans Demandes magasin.</div>}
-                  <div className="eng-form-actions"><button type="button" className="eng-primary" disabled={busy || !storeRequestDraft.product_id || Number(storeRequestDraft.quantity)<=0 || Boolean(editingBreakdownId && links.some(x=>String(x.panne_id)===String(editingBreakdownId)))} onClick={()=>void saveBreakdown({ preventDefault: () => {} } as FormEvent, true)}><Package size={15}/> Envoyer la demande</button></div>
+                  <p className="eng-help">Le formulaire original « Nouvelle demande de sortie de pièces » du module Magasin s’ouvre ici, avec le site, l’unité, l’équipement et le WO préremplis. Après envoi, le code de traçabilité et les pièces demandées seront repris automatiquement dans cette panne. Aucun stock n’est déduit avant la sortie magasin.</p>
+                  {pendingStoreRequest ? <div className="eng-alert success"><strong>Demande envoyée · {pendingStoreRequest.requestNumber}</strong><p>WO : {pendingStoreRequest.workOrderReference} · Statut : En attente d’approbation</p>{pendingStoreRequest.lines.map((line:any,i:number)=><div key={i}>{line.product_sku||"—"} · {line.product_name||"Pièce"} × {line.quantity} demandée</div>)}<small>Enregistrez la panne pour finaliser le lien permanent avec le WO.</small></div> : <div className="eng-alert"><strong>Formulaire original de demande magasin</strong><p>La demande sera créée dans le circuit normal et son code DP sera conservé dans le suivi du WO.</p></div>}
+                  {linkedRequestCode && !pendingStoreRequest && <div className="eng-alert success"><strong>Code demande : {linkedRequestCode}</strong><p>Demande reliée au WO · Le statut et les quantités approuvées/délivrées sont suivis dans Demandes magasin.</p></div>}
                 </div>
-              )}
-            </div>
-            <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([]);setPieceEntryMode("team_available");setStoreRequestDraft({product_id:"",quantity:"1",priority:"normal",required_date:today(),justification:""});setLinkedRequestCode("")}}>Réinitialiser</button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> {editingBreakdownId?"Enregistrer les modifications":"Créer l'ordre de travail"}</button></div>
-          </form>
-        </section>}
-
-        {tab==="breakdowns"&&woForm.machine&&<section className="eng-panel"><PanelTitle title={"Historique de l'équipement · "+woForm.machine} meta={breakdowns.filter(x=>x.machine===woForm.machine).length+" pannes enregistrées"}/><DataTable headers={["WO","Date","Problème","Downtime","Statut"]} rows={breakdowns.filter(x=>x.machine===woForm.machine).slice(0,20).map(x=>[x.wo,x.date_panne,x.probleme,x.downtime+" min",x.statut])}/></section>}
-        {tab==="breakdownList"&&<section className="eng-panel"><PanelTitle title="Historique des pannes & ordres de travail" meta={filteredBreakdowns.length+" affichées / "+breakdowns.length+" total"}/>
-          <div className="eng-filter-row"><Field label="Unité"><select value={unitFilter} onChange={e=>setUnitFilter(e.target.value)}><option value="">Toutes les unités</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field><Field label="Statut"><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">Tous les statuts</option><option>Open</option><option>In progress</option><option>Close</option><option>Resolved</option></select></Field><Field label="Mois"><input type="month" value={monthFilter} onChange={e=>setMonthFilter(e.target.value)}/></Field><button className="eng-secondary" onClick={()=>{setUnitFilter("");setStatusFilter("");setMonthFilter("");setSearch("")}}>Réinitialiser</button></div>
+              )}tion value="">Toutes les unités</option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field><Field label="Statut"><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">Tous les statuts</option><option>Open</option><option>In progress</option><option>Close</option><option>Resolved</option></select></Field><Field label="Mois"><input type="month" value={monthFilter} onChange={e=>setMonthFilter(e.target.value)}/></Field><button className="eng-secondary" onClick={()=>{setUnitFilter("");setStatusFilter("");setMonthFilter("");setSearch("")}}>Réinitialiser</button></div>
           <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["WO","Date","Unité","Machine","Area","Problème","Service","Technicien","Pièces consommées","Demande magasin · suivi","Downtime","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredBreakdowns.map(x=><tr key={x.id}><td><strong>{x.wo}</strong></td><td>{x.date_panne} {x.heure_panne}</td><td>{x.unite}</td><td>{x.machine}</td><td>{x.area||"—"}</td><td className="eng-cell-long">{x.probleme}</td><td>{x.service||"—"}</td><td>{x.technicien||"—"}</td><td className="eng-cell-long">{x.pieces_consommees||"—"}</td><td className="eng-cell-long">{linkedRequestSummary(x.id)}</td><td>{(x.downtime||0)+" min"}</td><td><StatusPill value={x.statut}/></td><td><button className="eng-icon-btn" onClick={()=>openBreakdown(x)} title="Modifier"><Pencil size={14}/></button></td></tr>)}</tbody></table>{!filteredBreakdowns.length&&<Empty text="Aucune panne ne correspond aux filtres."/ >}</div>
         </section>}
 
