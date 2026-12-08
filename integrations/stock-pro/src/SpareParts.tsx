@@ -15,6 +15,7 @@ const text = {
 type Detail = Record<string, any>;
 export default function SpareParts({companyId,warehouses,categories,myScopes=[],role,access,lang,searchTerm,onSaved,view="parts",initialEquipmentId,initialProductId,initialWorkOrderReference,requestModalOnly=false,onRequestCreated,onRequestModalClose,focusProductId,onClearFocus,onClearInitialContext}:Props){
  const t=text[lang];
+ useEffect(()=>{if(!requestError)return;try{const AudioCtx=window.AudioContext||(window as any).webkitAudioContext;if(!AudioCtx)return;const ctx=new AudioCtx();[880,660].forEach((frequency,index)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=frequency;gain.gain.setValueAtTime(.0001,ctx.currentTime+index*.25);gain.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+index*.25+.025);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+index*.25+.22);osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+index*.25);osc.stop(ctx.currentTime+index*.25+.24);});window.setTimeout(()=>{void ctx.close();},850);}catch{/* Visual error remains if browser audio is unavailable. */}},[requestError]);
  useEffect(()=>{
   const root=document.querySelector(".spare-parts-mobile");
   if(!root)return;
@@ -36,13 +37,15 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
  const isAdmin=["owner","admin"].includes(role); const canCreate=access?(access.isAdmin||access.canCreate):["owner","admin","director","manager","warehouse"].includes(role); const canEdit=access?(access.isAdmin||access.canEdit):["owner","admin","director","manager","warehouse"].includes(role); const canDelete=access?(access.isAdmin||access.canDelete):["owner","admin","director","manager"].includes(role); const canWrite=canCreate||canEdit; const canIssue=access?(access.isAdmin||access.canIssue):["owner","admin","warehouse"].includes(role); const canReserve=access?(access.isAdmin||access.canCreate):["owner","admin","director","manager","warehouse"].includes(role); const canReceive=access?(access.isAdmin||access.canReceive):["owner","admin","director","manager","warehouse"].includes(role); const canRequest=access?(access.isAdmin||access.canCreate):["owner","admin","director","manager","warehouse","technician","staff"].includes(role);
  const [details,setDetails]=useState<Detail[]>([]); const [reservations,setReservations]=useState<any[]>([]); const [balances,setBalances]=useState<any[]>([]); const [compat,setCompat]=useState<any[]>([]); const [repairs,setRepairs]=useState<any[]>([]); const [serials,setSerials]=useState<any[]>([]); const [serialForm,setSerialForm]=useState<Detail>({status:"in_stock"}); const [compatForm,setCompatForm]=useState<Detail>({quantity_per_equipment:1}); const [compatUnitIds,setCompatUnitIds]=useState<string[]>([]); const [compatEquipmentIds,setCompatEquipmentIds]=useState<string[]>([]); const [editingCompatibilityId,setEditingCompatibilityId]=useState<string|null>(null); const [compatImportBusy,setCompatImportBusy]=useState(false); const [repairForm,setRepairForm]=useState<Detail>({status:"sent",currency:"DZD"});
  const [compatibilityCollapsed,setCompatibilityCollapsed]=useState(false); const [criticalityCollapsed,setCriticalityCollapsed]=useState(false); const [showPartForm,setShowPartForm]=useState(false); const [showRequestForm,setShowRequestForm]=useState(false); const [catalogueOpen,setCatalogueOpen]=useState(true); const [promotingCompatibilityId,setPromotingCompatibilityId]=useState<string|null>(null); const [compatStatusFilter,setCompatStatusFilter]=useState("all"); const [compatSearch,setCompatSearch]=useState("");
- const [loading,setLoading]=useState(true); const [loadError,setLoadError]=useState(""); const [saving,setSaving]=useState(false); const [search,setSearch]=useState(""); const [editing,setEditing]=useState<string|null>(null); const [categoryFilter,setCategoryFilter]=useState("all"); const [selectedQrIds,setSelectedQrIds]=useState<string[]>([]);
+ const [loading,setLoading]=useState(true); const [loadError,setLoadError]=useState(""); const [saving,setSaving]=useState(false); const [requestError,setRequestError]=useState(""); const [search,setSearch]=useState(""); const [editing,setEditing]=useState<string|null>(null); const [categoryFilter,setCategoryFilter]=useState("all"); const [selectedQrIds,setSelectedQrIds]=useState<string[]>([]);
  const [showBulkCompatibility,setShowBulkCompatibility]=useState(false); const [bulkPartIds,setBulkPartIds]=useState<string[]>([]); const [bulkEquipmentIds,setBulkEquipmentIds]=useState<string[]>([]); const [bulkQuantity,setBulkQuantity]=useState("1"); const [bulkCritical,setBulkCritical]=useState(false); const [bulkSearch,setBulkSearch]=useState(""); const [bulkEquipmentSearch,setBulkEquipmentSearch]=useState(""); const [bulkEquipmentUnitFilter,setBulkEquipmentUnitFilter]=useState("all"); const [bulkSaving,setBulkSaving]=useState(false);
  const [form,setForm]=useState<Detail>({part_type:"consumable",criticality:"medium",safety_stock:"0",is_repairable:false});
  const [issue,setIssue]=useState<Detail>({}); const [reserve,setReserve]=useState<Detail>({}); const [requests,setRequests]=useState<any[]>([]); const [workOrders,setWorkOrders]=useState<any[]>([]); const [expandedRequestTimelines,setExpandedRequestTimelines]=useState<string[]>([]); const [requestForm,setRequestForm]=useState<Detail>({priority:"normal"}); const [requestLines,setRequestLines]=useState<Detail[]>([{product_id:"",warehouse_id:"",quantity:"1",notes:""}]); const [issueQuantities,setIssueQuantities]=useState<Record<string,string>>({}); const [requestSearch,setRequestSearch]=useState(""); const [mobilePartSearch,setMobilePartSearch]=useState(""); const [mobilePartUnitFilter,setMobilePartUnitFilter]=useState("all"); const [mobilePartEquipmentFilter,setMobilePartEquipmentFilter]=useState("all"); const [requestStatus,setRequestStatus]=useState("all"); const [currentUserId,setCurrentUserId]=useState(""); const [requestUsers,setRequestUsers]=useState<any[]>([]); const [requestScopes,setRequestScopes]=useState<any[]>([]); const [orgSites,setOrgSites]=useState<any[]>([]); const [orgUnits,setOrgUnits]=useState<any[]>([]); const [sparePartUnitAssignments,setSparePartUnitAssignments]=useState<any[]>([]); const [selectedUnitIds,setSelectedUnitIds]=useState<string[]>([]); const [orgServices,setOrgServices]=useState<any[]>([]);  const [orgEquipment,setOrgEquipment]=useState<any[]>([]); const [storageLocations,setStorageLocations]=useState<any[]>([]); const [warehouseServiceAssignments,setWarehouseServiceAssignments]=useState<any[]>([]); const [warehouseUnitAssignments,setWarehouseUnitAssignments]=useState<any[]>([]); const [warehouseUserAccess,setWarehouseUserAccess]=useState<any[]>([]);
  const initialRequestContextApplied=useRef("");
  useEffect(()=>{
-  if(view!=="requests"||!currentUserId)return;
+  if(view!=="requests")return;
+  if(requestModalOnly&&!showRequestForm)setShowRequestForm(true);
+  if(!currentUserId)return;
   if(!initialEquipmentId&&!initialProductId&&!initialWorkOrderReference){initialRequestContextApplied.current="";return;}
   const contextKey=String(initialEquipmentId||"")+"|"+String(initialProductId||"")+"|"+String(initialWorkOrderReference||"");
   if(initialRequestContextApplied.current===contextKey)return;
@@ -106,15 +109,15 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
   const equipmentQuery=()=>{let q:any=supabase!.from("org_equipment").select("id,equipment_tag,name,site_id,unit_id,service_id,manufacturer,model,serial_number,location,notes,status").eq("company_id",companyId).eq("status","active").order("name");if(!isAdmin)q=applyAssignedScopeFilter(q,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});return q;};
   const [d,r,b,sn]=await Promise.all([
    fetchAllRows(detailQuery),
-   warehouseIds.length?fetchAllRows(()=>supabase!.from("spare_part_reservations").select("*, products(name,sku,category_id), warehouses(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("created_at",{ascending:false})):Promise.resolve(empty),
-   warehouseIds.length?fetchAllRows(()=>supabase!.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("warehouse_id",warehouseIds)):Promise.resolve(empty),
-   warehouseIds.length?fetchAllRows(()=>supabase!.from("stock_serial_numbers").select("*, products(name,sku), warehouses(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("created_at",{ascending:false})):Promise.resolve(empty)
+   !requestModalOnly&&warehouseIds.length?fetchAllRows(()=>supabase!.from("spare_part_reservations").select("*, products(name,sku,category_id), warehouses(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("created_at",{ascending:false})):Promise.resolve(empty),
+   !requestModalOnly&&warehouseIds.length?fetchAllRows(()=>supabase!.from("stock_balances").select("product_id,warehouse_id,quantity_on_hand").eq("company_id",companyId).in("warehouse_id",warehouseIds)):Promise.resolve(empty),
+   !requestModalOnly&&warehouseIds.length?fetchAllRows(()=>supabase!.from("stock_serial_numbers").select("*, products(name,sku), warehouses(name)").eq("company_id",companyId).in("warehouse_id",warehouseIds).order("created_at",{ascending:false})):Promise.resolve(empty)
   ]);
   const err=[d,r,b,sn].find(x=>x.error);if(err)throw err.error;
   const detailProductIds=[...new Set((d.data||[]).map((x:any)=>x.product_id).filter(Boolean))];
   // Keep repair-cycle reads independent from PostgREST relationship metadata.
   // The product label is joined locally from the already-loaded spare-part details.
-  const re=detailProductIds.length?await fetchAllRows(()=>supabase!.from("spare_part_repair_cycles").select("*").eq("company_id",companyId).in("product_id",detailProductIds).order("created_at",{ascending:false})):empty;
+  const re=!requestModalOnly&&detailProductIds.length?await fetchAllRows(()=>supabase!.from("spare_part_repair_cycles").select("*").eq("company_id",companyId).in("product_id",detailProductIds).order("created_at",{ascending:false})):empty;
   if(re.error)throw re.error;
   const productById=new Map((d.data||[]).map((x:any)=>[x.product_id,x.products||null]));
   const repairRows=(re.data||[]).map((x:any)=>({...x,products:productById.get(x.product_id)||null}));
@@ -122,33 +125,33 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
   const unitAssignmentQuery=detailProductIds.length?supabase!.from("spare_part_unit_assignments").select("product_id,unit_id").eq("company_id",companyId).in("product_id",detailProductIds):Promise.resolve(empty);
   const {data:unitAssignments,error:unitAssignmentsError}=await unitAssignmentQuery;if(unitAssignmentsError)throw unitAssignmentsError;setSparePartUnitAssignments(unitAssignments||[]);
   const [rq,user,users,sites,units,services,equipment,locations,warehouseServices,warehouseUnits,warehouseUsers]=await Promise.all([
-   fetchAllRows(()=>{let q:any=supabase!.from("spare_part_requests").select("*").eq("company_id",companyId).order("created_at",{ascending:false});if(!isAdmin){if(myScopes.length)q=applyAssignedScopeFilter(q,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"equipment_id",warehouse:"warehouse_id"});else q=q.eq("id","00000000-0000-0000-0000-000000000000");}return q;}),
+   !requestModalOnly?fetchAllRows(()=>{let q:any=supabase!.from("spare_part_requests").select("*").eq("company_id",companyId).order("created_at",{ascending:false});if(!isAdmin){if(myScopes.length)q=applyAssignedScopeFilter(q,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"equipment_id",warehouse:"warehouse_id"});else q=q.eq("id","00000000-0000-0000-0000-000000000000");}return q;}):Promise.resolve(empty),
    supabase!.auth.getUser(),supabase!.rpc("list_spare_part_requesters",{p_company_id:companyId}),
    fetchAllRows(()=>supabase!.from("org_sites").select("id,code,name,management_id").eq("company_id",companyId).eq("is_active",true).order("name")),
    fetchAllRows(()=>supabase!.from("org_units").select("id,code,name,site_id,service_id").eq("company_id",companyId).eq("is_active",true).order("name")),
    fetchAllRows(()=>supabase!.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id",companyId).eq("is_active",true).order("name")),
    
    fetchAllRows(equipmentQuery),
-   warehouseIds.length?supabase!.from("storage_locations").select("id,code,name,warehouse_id").eq("company_id",companyId).in("warehouse_id",warehouseIds).eq("is_active",true).order("code"):Promise.resolve(empty),
-   supabase!.from("warehouse_service_assignments").select("warehouse_id,service_id").eq("company_id",companyId),
-   supabase!.from("warehouse_unit_assignments").select("warehouse_id,unit_id").eq("company_id",companyId),
-   supabase!.from("warehouse_user_access").select("warehouse_id,user_id,can_view").eq("company_id",companyId).eq("can_view",true)
+   !requestModalOnly&&warehouseIds.length?supabase!.from("storage_locations").select("id,code,name,warehouse_id").eq("company_id",companyId).in("warehouse_id",warehouseIds).eq("is_active",true).order("code"):Promise.resolve(empty),
+   !requestModalOnly?supabase!.from("warehouse_service_assignments").select("warehouse_id,service_id").eq("company_id",companyId):Promise.resolve(empty),
+   !requestModalOnly?supabase!.from("warehouse_unit_assignments").select("warehouse_id,unit_id").eq("company_id",companyId):Promise.resolve(empty),
+   !requestModalOnly?supabase!.from("warehouse_user_access").select("warehouse_id,user_id,can_view").eq("company_id",companyId).eq("can_view",true):Promise.resolve(empty)
   ]);
   if(rq.error)throw rq.error;
   const requestRows=rq.data||[];
   const requestIds=requestRows.map((x:any)=>x.id);
-  const requestItemResult=requestIds.length?await supabase!.from("spare_part_request_items").select("*").eq("company_id",companyId).in("request_id",requestIds):{data:[],error:null};
+  const requestItemResult=!requestModalOnly&&requestIds.length?await supabase!.from("spare_part_request_items").select("*").eq("company_id",companyId).in("request_id",requestIds):{data:[],error:null};
   if(requestItemResult.error)throw requestItemResult.error;
   const requestItemRows=requestItemResult.data||[];
   const requestProductIds=[...new Set(requestItemRows.map((x:any)=>x.product_id).filter(Boolean))];
-  const requestProductResult=requestProductIds.length?await supabase!.from("products").select("id,name,sku,unit,category_id").eq("company_id",companyId).in("id",requestProductIds):{data:[],error:null};
+  const requestProductResult=!requestModalOnly&&requestProductIds.length?await supabase!.from("products").select("id,name,sku,unit,category_id").eq("company_id",companyId).in("id",requestProductIds):{data:[],error:null};
   if(requestProductResult.error)throw requestProductResult.error;
   const requestProductMap=new Map((requestProductResult.data||[]).map((x:any)=>[x.id,x]));
   setRequests(requestRows.map((request:any)=>({...request,spare_part_request_items:requestItemRows.filter((item:any)=>item.request_id===request.id).map((item:any)=>({...item,products:requestProductMap.get(item.product_id)||null,warehouses:warehouses.find((w:any)=>w.id===item.warehouse_id)||null}))})));
   if(users.error)throw users.error;setRequestUsers(users.data||[]);
   for(const res of [sites,units,services,equipment,locations,warehouseServices,warehouseUnits,warehouseUsers])if(res.error)throw res.error;
   const visibleEquipmentTags=(equipment.data||[]).map((x:any)=>x.equipment_tag).filter(Boolean);
-  const co=isAdmin?await fetchAllRows(()=>supabase!.from("spare_part_equipment_compatibility").select("*").eq("company_id",companyId).order("created_at",{ascending:false})):visibleEquipmentTags.length?await fetchAllRows(()=>supabase!.from("spare_part_equipment_compatibility").select("*").eq("company_id",companyId).in("equipment_tag",visibleEquipmentTags).order("created_at",{ascending:false})):empty;
+  const co=requestModalOnly?empty:isAdmin?await fetchAllRows(()=>supabase!.from("spare_part_equipment_compatibility").select("*").eq("company_id",companyId).order("created_at",{ascending:false})):visibleEquipmentTags.length?await fetchAllRows(()=>supabase!.from("spare_part_equipment_compatibility").select("*").eq("company_id",companyId).in("equipment_tag",visibleEquipmentTags).order("created_at",{ascending:false})):empty;
   if(co.error)throw co.error;setCompat(co.data||[]);
   setOrgSites(sites.data||[]);setOrgUnits(units.data||[]);setOrgServices(services.data||[]);setOrgEquipment(equipment.data||[]);setStorageLocations(locations.data||[]);setWarehouseServiceAssignments(warehouseServices.data||[]);setWarehouseUnitAssignments(warehouseUnits.data||[]);setWarehouseUserAccess(warehouseUsers.data||[]);
   if(user.data.user){
@@ -159,20 +162,21 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
    setRequestForm((v:any)=>({...v,requester_id:signedInUserId,...assigned.values}));
   }
   setLoading(false);
- },[companyId,myScopes,warehouses,role]);
+ },[companyId,myScopes,warehouses,role,requestModalOnly]);
  useEffect(()=>{void load().catch((error:any)=>{setLoading(false);setLoadError(error?.message||"Impossible de charger les données du module.");});},[load]);
  useEffect(()=>{setSearch(searchTerm||"");},[searchTerm]);
  useEffect(()=>{
   let cancelled=false;
   const equipmentIds=orgEquipment.map((x:any)=>x.id).filter(Boolean);
   if(!equipmentIds.length){setWorkOrders([]);return()=>{cancelled=true;};}
+  if(requestModalOnly){setWorkOrders([]);return()=>{cancelled=true;};}
   void fetchAllRows(()=>supabase!.from("pannes").select("id,wo,date_panne,machine,unite,statut,equipment_id").eq("company_id",companyId).in("equipment_id",equipmentIds).order("date_panne",{ascending:false})).then(({data,error}:any)=>{
    if(cancelled)return;
    if(error){setWorkOrders([]);return;}
    setWorkOrders(data||[]);
   });
   return()=>{cancelled=true;};
- },[companyId,orgEquipment]);
+ },[companyId,orgEquipment,requestModalOnly]);
  const ownScopeRows=myScopes.length?myScopes:requestScopes.filter((x:any)=>x.user_id===currentUserId);
  const assignedContext=useMemo(()=>resolveAssignedContext(ownScopeRows,{sites:orgSites,services:orgServices,units:orgUnits,equipment:orgEquipment,warehouses}),[ownScopeRows,orgSites,orgServices,orgUnits,orgEquipment,warehouses]);
  const isScopeLocked=(field:string)=>!!assignedContext.locked[field];
@@ -377,8 +381,8 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
   const {data,error}=result;
   if(error)throw error;
   const createdPayload={id:String(data),requestNumber:number,workOrderReference:requestForm.work_order_reference||"",equipmentId:requestForm.equipment_id||"",lines:lines.map(x=>{const detail=details.find((d:any)=>String(d.product_id)===String(x.product_id));return {...x,product_name:detail?.products?.name||"",product_sku:detail?.products?.sku||""};}),priority:requestForm.priority||"normal",requiredDate:requestForm.required_date||"",justification:requestForm.justification||""};
-  setRequestForm((v:any)=>({priority:"normal",requester_id:v.requester_id}));setRequestLines([{product_id:"",warehouse_id:"",quantity:"1",notes:""}]);setShowRequestForm(false);await load();onRequestCreated?.(createdPayload);if(!requestModalOnly)alert(`Demande de pièce ${number} envoyée.`);
- }catch(e:any){alert(e.message);}finally{setSaving(false);}}
+  setRequestForm((v:any)=>({priority:"normal",requester_id:v.requester_id}));setRequestLines([{product_id:"",warehouse_id:"",quantity:"1",notes:""}]);setShowRequestForm(false);if(!requestModalOnly)await load();onRequestCreated?.(createdPayload);if(!requestModalOnly)alert(`Demande de pièce ${number} envoyée.`);
+ }catch(e:any){setRequestError(e?.message||"Erreur lors de la création de la demande.");}finally{setSaving(false);}}
  const canApproveRequest=access?(access.isAdmin||access.canApprove):["owner","admin","director","manager","supervisor"].includes(role);
  async function processRequest(id:string,action:"approve"|"reject"|"issue"){if((action==="issue"&&!canIssue)||(action!=="issue"&&!canApproveRequest))return;let reason:string|null=null;let issueLines:any[]=[];
   if(action==="reject"){reason=window.prompt("Motif obligatoire du refus :");if(!reason?.trim())return;}
@@ -605,5 +609,6 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
    {serials.length>0?<div className="table-wrap"><table><thead><tr><th>Numéro de série</th><th>Article</th><th>Entrepôt</th><th>Réception</th><th>État</th>{canWrite&&<th>Modifier l'état</th>}</tr></thead><tbody>{serials.map(x=><tr key={x.id}><td><b>{x.serial_number}</b></td><td>{x.products?.sku} · {x.products?.name}</td><td>{x.warehouses?.name||"—"}</td><td>{x.received_at?new Date(x.received_at).toLocaleDateString():"—"}</td><td><span className="status-pill">{x.status}</span></td>{canWrite&&<td><select value={x.status} onChange={e=>void updateSerial(x.id,e.target.value)}><option value="in_stock">En stock</option><option value="reserved">Réservé</option><option value="sold">Vendu</option><option value="returned">Retourné</option><option value="quarantine">Quarantaine</option><option value="scrapped">Réformé</option></select></td>}</tr>)}</tbody></table></div>:<div className="ops-empty">Aucun numéro de série enregistré.</div>}
   </div>}
   </>}
+ {requestError&&<ModalPortal><div role="alertdialog" aria-modal="true" aria-live="assertive" style={{position:"fixed",inset:0,zIndex:2147483601,display:"grid",placeItems:"center",padding:18,background:"rgba(10,18,32,.66)",backdropFilter:"blur(5px)"}}><section style={{width:"min(540px,100%)",padding:24,borderRadius:18,background:"#fff",border:"1px solid #efb8b2",boxShadow:"0 24px 80px rgba(0,0,0,.35)",color:"#263044"}}><div style={{display:"flex",gap:12,alignItems:"center",color:"#a52f28"}}><AlertTriangle size={28}/><strong style={{fontSize:17}}>Erreur — Demande magasin</strong></div><p style={{fontSize:14,lineHeight:1.6,overflowWrap:"anywhere"}}>{requestError}</p><button type="button" className="primary-btn" onClick={()=>setRequestError("")}>Compris</button></section></div></ModalPortal>}
  </section>;
 }
