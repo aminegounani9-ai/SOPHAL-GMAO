@@ -191,7 +191,7 @@ export default function MobileWarehouseAssistant(props:Props) {
       scanOpenRef.current=false;
     };
   },[scanOpen,scanKey]);
-  useEffect(()=>()=>{cameraSessionRef.current++;cameraStartingRef.current=false;(zxingRef.current as any)?.reset();streamRef.current?.getTracks().forEach(track=>track.stop());streamRef.current=null;},[]);
+  useEffect(()=>()=>{cameraSessionRef.current++;cameraStartingRef.current=false;if(nativeScanFrameRef.current!==null)window.cancelAnimationFrame(nativeScanFrameRef.current);nativeScanFrameRef.current=null;scannerControlsRef.current?.stop();scannerControlsRef.current=null;(zxingRef.current as any)?.reset();streamRef.current?.getTracks().forEach(track=>track.stop());streamRef.current=null;},[]);
   const stopScanner=()=>{
     setMobileView(current=>current==="scanner"?"home":current);
     // Invalidate any pending permission/playback promise immediately.
