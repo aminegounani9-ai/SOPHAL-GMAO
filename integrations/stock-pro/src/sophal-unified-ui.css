@@ -98,3 +98,105 @@
   .app-shell.gmao-v2 .panel,.app-shell.gmao-v2 .stat-card{border-radius:13px!important}
 }
 @media(prefers-reduced-motion:reduce){.app-shell.gmao-v2 *{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Engineering + warehouse bridge: same component language as the main workspace */
+.app-shell.gmao-v2 .engineering-app{
+  --eng-canvas:transparent;
+  --eng-surface:var(--sg-surface);
+  --eng-surface-soft:var(--sg-surface-2);
+  --eng-ink:var(--sg-text);
+  --eng-muted:var(--sg-muted);
+  --eng-line:var(--sg-line);
+  --eng-shadow:0 7px 22px rgba(24,58,48,.055);
+  width:100%;min-width:0;background:transparent!important;color:var(--sg-text)!important;
+  font-family:inherit;
+}
+.app-shell.gmao-v2 .engineering-app .eng-layout{min-height:0}
+.app-shell.gmao-v2 .engineering-app .eng-main{max-width:none;padding:0;margin:0}
+.app-shell.gmao-v2 .engineering-app .eng-heading{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+  margin:0 0 20px;padding:0 0 16px;border:0;border-bottom:1px solid var(--sg-line);
+  border-radius:0;background:transparent!important;box-shadow:none!important;
+}
+.app-shell.gmao-v2 .engineering-app .eng-heading h1{
+  color:var(--sg-text)!important;font-size:clamp(22px,2vw,28px);font-weight:850;letter-spacing:-.65px;
+}
+.app-shell.gmao-v2 .engineering-app .eng-heading p{color:var(--sg-muted)!important;line-height:1.55}
+.app-shell.gmao-v2 .engineering-app .eng-kicker{color:var(--sg-primary)!important;letter-spacing:1.25px}
+.app-shell.gmao-v2 .engineering-app :is(.eng-panel,.eng-kpi){
+  border:1px solid var(--sg-line)!important;border-radius:var(--sg-radius);
+  background:var(--sg-surface)!important;box-shadow:var(--eng-shadow)!important;color:var(--sg-text);
+}
+.app-shell.gmao-v2 .engineering-app .eng-panel-title h2{color:var(--sg-text)!important;font-weight:800}
+.app-shell.gmao-v2 .engineering-app .eng-panel-title small,
+.app-shell.gmao-v2 .engineering-app .eng-help,
+.app-shell.gmao-v2 .engineering-app .eng-kpi small{color:var(--sg-muted)!important}
+.app-shell.gmao-v2 .engineering-app .eng-kpi strong{color:var(--sg-text)!important}
+.app-shell.gmao-v2 .engineering-app .eng-kpi>span{border-color:var(--sg-line);background:var(--sg-surface-2);color:var(--sg-primary)}
+.app-shell.gmao-v2 .engineering-app .eng-field{color:var(--sg-text)!important;font-weight:700}
+.app-shell.gmao-v2 .engineering-app :is(.eng-field input:not([type=checkbox]):not([type=radio]),.eng-field select,.eng-field textarea,.eng-actions input){
+  border:1px solid var(--sg-line)!important;border-radius:9px!important;background:var(--sg-surface-2)!important;
+  color:var(--sg-text)!important;box-shadow:none;
+}
+.app-shell.gmao-v2 .engineering-app :is(.eng-field input,.eng-field select,.eng-field textarea,.eng-actions input):focus{
+  border-color:var(--sg-primary)!important;box-shadow:0 0 0 3px rgba(8,126,120,.11)!important;
+}
+.app-shell.gmao-v2 .engineering-app .eng-primary{background:var(--sg-primary)!important;border-color:var(--sg-primary)!important;box-shadow:none}
+.app-shell.gmao-v2 .engineering-app .eng-primary:hover{background:var(--sg-primary-hover)!important}
+.app-shell.gmao-v2 .engineering-app .eng-secondary,
+.app-shell.gmao-v2 .engineering-app .eng-icon-btn{
+  border:1px solid var(--sg-line)!important;border-radius:9px;background:var(--sg-surface-2)!important;color:var(--sg-primary-hover)!important;
+}
+.app-shell.gmao-v2 .engineering-app .eng-table-wrap{border-color:var(--sg-line)!important;border-radius:12px;background:var(--sg-surface)!important}
+.app-shell.gmao-v2 .engineering-app .eng-table th{background:var(--sg-surface-2)!important;color:var(--sg-muted)!important;border-color:var(--sg-line)!important}
+.app-shell.gmao-v2 .engineering-app .eng-table td{color:var(--sg-text)!important;border-color:var(--sg-line)!important}
+.app-shell.gmao-v2 .engineering-app .eng-table td strong{color:var(--sg-text)!important}
+.app-shell.gmao-v2 .engineering-app .eng-table tbody tr:nth-child(even) td{background:transparent}
+.app-shell.gmao-v2 .engineering-app .eng-table tbody tr:hover td{background:rgba(8,126,120,.045)!important}
+.app-shell.gmao-v2 .engineering-app .eng-footer{border-color:var(--sg-line);color:var(--sg-muted)}
+/* Warehouse-specific panels inherit the same radius, border and surface tokens */
+.app-shell.gmao-v2 :is(.request-tracking-panel,.request-kpi,.sp-movements,.sp-movement-table,.warehouse-map-module,.wm-location-card){
+  border-color:var(--sg-line);
+}
+.app-shell.gmao-v2 :is(.request-tracking-panel,.sp-movements,.warehouse-map-module){
+  border-radius:var(--sg-radius);
+}
+.app-shell.gmao-v2 .request-kpi{border-radius:12px;background:var(--sg-surface-2)}
+.app-shell.gmao-v2 .request-tracking-panel{background:var(--sg-surface)}
+.app-shell.gmao-v2 .sp-movement-table{overflow:auto;border-radius:12px}
+.app-shell.gmao-v2 :is(.warehouse-management-panel,.request-tracking-panel,.spare-parts-module) .panel-head{gap:12px}
+.app-shell.gmao-v2.theme-dark .engineering-app{
+  --eng-canvas:transparent;--eng-surface:var(--sg-surface);--eng-surface-soft:var(--sg-surface-2);
+  --eng-ink:var(--sg-text);--eng-muted:var(--sg-muted);--eng-line:var(--sg-line);
+  background:transparent!important;color:var(--sg-text)!important;
+}
+.app-shell.gmao-v2.theme-dark .engineering-app .eng-heading{border-color:var(--sg-line);background:transparent!important}
+.app-shell.gmao-v2.theme-dark .engineering-app :is(.eng-heading h1,.eng-panel-title h2,.eng-kpi strong,.eng-table td strong){color:var(--sg-text)!important}
+.app-shell.gmao-v2.theme-dark .engineering-app :is(.eng-heading p,.eng-help,.eng-kpi small,.eng-field,.eng-panel-title small){color:var(--sg-muted)!important}
+.app-shell.gmao-v2.theme-dark .engineering-app :is(.eng-panel,.eng-kpi){background:var(--sg-surface)!important;border-color:var(--sg-line)!important}
+.app-shell.gmao-v2.theme-dark .engineering-app :is(.eng-field input,.eng-field select,.eng-field textarea,.eng-actions input){
+  background:#0d2028!important;border-color:#355159!important;color:#e5efea!important;
+}
+.app-shell.gmao-v2.theme-dark .engineering-app .eng-table-wrap{background:var(--sg-surface)!important;border-color:var(--sg-line)!important}
+.app-shell.gmao-v2.theme-dark .engineering-app .eng-table th{background:var(--sg-surface-2)!important;color:#b9cdc4!important}
+.app-shell.gmao-v2.theme-dark .engineering-app .eng-table td{background:transparent!important;color:#c5d5ce!important}
+.app-shell.gmao-v2.theme-dark .engineering-app .eng-table tbody tr:hover td{background:#1a353b!important}
+.app-shell.gmao-v2.theme-dark .engineering-app :is(.eng-secondary,.eng-icon-btn){background:var(--sg-surface-2)!important;border-color:var(--sg-line)!important;color:#c7dfc0!important}
+.app-shell.gmao-v2.theme-dark :is(.request-kpi,.request-tracking-panel,.sp-movements,.sp-movement-table,.warehouse-map-module,.wm-location-card){
+  background:var(--sg-surface)!important;border-color:var(--sg-line)!important;color:var(--sg-text)!important;
+}
+@media(max-width:760px){
+  .app-shell.gmao-v2 .engineering-app .eng-heading{align-items:stretch;flex-direction:column;gap:12px;margin-bottom:15px}
+  .app-shell.gmao-v2 .engineering-app .eng-actions{width:100%;min-width:0}
+  .app-shell.gmao-v2 .engineering-app .eng-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+  .app-shell.gmao-v2 .engineering-app .eng-filter-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app-shell.gmao-v2 .engineering-app .eng-columns{grid-template-columns:1fr}
+}
+@media(max-width:460px){
+  .app-shell.gmao-v2 .engineering-app .eng-form{grid-template-columns:1fr}
+  .app-shell.gmao-v2 .engineering-app .eng-field-wide{grid-column:1}
+  .app-shell.gmao-v2 .engineering-app .eng-filter-row{grid-template-columns:1fr}
+  .app-shell.gmao-v2 .engineering-app .eng-inline-fields{grid-template-columns:minmax(0,1fr) 72px}
+  .app-shell.gmao-v2 .engineering-app .eng-inline-fields button{grid-column:1/-1}
+}
+
