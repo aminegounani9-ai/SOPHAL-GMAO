@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, AlertTriangle, BarChart3, CalendarDays, Camera, CheckCircle2, ChevronRight, ClipboardCheck, ClipboardList, Gauge, PackageCheck, RotateCw, Search, Smartphone, Warehouse, Wrench, X } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, CalendarDays, Camera, CheckCircle2, ChevronRight, ClipboardCheck, ClipboardList, Gauge, PackageCheck, RotateCw, Search, Smartphone, Warehouse, Wrench, X, ShieldCheck } from "lucide-react";
 import SpareParts from "./SpareParts";
 import EngineeringApp from "../../../src/EngineeringApp";
 import EquipmentManagement from "./EquipmentManagement";
