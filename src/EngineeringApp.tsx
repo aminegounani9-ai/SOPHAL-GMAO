@@ -594,7 +594,11 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (error) { setError("WO enregistré, mais les nouvelles pièces consommées n'ont pas été liées : " + error.message); setBusy(false); await load(); return; }
     }
     setNotice(editingBreakdownId ? "Ordre de travail mis à jour." : "Ordre de travail " + wo + " créé.");
-    setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); await load(); setBusy(false);
+    const continueToStoreRequest = pieceEntryMode === "store_request" && Boolean(panneId);
+    if (continueToStoreRequest) setRequestForm(v => ({ ...v, panne_id: String(panneId) }));
+    setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceEntryMode("team_available");
+    if (continueToStoreRequest) setTab("requests");
+    await load(); setBusy(false);
   }
 
   function openPM(row?: Row) {
