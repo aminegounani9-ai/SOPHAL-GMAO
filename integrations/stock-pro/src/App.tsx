@@ -182,6 +182,8 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [notifications,setNotifications]=useState<AppNotification[]>([]);
+  const [notificationToast,setNotificationToast]=useState<AppNotification|null>(null);
+  const notificationToastTimerRef=useRef<number|null>(null);
   const [notificationsOpen,setNotificationsOpen]=useState(false);
   const [notificationsMinimized,setNotificationsMinimized]=useState(false);
   const [soundEnabled,setSoundEnabled]=useState(()=>localStorage.getItem("gsp_notification_sound")!=="off");
@@ -506,22 +508,35 @@ export default function App() {
       const AudioContextClass = window.AudioContext;
       if (!AudioContextClass) return;
       const context = new AudioContextClass();
-      const playTone = (frequency:number, start:number) => {
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        oscillator.type = "sine";
-        oscillator.frequency.value = frequency;
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.16, start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
-        oscillator.connect(gain); gain.connect(context.destination);
-        oscillator.start(start); oscillator.stop(start + 0.23);
+      const startSound = () => {
+        const playTone = (frequency:number, start:number) => {
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.value = frequency;
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.16, start + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+          oscillator.connect(gain); gain.connect(context.destination);
+          oscillator.start(start); oscillator.stop(start + 0.23);
+        };
+        const now = context.currentTime;
+        playTone(880, now); playTone(1175, now + 0.16);
+        window.setTimeout(() => void context.close().catch(()=>{}), 700);
       };
-      const now = context.currentTime;
-      playTone(880, now); playTone(1175, now + 0.16);
-      window.setTimeout(() => void context.close(), 650);
+      void context.resume().then(startSound).catch(() => {
+        try { startSound(); } catch { void context.close().catch(()=>{}); }
+      });
     } catch (error) { console.warn("Notification sound unavailable:", error); }
   },[soundEnabled]);
+
+  const showNotificationToast = useCallback((row:AppNotification) => {
+    setNotificationToast(row);
+    if(notificationToastTimerRef.current!==null)window.clearTimeout(notificationToastTimerRef.current);
+    notificationToastTimerRef.current=window.setTimeout(()=>setNotificationToast(null),7000);
+  },[]);
+
+  useEffect(()=>()=>{if(notificationToastTimerRef.current!==null)window.clearTimeout(notificationToastTimerRef.current);},[]);
 
   useEffect(()=>{
     if(!("serviceWorker" in navigator))return;
@@ -542,6 +557,7 @@ export default function App() {
       const fresh=rows.filter(item=>!previous.has(item.id));
       if(fresh.length){
         playNotificationSound();
+        showNotificationToast(fresh[0]);
         if(desktopNotificationsEnabled && "Notification" in window && Notification.permission==="granted"){
           const latest=fresh[0];
           if("serviceWorker" in navigator){
@@ -554,7 +570,7 @@ export default function App() {
     }
     seenNotificationIdsRef.current=new Set(rows.map(item=>item.id));
     setNotifications(rows);
-  },[company?.id,session?.user?.id,soundEnabled,desktopNotificationsEnabled,playNotificationSound]);
+  },[company?.id,session?.user?.id,soundEnabled,desktopNotificationsEnabled,playNotificationSound,showNotificationToast]);
 
   const loadCompanies = useCallback(async (userId: string) => {
     if (!supabase) return;
@@ -634,7 +650,10 @@ export default function App() {
       const row=payload.new as AppNotification;
       if(!row?.id||row.recipient_user_id!==userId)return;
       setNotifications(current=>current.some(item=>item.id===row.id)?current:[row,...current]);
+      if(!seenNotificationIdsRef.current)seenNotificationIdsRef.current=new Set();
+      seenNotificationIdsRef.current.add(row.id);
       playNotificationSound();
+      showNotificationToast(row);
       if(desktopNotificationsEnabled&&"Notification" in window&&Notification.permission==="granted"){
         if("serviceWorker" in navigator)void navigator.serviceWorker.ready.then(reg=>reg.showNotification(row.title,{body:row.message,icon:"/stock-pro/pwa-icon.svg",badge:"/stock-pro/pwa-icon.svg",tag:row.id,data:{url:"/"}})).catch(()=>{});
         else new Notification(row.title,{body:row.message,icon:"/stock-pro/pwa-icon.svg"});
@@ -650,7 +669,7 @@ export default function App() {
       .on("postgres_changes",{event:"UPDATE",schema:"public",table:"notifications",filter:"company_id=eq."+company.id},handleUpdate)
       .subscribe();
     return()=>{void client.removeChannel(channel);};
-  },[company?.id,session?.user?.id,playNotificationSound,desktopNotificationsEnabled]);
+  },[company?.id,session?.user?.id,playNotificationSound,desktopNotificationsEnabled,showNotificationToast]);
 
   async function markNotificationRead(item:AppNotification){
     if(!supabase||!session?.user?.id)return;
@@ -1165,6 +1184,7 @@ export default function App() {
     </aside>
     <main className="main-area">
       <header className="topbar"><button type="button" className="mobile-nav-trigger" title={mobileNavOpen?tr(lang,"Fermer le menu","Close navigation","إغلاق القائمة"):tr(lang,"Ouvrir le menu","Open navigation","فتح القائمة")} aria-label={mobileNavOpen?tr(lang,"Fermer le menu","Close navigation","إغلاق القائمة"):tr(lang,"Ouvrir le menu","Open navigation","فتح القائمة")} aria-controls="sophal-primary-navigation" aria-expanded={mobileNavOpen} onClick={()=>setMobileNavOpen(v=>!v)}>{mobileNavOpen?<X size={20}/>:<Menu size={20}/>}</button><div className="mobile-brand"><span className="brand-mark app-brand-mark">{brandLogo?<img className="app-brand-image" src={brandLogo} alt={company?.brand_display_name||company?.name||"Company logo"}/>:<Building2 size={20} aria-hidden="true"/>}</span><b>{company?.brand_display_name||company?.name||"SOPHAL GMAO"}</b></div>{isDemoSession&&<span className="demo-session-badge"><PlayCircle size={14}/> MODE DÉMO · DONNÉES FICTIVES</span>}<div className="breadcrumbs">{lang==="ar"?"مساحة العمل":lang==="en"?"Workspace":"Espace de travail"} <span>/</span> <b>{title}</b></div><div className="mobile-user-identity" title={members.find((m:any)=>m.user_id===session.user.id)?.full_name||session.user.user_metadata?.full_name||session.user.email||""}><span className="mobile-user-avatar">{(members.find((m:any)=>m.user_id===session.user.id)?.full_name||session.user.user_metadata?.full_name||session.user.email?.split("@")[0]||"U").trim().split(/\s+/).slice(0,2).map((v:string)=>v[0]?.toUpperCase()).join("")}</span><span className="mobile-user-copy"><b>{members.find((m:any)=>m.user_id===session.user.id)?.full_name||session.user.user_metadata?.full_name||session.user.email?.split("@")[0]||"Utilisateur"}</b><small><i className="mobile-user-online-dot"/>{lang==="ar"?"متصل الآن":lang==="en"?"Online now":"En ligne"}</small></span></div><div className="top-actions">{!isFieldMobileUser&&<><div className="global-search"><Search size={16}/><input placeholder={t.search} value={search} onChange={e=>{const value=e.target.value;setSearch(value);if(!value.trim())setSpareFocusId(null);}}/><kbd>Ctrl / ⌘ K</kbd></div></> }<button type="button" className="icon-btn install-trigger" title={lang==="ar"?"تثبيت التطبيق":lang==="en"?"Install app":"Installer l’application"} aria-label={lang==="ar"?"تثبيت التطبيق":lang==="en"?"Install app":"Installer l’application"} onClick={()=>void installApp()}><Download size={17}/><span>{lang==="ar"?"تثبيت":lang==="en"?"Install":"Installer"}</span></button><button type="button" className="theme-switch" title={theme==="dark"?(lang==="ar"?"الوضع الفاتح":lang==="en"?"Switch to light mode":"Passer en mode clair"):(lang==="ar"?"الوضع الداكن":lang==="en"?"Switch to dark mode":"Passer en mode sombre")} aria-label={theme==="dark"?"Switch to light mode":"Switch to dark mode"} onClick={()=>setTheme(v=>v==="dark"?"light":"dark")}>{theme==="dark"?<Sun size={17}/>:<Moon size={17}/>}<span>{theme==="dark"?(lang==="ar"?"فاتح":lang==="en"?"Light":"Clair"):(lang==="ar"?"داكن":lang==="en"?"Dark":"Sombre")}</span></button><button type="button" className="icon-btn language-trigger" title={lang==="ar"?"تغيير اللغة":lang==="en"?"Change language":"Changer la langue"} aria-label={lang==="ar"?"تغيير اللغة":lang==="en"?"Change language":"Changer la langue"} onClick={()=>setLang(v=>v==="fr"?"en":v==="en"?"ar":"fr")}><Languages size={17}/><span>{lang.toUpperCase()}</span></button>{!isFieldMobileUser&&<button type="button" className="icon-btn" title="Import / Export Excel" aria-label="Import / Export Excel" onClick={()=>setImportExportOpen(true)}><FileSpreadsheet size={18}/></button>} {!isFieldMobileUser&&<button type="button" className="icon-btn scanner-trigger" title={lang==="ar"?"مسح الباركود":lang==="en"?"Scan barcode":"Scanner code-barres"} aria-label={lang==="ar"?"مسح الباركود":lang==="en"?"Scan barcode":"Scanner code-barres"} onClick={()=>setScannerOpen(true)}><ScanBarcode size={18}/><span>{lang==="ar"?"مسح":lang==="en"?"Scan":"Scanner"}</span></button>}<div className="notification-wrap"><button type="button" className={"icon-btn notification-trigger "+(notificationsOpen?"is-open":"")} title={lang==="ar"?"الإشعارات":lang==="en"?"Notifications":"Notifications"} aria-label={lang==="ar"?"الإشعارات":lang==="en"?"Notifications":"Notifications"} aria-expanded={notificationsOpen} onClick={()=>setNotificationsOpen(v=>!v)}><Bell size={18}/>{notifications.some(n=>!n.is_read)&&<i className="notification-badge">{notifications.filter(n=>!n.is_read).length>99?"99+":notifications.filter(n=>!n.is_read).length}</i>}</button>{notificationsOpen&&<><button type="button" className="notification-dismiss" aria-label="Close notifications" onClick={()=>setNotificationsOpen(false)}/><section className="notification-popover"><div className="notification-popover-head"><div><b>{lang==="ar"?"الإشعارات":lang==="en"?"Notifications":"Notifications"}</b><small>{notifications.filter(n=>!n.is_read).length} {lang==="ar"?"غير مقروء":lang==="en"?"unread":"non lues"}</small></div><div className="notification-head-actions"><button type="button" className="gsp-notification-action" onClick={()=>void markAllNotificationsRead()} disabled={!notifications.some(n=>!n.is_read)} title={lang==="ar"?"قراءة الكل":lang==="en"?"Mark all read":"Tout lire"}><CheckCheck size={14}/>{lang==="ar"?"قراءة الكل":lang==="en"?"Mark all read":"Tout lire"}</button><button type="button" className="gsp-notification-action" onClick={()=>void deleteReadNotifications()} title={lang==="ar"?"حذف الإشعارات المقروءة":lang==="en"?"Delete read notifications":"Supprimer les notifications lues"}><Trash2 size={14}/>{lang==="ar"?"حذف المقروءة":lang==="en"?"Delete read":"Supprimer lues"}</button><button type="button" className="gsp-notification-action is-danger" onClick={()=>void deleteAllNotifications()} disabled={!notifications.length} title={lang==="ar"?"حذف جميع الإشعارات":lang==="en"?"Delete all notifications":"Supprimer toutes les notifications"}><Trash2 size={14}/>{lang==="ar"?"حذف الكل":lang==="en"?"Delete all":"Tout supprimer"}</button><button type="button" className="gsp-notification-action is-icon" onClick={()=>setNotificationsMinimized(v=>!v)} title={notificationsMinimized?(lang==="ar"?"توسيع الإشعارات":lang==="en"?"Expand notifications":"Développer les notifications"):(lang==="ar"?"تصغير نافذة الإشعارات":lang==="en"?"Minimize notifications":"Réduire les notifications")} aria-label="Minimize or expand notifications"><ChevronDown size={15} style={{transform:notificationsMinimized?"rotate(180deg)":"none"}}/>{notificationsMinimized?(lang==="ar"?"توسيع":lang==="en"?"Expand":"Développer"):(lang==="ar"?"تصغير":lang==="en"?"Minimize":"Réduire")}</button></div></div>{!notificationsMinimized&&<div className="notification-list">{notifications.length?notifications.map(item=><button type="button" key={item.id} className={"notification-item "+(!item.is_read?"unread":"")} onClick={()=>void markNotificationRead(item)}><span className="notification-item-icon"><Bell size={15}/></span><span className="notification-item-copy"><b>{item.title}</b><small>{item.message}</small><time>{new Date(item.created_at).toLocaleString(lang==="ar"?"ar-DZ":lang==="en"?"en-US":"fr-FR",{dateStyle:"short",timeStyle:"short"})}</time></span>{!item.is_read&&<i className="notification-unread-dot"/>}</button>):<div className="notification-empty"><Bell size={22}/><b>{lang==="ar"?"لا توجد إشعارات":lang==="en"?"You’re all caught up":"Aucune notification"}</b><small>{lang==="ar"?"ستظهر هنا آخر التحديثات":lang==="en"?"New updates will appear here":"Les nouvelles activités apparaîtront ici"}</small></div>}</div>}</section></>}</div><button className="icon-btn mobile-logout" type="button" title={t.logout} aria-label={t.logout} onClick={signOut}><LogOut size={18}/></button><div className="top-avatar">{session.user.email?.slice(0,1).toUpperCase()}</div></div></header>
+      {notificationToast&&<div role="status" aria-live="polite" className="gsp-live-notification-toast" style={{position:"fixed",top:"max(82px, env(safe-area-inset-top))",right:"max(16px, env(safe-area-inset-right))",zIndex:2147483000,width:"min(420px, calc(100vw - 32px))",boxSizing:"border-box",display:"flex",alignItems:"flex-start",gap:12,padding:"14px 16px",borderRadius:16,border:"1px solid var(--border, #d9e1ec)",background:"var(--surface, #fff)",color:"var(--text, #182230)",boxShadow:"0 18px 54px rgba(0,0,0,.24)",backdropFilter:"blur(14px)"}}><span style={{width:36,height:36,flex:"0 0 36px",display:"grid",placeItems:"center",borderRadius:11,background:"rgba(49,95,174,.12)",color:"var(--primary, #315FAE)"}}><Bell size={18}/></span><button type="button" onClick={()=>{setNotificationsOpen(true);setNotificationToast(null);}} style={{flex:1,minWidth:0,textAlign:"left",border:0,background:"transparent",color:"inherit",padding:0,cursor:"pointer"}}><strong style={{display:"block",fontSize:13,marginBottom:4}}>{notificationToast.title}</strong><span style={{display:"block",fontSize:12,lineHeight:1.45,opacity:.82,overflowWrap:"anywhere"}}>{notificationToast.message}</span><small style={{display:"block",marginTop:6,opacity:.6}}>SOPHAL GMAO · {new Date(notificationToast.created_at).toLocaleTimeString(lang==="ar"?"ar-DZ":lang==="en"?"en-US":"fr-FR",{hour:"2-digit",minute:"2-digit"})}</small></button><button type="button" aria-label="Fermer la notification" onClick={()=>setNotificationToast(null)} style={{border:0,background:"transparent",color:"inherit",padding:2,cursor:"pointer"}}><X size={16}/></button></div>}
       <div className="page-content">
 
         {!["settings","users","organization","dashboard","projects"].includes(page)&&!page.startsWith("eng")&&<ProfessionalModuleReport companyId={company.id} company={company} page={page} title={title} lang={lang}/>}
