@@ -509,9 +509,11 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
 
   function openBreakdown(row?: Row) {
     if (!row) {
-      setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceDraft({ piece_id: "", quantity: "1" }); setPieceEntryMode("team_available"); setTab("breakdowns"); return;
+      setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceDraft({ piece_id: "", quantity: "1" }); setPieceEntryMode("team_available"); setLinkedRequestCode(""); setTab("breakdowns"); return;
     }
     setEditingBreakdownId(row.id);
+    const linkedRequest = links.map(link => requests.find(request => String(request.id) === String(link.spare_part_request_id) && String(link.panne_id) === String(row.id))).find(Boolean);
+    setLinkedRequestCode(linkedRequest?.request_number || "");
     setWoForm({
       wo: row.wo || "", date_panne: localInputDateTime(row.date_panne || "", row.heure_panne || ""),
       unite: row.unite || "", machine: row.machine || "", area: row.area || "",
@@ -1084,7 +1086,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setPersonFormOpen(false)}>Annuler</button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div>
         </form></section>}</>}
 
-        {tab==="breakdowns"&&<section className="eng-panel"><PanelTitle title={editingBreakdownId?"Modifier l'ordre de travail":"Déclaration complète d'une panne"} meta="Identification · Description · Intervention · Pièces consommées" action={editingBreakdownId?<button className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([])}}>Nouvelle panne</button>:null}/>
+        {tab==="breakdowns"&&<section className="eng-panel"><PanelTitle title={editingBreakdownId?"Modifier l'ordre de travail":"Déclaration complète d'une panne"} meta="Identification · Description · Intervention · Pièces consommées" action={editingBreakdownId?<button className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([]);setLinkedRequestCode("")}}>Nouvelle panne</button>:null}/>
+          {editingBreakdownId && links.filter(x=>String(x.panne_id)===String(editingBreakdownId)).map(link=>{const req=requests.find(r=>String(r.id)===String(link.spare_part_request_id));const lines=requestItems.filter(item=>String(item.request_id)===String(link.spare_part_request_id));return <div className="eng-subpanel" key={link.id}><strong>Demande magasin liée · {req?.request_number||"Code en chargement"}</strong><p className="eng-help">Statut : {req?.status||"—"} · WO : {woForm.wo||"—"}</p>{lines.map(item=>{const product=parts.find(p=>String(p.id)===String(item.product_id));return <div className="eng-selected-parts" key={item.id}><span>{product?.sku||"—"} · {product?.name||"Pièce"} × {item.requested_quantity} demandée · {item.approved_quantity??0} approuvée · {item.issued_quantity??0} délivrée</span></div>)}<p className="eng-help">La demande reste liée au WO pendant l’approbation et la délivrance. Les quantités approuvées et délivrées sont reprises depuis le module magasin.</p></div>})}
           {editingBreakdownId && links.some(x=>String(x.panne_id)===String(editingBreakdownId)) && <div className="eng-help" role="status">Cet OT possède une demande magasin liée : l’équipement et la référence WO sont verrouillés pour conserver la traçabilité Engineering ↔ Magasin.</div>}
           <form className="eng-form" onSubmit={saveBreakdown}>
             <Field label="N° WO / Référence"><input disabled={Boolean(editingBreakdownId && links.some(x=>String(x.panne_id)===String(editingBreakdownId)))} value={woForm.wo} onChange={e=>setWoForm({...woForm,wo:e.target.value})} placeholder="Généré automatiquement si vide"/></Field>
