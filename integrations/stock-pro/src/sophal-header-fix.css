@@ -356,3 +356,62 @@
     max-height:16px!important;
   }
 }
+
+
+/* Mobile header logo: actual Stock Pro shell uses .app-shell (not .gmao-v2).
+   Keep the uploaded company logo constrained to the compact header mark. */
+#root .app-shell .main-area > .topbar .mobile-brand{
+  display:flex!important;
+  align-items:center!important;
+  gap:8px!important;
+  min-width:0!important;
+}
+#root .app-shell .main-area > .topbar .mobile-brand > .brand-mark.app-brand-mark{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 28px!important;
+  width:28px!important;
+  min-width:28px!important;
+  max-width:28px!important;
+  height:28px!important;
+  min-height:28px!important;
+  max-height:28px!important;
+  padding:1px!important;
+  margin:0!important;
+  overflow:hidden!important;
+  border-radius:6px!important;
+  box-sizing:border-box!important;
+}
+#root .app-shell .main-area > .topbar .mobile-brand > .brand-mark.app-brand-mark > .app-brand-image{
+  display:block!important;
+  flex:0 0 26px!important;
+  width:26px!important;
+  min-width:26px!important;
+  max-width:26px!important;
+  height:26px!important;
+  min-height:26px!important;
+  max-height:26px!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  margin:0!important;
+  padding:0!important;
+}
+@media(max-width:760px){
+  #root .app-shell .main-area > .topbar .mobile-brand > .brand-mark.app-brand-mark{
+    flex:0 0 28px!important;
+    width:28px!important;
+    min-width:28px!important;
+    max-width:28px!important;
+    height:28px!important;
+    min-height:28px!important;
+    max-height:28px!important;
+  }
+  #root .app-shell .main-area > .topbar .mobile-brand > .brand-mark.app-brand-mark > .app-brand-image{
+    width:26px!important;
+    min-width:26px!important;
+    max-width:26px!important;
+    height:26px!important;
+    min-height:26px!important;
+    max-height:26px!important;
+  }
+}
