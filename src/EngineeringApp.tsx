@@ -1099,7 +1099,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
                 </div>
               )}
             </div>
-            <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([]);setPieceEntryMode("team_available");setPendingStoreRequest(null);setLinkedRequestCode("")}}>Réinitialiser</button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> {editingBreakdownId?"Enregistrer les modifications":"Créer l'ordre de travail"}</button></div>
+            <div className="eng-form-actions"><button type="button" className="eng-secondary" disabled={busy||Boolean(pendingStoreRequest)} onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([]);setPieceEntryMode("team_available");setLinkedRequestCode("")}}>Réinitialiser</button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> {editingBreakdownId?"Enregistrer les modifications":"Créer l'ordre de travail"}</button></div>
           </form>
         </section>}
 
