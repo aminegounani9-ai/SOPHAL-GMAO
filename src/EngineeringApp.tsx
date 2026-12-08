@@ -615,7 +615,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       await load(); setBusy(false); return;
     }
     setNotice(editingBreakdownId ? "Ordre de travail mis à jour." : "Ordre de travail " + wo + " créé.");
-    setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceEntryMode("team_available"); setLinkedRequestCode("");
+    setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceEntryMode("team_available"); 
     await load(); setBusy(false);
   }
 
