@@ -1005,7 +1005,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <div className="eng-field eng-field-wide">
               <span>Origine de la pièce</span>
               <div className="eng-inline-fields">
-                <button type="button" className={pieceEntryMode==="team_available"?"eng-primary":"eng-secondary"} onClick={()=>setPieceEntryMode("team_available")}><Users size={14}/> Pièce disponible avec l’équipe</button>
+                <button type="button" className={pieceEntryMode==="team_available"?"eng-primary":"eng-secondary"} disabled={Boolean(pendingStoreRequest)} onClick={()=>setPieceEntryMode("team_available")}><Users size={14}/> Pièce disponible avec l’équipe</button>
                 <button type="button" className={pieceEntryMode==="store_request"?"eng-primary":"eng-secondary"} onClick={()=>{setPieceEntryMode("store_request");const selected=machineByTag.get(woForm.machine);if(!selected){setError("Sélectionnez d’abord l’équipement de la panne.");return;}if(pendingStoreRequest){setError("Une demande "+pendingStoreRequest.requestNumber+" est déjà en attente de rattachement à ce WO.");return;}const wo=woForm.wo.trim()||("WO-"+today().replaceAll("-","")+"-"+Date.now().toString().slice(-6));setWoForm(v=>({...v,wo}));setRequestModalOpen(true);}}><Package size={14}/> Demander une pièce au magasin</button>
               </div>
               {pieceEntryMode === "team_available" ? (
