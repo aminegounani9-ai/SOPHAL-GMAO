@@ -56,7 +56,7 @@ export default function MobileWarehouseAssistant(props:Props) {
     const loadEquipment=async()=>{
       if(!supabase){if(active)setEquipmentLoading(false);return;}
       setEquipmentLoading(true);setEquipmentLoadError("");
-      let query:any=supabase!.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,site_id,unit_id,service_id,status").eq("company_id",props.companyId).eq("status","active").order("name");
+      let query:any=supabase!.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,site_id,unit_id,service_id,status").eq("company_id",props.companyId).order("name");
       if(!props.access?.isAdmin)query=applyAssignedScopeFilter(query,props.myScopes||[],{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});
       const [equipmentResult,unitsResult]=await Promise.all([
         fetchAllRows(()=>query),
@@ -236,7 +236,16 @@ export default function MobileWarehouseAssistant(props:Props) {
       try{const parsed=JSON.parse(raw);for(const key of ["sku","barcode","part_number","manufacturer_reference","product_id","productId","equipment_id","equipmentId","equipment_tag","equipmentTag","equipment","id"])candidates.push(parsed[key]||"");}catch{}
       const normalized=[...new Set(candidates.map(v=>String(v||"").trim()).filter(Boolean))];
       const lower=normalized.map(v=>v.toLowerCase());
-      let equipmentMatch=equipmentRows.find((e:any)=>[e.id,e.equipment_tag,e.serial_number].some((v:any)=>lower.includes(String(v||"").trim().toLowerCase())));
+      const normalizeCode=(value:any)=>String(value??"").normalize("NFKC").trim().toLocaleLowerCase().replace(/\\s+/g,"");
+      let equipmentMatch=equipmentRows.find((e:any)=>[e.id,e.equipment_tag,e.serial_number].some((v:any)=>lower.includes(String(v||"").trim().toLowerCase())||normalized.some(candidate=>normalizeCode(candidate)===normalizeCode(v))));
+      if(!equipmentMatch&&supabase){
+        const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        for(const candidate of normalized){
+          let result:any=null;
+          if(uuid.test(candidate))result=await supabase.from("org_equipment").select("id,equipment_tag,name,serial_number,manufacturer,model,location,site_id,unit_id,service_id,status").eq("company_id",props.companyId).eq("id",candidate).maybeSingle();
+          if(result?.error)throw result.error;
+          if(!result?.data){
+            const exactPattern=candidate.replace(/[\\%_]/g,"\\\\      let equipmentMatch=equipmentRows.find((e:any)=>[e.id,e.equipment_tag,e.serial_number].some((v:any)=>lower.includes(String(v||"").trim().toLowerCase())));
       if(!equipmentMatch&&supabase){
         const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
         for(const candidate of normalized){
@@ -244,6 +253,28 @@ export default function MobileWarehouseAssistant(props:Props) {
           if(uuid.test(candidate))result=await supabase.from("org_equipment").select("id,equipment_tag,name,serial_number").eq("company_id",props.companyId).eq("id",candidate).maybeSingle();
           if(result?.error)throw result.error;
           if(!result?.data)result=await supabase.from("org_equipment").select("id,equipment_tag,name,serial_number").eq("company_id",props.companyId).eq("equipment_tag",candidate).maybeSingle();
+          if(result?.error)throw result.error;
+          if(result?.data){equipmentMatch=result.data;break;}
+        }
+      }");
+            result=await supabase.from("org_equipment").select("id,equipment_tag,name,serial_number,manufacturer,model,location,site_id,unit_id,service_id,status").eq("company_id",props.companyId).ilike("equipment_tag",exactPattern).maybeSingle();
+          }
+          if(result?.error)throw result.error;
+          if(!result?.data){
+            const exactPattern=candidate.replace(/[\\%_]/g,"\\\\      let equipmentMatch=equipmentRows.find((e:any)=>[e.id,e.equipment_tag,e.serial_number].some((v:any)=>lower.includes(String(v||"").trim().toLowerCase())));
+      if(!equipmentMatch&&supabase){
+        const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        for(const candidate of normalized){
+          let result:any=null;
+          if(uuid.test(candidate))result=await supabase.from("org_equipment").select("id,equipment_tag,name,serial_number").eq("company_id",props.companyId).eq("id",candidate).maybeSingle();
+          if(result?.error)throw result.error;
+          if(!result?.data)result=await supabase.from("org_equipment").select("id,equipment_tag,name,serial_number").eq("company_id",props.companyId).eq("equipment_tag",candidate).maybeSingle();
+          if(result?.error)throw result.error;
+          if(result?.data){equipmentMatch=result.data;break;}
+        }
+      }");
+            result=await supabase.from("org_equipment").select("id,equipment_tag,name,serial_number,manufacturer,model,location,site_id,unit_id,service_id,status").eq("company_id",props.companyId).ilike("serial_number",exactPattern).maybeSingle();
+          }
           if(result?.error)throw result.error;
           if(result?.data){equipmentMatch=result.data;break;}
         }
