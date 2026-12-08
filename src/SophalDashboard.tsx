@@ -78,39 +78,12 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
   const canNavigate = (page: string) => !visibleModuleIds || visibleModuleIds.includes(page);
   const visibleCards = cards.filter(card => canNavigate(card.page));
   const moduleGroups = [
-    { title:t("MAINTENANCE & ENGINEERING","MAINTENANCE & ENGINEERING","الصيانة والهندسة"), items:[
-      {page:"equipment",title:t("Parc équipements & QR","Equipment fleet & QR","حظيرة المعدات وQR"),description:t("Fiches techniques, identification et historique","Technical files, identification and history","البطاقات التقنية والتعريف والسجل"),icon:ScanBarcode},
-      {page:"engBreakdowns",title:t("Pannes & ordres de travail","Breakdowns & work orders","الأعطال وأوامر العمل"),description:t("Déclarer, planifier, suivre et clôturer les interventions","Report, plan, track and close interventions","التصريح والتخطيط ومتابعة التدخلات وغلقها"),icon:AlertTriangle},
-      {page:"engBreakdownList",title:t("Historique des interventions","Intervention history","سجل التدخلات"),description:t("Consulter les pannes et les ordres de travail","Review breakdowns and work orders","مراجعة الأعطال وأوامر العمل"),icon:ClipboardList},
-      {page:"engPm",title:t("Maintenance préventive","Preventive maintenance","الصيانة الوقائية"),description:t("Planning, tolérances et réalisation PM","Planning, tolerances and PM execution","البرمجة وفترات السماح وتنفيذ الصيانة"),icon:CalendarCheck},
-      {page:"engOperating",title:t("Temps de fonctionnement","Operating time","زمن التشغيل"),description:t("Heures de marche, arrêts et disponibilité","Run hours, downtime and availability","ساعات التشغيل والتوقف والتوافر"),icon:Clock3},
-      {page:"engPeople",title:t("Équipes & compétences","Teams & skills","الفرق والكفاءات"),description:t("Techniciens, affectations et compétences","Technicians, assignments and skills","التقنيون والتعيينات والكفاءات"),icon:Users},
-      {page:"engSop",title:"SOP",description:t("Procédures, versions et validations","Procedures, versions and approvals","الإجراءات والإصدارات والمصادقات"),icon:FileText}
-    ]},
-    { title:t("MAGASIN & STOCK","WAREHOUSE & STOCK","المخزن والمخزون"), items:[
-      {page:"spareParts",title:t("Catalogue articles & pièces","Items & spare parts catalogue","فهرس المواد وقطع الغيار"),description:t("Références, compatibilités, quantités et seuils","References, compatibility, quantities and thresholds","المراجع والتوافق والكميات والحدود"),icon:Package},
-      {page:"categories",title:t("Catégories & familles","Categories & families","الفئات والعائلات"),description:t("Organisation du catalogue","Organize the catalogue","تنظيم الفهرس"),icon:Boxes},
-      {page:"requests",title:t("Demandes magasin","Warehouse requests","طلبات المخزن"),description:t("Demandes liées aux équipements et interventions","Requests linked to equipment and interventions","الطلبات المرتبطة بالمعدات والتدخلات"),icon:ClipboardCheck},
-      {page:"stock",title:t("Mouvements de stock","Stock movements","حركات المخزون"),description:t("Réceptions, sorties et ajustements","Receipts, issues and adjustments","الاستلام والصرف والتسويات"),icon:Activity},
-      {page:"warehouses",title:t("Magasins & entrepôts","Warehouses","المخازن والمستودعات"),description:t("Magasins, affectations et accès","Warehouses, assignments and access","المخازن والتعيينات والصلاحيات"),icon:Warehouse},
-      {page:"locations",title:t("Emplacements","Storage locations","مواقع التخزين"),description:t("Zones, racks, étagères et bacs","Zones, racks, shelves and bins","المناطق والرفوف والخانات"),icon:MapIcon},
-      {page:"warehouseMap",title:t("Cartographie des magasins","Warehouse map","خريطة المخازن"),description:t("Visualisation des espaces de stockage","Visualize warehouse spaces","عرض فضاءات التخزين"),icon:MapIcon},
-      {page:"mobileAssistant",title:t("Assistant magasin mobile","Mobile warehouse assistant","مساعد المخزن للهاتف"),description:t("Scan QR et opérations terrain","QR scanning and field operations","مسح QR والعمليات الميدانية"),icon:Smartphone},
-      {page:"transfers",title:t("Transferts","Transfers","التحويلات"),description:t("Transferts entre magasins et emplacements","Transfers between warehouses and locations","التحويل بين المخازن والمواقع"),icon:ArrowLeftRight},
-      {page:"inventory",title:t("Inventaires","Inventory counts","الجرد"),description:t("Comptage, écarts et validation","Counting, variances and approval","الجرد والفروقات والمصادقة")}
-    ]},
-    { title:t("PILOTAGE & ANALYSE","MANAGEMENT & ANALYTICS","التسيير والتحليل"), items:[
-      {page:"engStats",title:t("Fiabilité & maintenance","Reliability & maintenance","الموثوقية والصيانة"),description:t("MTBF, MTTR, disponibilité et tendances","MTBF, MTTR, availability and trends","MTBF وMTTR والتوافر والاتجاهات"),icon:BarChart3},
-      {page:"reports",title:t("Rapports consolidés","Consolidated reports","التقارير الموحّدة"),description:t("Indicateurs maintenance et stock","Maintenance and stock indicators","مؤشرات الصيانة والمخزون"),icon:BarChart3},
-      {page:"projects",title:t("Gestion des projets","Project management","إدارة المشاريع"),description:t("Planning, tâches, risques et jalons","Planning, tasks, risks and milestones","التخطيط والمهام والمخاطر والمراحل"),icon:FolderKanban},
-      {page:"controlCenter",title:t("Centre de contrôle","Control center","مركز التحكم"),description:t("Supervision, alertes et état de la plateforme","Supervision, alerts and platform status","المراقبة والتنبيهات وحالة المنصة"),icon:ShieldCheck}
-    ]},
-    { title:t("ADMINISTRATION","ADMINISTRATION","الإدارة"), items:[
-      {page:"users",title:t("Utilisateurs & rôles","Users & roles","المستخدمون والأدوار"),description:t("Comptes, permissions et affectations","Accounts, permissions and assignments","الحسابات والصلاحيات والتعيينات"),icon:Users},
-      {page:"organization",title:t("Organisation","Organization","الهيكل التنظيمي"),description:t("Sites, services, unités et départements","Sites, services, units and departments","المواقع والمصالح والوحدات والأقسام"),icon:Building2},
-      {page:"engSettings",title:t("Référentiels techniques","Technical reference data","المرجعيات التقنية"),description:t("Paramètres et listes de référence Engineering","Engineering settings and reference lists","إعدادات وقوائم مرجعية للهندسة"),icon:Settings},
-      {page:"settings",title:t("Paramètres généraux","General settings","الإعدادات العامة"),description:t("Identité visuelle, société et notifications","Branding, company and notifications","الهوية البصرية والشركة والإشعارات"),icon:Settings},
-      {page:"ownerCenter",title:"Owner Control Center",description:t("Contrôle propriétaire de la plateforme","Platform owner controls","إدارة مالك المنصة"),icon:ShieldCheck}
+    { title:t("ESPACES DE TRAVAIL","WORKSPACES","مساحات العمل"), items:[
+      {page:"equipment",title:t("Maintenance & Engineering","Maintenance & Engineering","الصيانة والهندسة"),description:t("Équipements, pannes, ordres de travail, PM et équipes","Equipment, breakdowns, work orders, PM and teams","المعدات والأعطال وأوامر العمل والصيانة الوقائية والفرق"),icon:Wrench},
+      {page:"spareParts",title:t("Magasin & stock","Warehouse & stock","المخزن والمخزون"),description:t("Articles, pièces, demandes, mouvements et inventaires","Items, spare parts, requests, movements and stock counts","المواد وقطع الغيار والطلبات والحركات والجرد"),icon:Package},
+      {page:"engStats",title:t("Performance & fiabilité","Performance & reliability","الأداء والموثوقية"),description:t("MTBF, MTTR, disponibilité et rapports consolidés","MTBF, MTTR, availability and consolidated reports","MTBF وMTTR والتوافر والتقارير الموحّدة"),icon:BarChart3},
+      {page:"projects",title:t("Projets & organisation","Projects & organization","المشاريع والتنظيم"),description:t("Projets, équipes, affectations et responsabilités","Projects, teams, assignments and responsibilities","المشاريع والفرق والتعيينات والمسؤوليات"),icon:FolderKanban},
+      {page:"users",title:t("Administration","Administration","الإدارة"),description:t("Utilisateurs, rôles, permissions et paramètres","Users, roles, permissions and settings","المستخدمون والأدوار والصلاحيات والإعدادات"),icon:Users}
     ]}
   ];
   const shortcuts = [
