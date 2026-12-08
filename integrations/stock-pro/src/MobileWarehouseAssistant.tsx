@@ -99,11 +99,28 @@ export default function MobileWarehouseAssistant(props:Props) {
       await video.play();
       if(session!==cameraSessionRef.current||!scanOpenRef.current)return;
       setCameraReady(true);
-      const reader=new BrowserMultiFormatReader();zxingRef.current=reader;
-      reader.decodeFromVideoElement(video,(result)=>{
-        if(session!==cameraSessionRef.current||!scanOpenRef.current||!result?.getText())return;
-        void selectScannedCode(result.getText().trim());
+      // Attach the already-authorized camera stream through ZXing's continuous
+      // stream scanner. This keeps decoding active frame-after-frame (QR + 1D
+      // barcodes), instead of relying on a one-shot video-element decode.
+      const reader=new BrowserMultiFormatReader();
+      reader.timeBetweenDecodingAttempts=120;
+      zxingRef.current=reader;
+      const controls=await reader.decodeFromStream(pendingStream,video,(result,error)=>{
+        if(session!==cameraSessionRef.current||!scanOpenRef.current)return;
+        if(result?.getText()){
+          void selectScannedCode(result.getText().trim());
+          return;
+        }
+        // NotFound / checksum / format errors are normal while the camera is
+        // looking for a code. Keep scanning; surface only unexpected failures.
+        if(error && !["NotFoundException","ChecksumException","FormatException"].includes((error as any).constructor?.name||"")){
+          console.warn("SOPHAL barcode decode warning",error);
+        }
       });
+      if(session!==cameraSessionRef.current||!scanOpenRef.current){
+        controls.stop();
+        return;
+      }
     }catch(error){
       if(session===cameraSessionRef.current){
         const active=streamRef.current||pendingStream;
