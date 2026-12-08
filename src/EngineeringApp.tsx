@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   Activity, AlertTriangle, ArrowLeft, Boxes, CalendarDays, CheckCircle2, Clock3, Gauge,
@@ -15,6 +15,47 @@ import "./engineering.css";
 
 type Tab = "dashboard" | "equipment" | "people" | "breakdowns" | "breakdownList" | "pm" | "operating" | "parts" | "requests" | "sop" | "settings" | "stats";
 type Row = Record<string, any>;
+type EngineeringLanguage = "fr"|"en"|"ar";
+const EngineeringLanguageContext = createContext<EngineeringLanguage>("fr");
+const engineeringUiWords:Record<string,{en:string;ar:string}> = {
+  "Vue générale":{en:"Overview",ar:"نظرة عامة"},"Parc machines":{en:"Equipment register",ar:"سجل المعدات"},"Effectif":{en:"Personnel",ar:"الموظفون"},
+  "Saisie panne / WO":{en:"Breakdown / WO entry",ar:"تسجيل عطل / أمر عمل"},"Liste des pannes":{en:"Breakdown history",ar:"سجل الأعطال"},
+  "Maintenance préventive":{en:"Preventive maintenance",ar:"الصيانة الوقائية"},"Temps de fonctionnement":{en:"Operating time",ar:"وقت التشغيل"},
+  "Pièces de rechange":{en:"Spare parts",ar:"قطع الغيار"},"Demandes magasin":{en:"Warehouse requests",ar:"طلبات المخزن"},
+  "Paramètres / Référentiels":{en:"Settings / Reference data",ar:"الإعدادات / البيانات المرجعية"},"Statistiques & fiabilité":{en:"Reliability & statistics",ar:"الإحصائيات والموثوقية"},
+  "Équipements":{en:"Equipment",ar:"المعدات"},"Équipement":{en:"Equipment",ar:"المعدة"},"Unité":{en:"Unit",ar:"الوحدة"},"Site":{en:"Site",ar:"الموقع"},
+  "Service":{en:"Department",ar:"المصلحة"},"Date":{en:"Date",ar:"التاريخ"},"Statut":{en:"Status",ar:"الحالة"},"Actions":{en:"Actions",ar:"الإجراءات"},
+  "Enregistrer":{en:"Save",ar:"حفظ"},"Annuler":{en:"Cancel",ar:"إلغاء"},"Ajouter":{en:"Add",ar:"إضافة"},"Modifier":{en:"Edit",ar:"تعديل"},
+  "Supprimer":{en:"Delete",ar:"حذف"},"Actualiser":{en:"Refresh",ar:"تحديث"},"Aucune donnée":{en:"No data available",ar:"لا توجد بيانات"},
+  "Aucun résultat":{en:"No results",ar:"لا توجد نتائج"},"Aucun équipement enregistré":{en:"No equipment registered",ar:"لا توجد معدات مسجلة"},
+  "Total équipements":{en:"Total equipment",ar:"إجمالي المعدات"},"Équipements actifs":{en:"Active equipment",ar:"المعدات النشطة"},
+  "Équipements inactifs":{en:"Inactive equipment",ar:"المعدات غير النشطة"},"QR disponibles":{en:"Available QR codes",ar:"رموز QR المتاحة"},
+  "Recherche & filtres":{en:"Search & filters",ar:"البحث والتصفية"},"Toutes les unités":{en:"All units",ar:"كل الوحدات"},
+  "Actifs":{en:"Active",ar:"نشط"},"Inactifs":{en:"Inactive",ar:"غير نشط"},"Tous les statuts":{en:"All statuses",ar:"كل الحالات"},
+  "Tag équipement *":{en:"Equipment tag *",ar:"رمز المعدة *"},"Désignation machine *":{en:"Equipment description *",ar:"تسمية المعدة *"},
+  "Fabricant":{en:"Manufacturer",ar:"الشركة المصنعة"},"Marque":{en:"Brand",ar:"العلامة التجارية"},"Modèle":{en:"Model",ar:"الطراز"},
+  "Numéro de série":{en:"Serial number",ar:"الرقم التسلسلي"},"Date de mise en service":{en:"Commissioning date",ar:"تاريخ بدء التشغيل"},
+  "Commentaire / notes":{en:"Comments / notes",ar:"تعليقات / ملاحظات"},"Équipement actif":{en:"Equipment active",ar:"المعدة نشطة"},
+  "Nouvelle fiche équipement":{en:"New equipment record",ar:"ملف معدة جديد"},"Modifier une fiche machine":{en:"Edit equipment record",ar:"تعديل ملف المعدة"},
+  "Identification, rattachement et traçabilité":{en:"Identification, assignment and traceability",ar:"التعريف والربط والتتبع"},
+  "Parc équipements":{en:"Equipment register",ar:"سجل المعدات"},"Ajouter un équipement":{en:"Add equipment",ar:"إضافة معدة"},
+  "Actualiser le parc":{en:"Refresh equipment",ar:"تحديث المعدات"},"Référentiel synchronisé":{en:"Synchronized register",ar:"سجل متزامن"},
+  "QR individuel par équipement":{en:"Individual QR per equipment",ar:"رمز QR خاص بكل معدة"},
+  "Explorer le parc":{en:"Explore equipment",ar:"استعراض المعدات"},"Tag, machine, marque, série...":{en:"Tag, machine, brand, serial...",ar:"الرمز، المعدة، العلامة، الرقم التسلسلي..."},
+  "Identification industrielle":{en:"Industrial identification",ar:"التعريف الصناعي"},"QR Code équipement":{en:"Equipment QR code",ar:"رمز QR للمعدة"},
+  "Télécharger QR":{en:"Download QR",ar:"تنزيل QR"},"Imprimer étiquette":{en:"Print label",ar:"طباعة الملصق"},
+  "Modifier la fiche":{en:"Edit record",ar:"تعديل الملف"},"Lecture seule":{en:"Read only",ar:"للقراءة فقط"},
+  "Aucun équipement accessible.":{en:"No accessible equipment.",ar:"لا توجد معدات متاحة."},"Site non renseigné":{en:"Site not specified",ar:"الموقع غير محدد"},
+  "Unité non affectée":{en:"Unit not assigned",ar:"الوحدة غير معينة"},"Non renseigné":{en:"Not specified",ar:"غير محدد"},
+  "Nom":{en:"Last name",ar:"اللقب"},"Prénom":{en:"First name",ar:"الاسم"},"Matricule":{en:"Employee ID",ar:"الرقم الوظيفي"},
+  "Fonction":{en:"Position",ar:"الوظيفة"},"Département":{en:"Department",ar:"القسم"},"Téléphone":{en:"Phone",ar:"الهاتف"},
+  "E-mail":{en:"Email",ar:"البريد الإلكتروني"},"Contrat":{en:"Contract",ar:"العقد"},"Unités":{en:"Units",ar:"الوحدات"},
+  "Nouvelle valeur":{en:"New value",ar:"قيمة جديدة"},"Valeur":{en:"Value",ar:"القيمة"},"Parent":{en:"Parent",ar:"الأصل"},
+  "Ordre":{en:"Order",ar:"الترتيب"},"Type de liste":{en:"List type",ar:"نوع القائمة"},"Valeur active":{en:"Active value",ar:"قيمة نشطة"},
+  "Connecté · données protégées par RLS":{en:"Connected · data protected by RLS",ar:"متصل · البيانات محمية بسياسات RLS"},
+  "Traitement…":{en:"Processing…",ar:"جارٍ المعالجة…"}
+};
+const translateEngineeringUi=(value:string,lang:EngineeringLanguage)=>lang==="fr"?value:(engineeringUiWords[value]?.[lang]||value);
 const engineeringTabs = (lang:"fr"|"en"|"ar"): { id: Tab; label: string }[] => {
   const labels = {
     fr:["Vue générale","Parc machines","Effectif","Saisie panne / OT","Liste des pannes","Maintenance préventive","Temps de fonctionnement","Pièces de rechange","Demandes magasin","SOP","Paramètres / Référentiels","Statistiques & fiabilité"],
@@ -920,7 +961,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const dashboardMaxMonthly = Math.max(1,...dashboardMonthly.map(x=>x[1]));
   const dashboardMaxUnit = Math.max(1,...dashboardUnits.map(([,value])=>value.total));
 
-  return <div className={"engineering-app theme-" + theme + (embedded ? " eng-embedded" : "")} style={{ "--eng-accent": brandPrimary || "#087e78", "--eng-green": brandAccent || "#6f9f68" } as any}>
+  return <EngineeringLanguageContext.Provider value={stockLang}><div className={"engineering-app theme-" + theme + (embedded ? " eng-embedded" : "")} style={{ "--eng-accent": brandPrimary || "#087e78", "--eng-green": brandAccent || "#6f9f68" } as any}>
     {!embedded&&<header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>{stockLang==="ar"?"هندسة الصيانة · بيانات مركزية":stockLang==="en"?"MAINTENANCE ENGINEERING · CENTRALIZED DATA":"MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES"}</span><div><span>{user.email}</span><button onClick={signOut}>{stockLang==="ar"?"تسجيل الخروج":stockLang==="en"?"Sign out":"Déconnexion"}</button></div></header>}
     <div className={"eng-layout"+(hideNavigation?" eng-layout-no-nav":"")}>
       {!hideNavigation&&<aside className="eng-nav"><div className="eng-brand"><Wrench/><div><strong>Engineering</strong><small>Maintenance & Reliability</small></div></div>
@@ -1161,25 +1202,30 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         {tab==="stats"&&<><div className="eng-kpis"><Kpi icon={<Wrench/>} label="Équipements" value={machines.length.toLocaleString("fr-FR")}/><Kpi icon={<AlertTriangle/>} label="Pannes ouvertes" value={openBreakdowns.length.toLocaleString("fr-FR")}/><Kpi icon={<Gauge/>} label="MTBF observé" value={mtbf.toFixed(1)+" h"}/><Kpi icon={<Activity/>} label="MTTR observé" value={mttr.toFixed(1)+" min"}/><Kpi icon={<Clock3/>} label="Disponibilité observée" value={availability.toFixed(1)+" %"}/><Kpi icon={<CalendarDays/>} label="Taux PM réalisées" value={pmCompletionRate.toFixed(1)+" %"}/><Kpi icon={<Boxes/>} label="Coût estimé pièces délivrées" value={money(issuedMaterialCost)}/></div><p className="eng-help">Disponibilité observée = heures de marche / (heures de marche + heures d'arrêt saisies). La séparation des arrêts planifiés et non planifiés n'est pas encore disponible dans les données actuelles.</p><section className="eng-panel"><PanelTitle title="Répartition des pannes par unité"/><DataTable headers={["Unité","Nombre de pannes","Pannes ouvertes","Downtime cumulé (min)"]} rows={unitBreakdownSummary.map(([unit,v])=>[unit,v.total,v.open,v.downtime.toLocaleString("fr-FR")])}/></section><section className="eng-panel"><PanelTitle title="Top 10 équipements les plus en panne"/><DataTable headers={["Équipement / Tag","Unité","Nombre de pannes","Pannes ouvertes","Downtime cumulé (min)"]} rows={machineBreakdownSummary.map(([machine,v])=>[machine,v.unit,v.total,v.open,v.downtime.toLocaleString("fr-FR")])}/></section><section className="eng-panel"><PanelTitle title="Indicateurs de maintenance"/><DataTable headers={["Indicateur","Valeur"]} rows={[["PM programmées",planned.length],["PM réalisées",completed.length],["Taux de réalisation",pmCompletionRate.toFixed(1)+" %"],["Heures planifiées",plannedHours.toFixed(1)+" h"],["Heures de marche",runHours.toFixed(1)+" h"],["Heures d'arrêt",stopHours.toFixed(1)+" h"],["Downtime pannes",totalDowntime.toFixed(1)+" min"],["Pièces délivrées",issuedPartQuantity.toLocaleString("fr-FR")],["Coût estimé des pièces délivrées (prix actuel)",issuedMaterialCost.toLocaleString("fr-DZ",{maximumFractionDigits:0})+" DZD"],["Effectif actif",personnel.filter(x=>x.actif).length]]}/></section></>}
         <footer className="eng-footer"><span>SOPHAL GMAO · Maintenance Engineering</span><span>{busy?"Traitement…":"Connecté · données protégées par RLS"}</span></footer>
       </main>
-    </div>
+    </div></EngineeringLanguageContext.Provider>
   </div>;
 }
 
 function Field({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
-  return <label className={"eng-field" + (wide ? " eng-field-wide" : "")}><span>{label}</span>{children}</label>;
+  const lang=useContext(EngineeringLanguageContext);
+  return <label className={"eng-field" + (wide ? " eng-field-wide" : "")}><span>{translateEngineeringUi(label,lang)}</span>{children}</label>;
 }
 function PanelTitle({ title, meta, action }: { title: string; meta?: string; action?: ReactNode }) {
-  return <div className="eng-panel-title"><div><h2>{title}</h2>{meta&&<small>{meta}</small>}</div>{action}</div>;
+  const lang=useContext(EngineeringLanguageContext);
+  return <div className="eng-panel-title"><div><h2>{translateEngineeringUi(title,lang)}</h2>{meta&&<small>{translateEngineeringUi(meta,lang)}</small>}</div>{action}</div>;
 }
 function StatusPill({ value }: { value: any }) {
-  const s=String(value||"—");
+  const lang=useContext(EngineeringLanguageContext);
+  const s=translateEngineeringUi(String(value||"—"),lang);
   const cls=/active|actif|réalisée|closed|close|resolved|à l'heure/i.test(s)?"good":/open|planifiée|pending|in progress|retard|inactive/i.test(s)?"warning":"neutral";
   return <span className={"eng-status "+cls}>{s}</span>;
 }
 function Kpi({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return <article className="eng-kpi"><span>{icon}</span><small>{label}</small><strong>{value}</strong></article>;
+  const lang=useContext(EngineeringLanguageContext);
+  return <article className="eng-kpi"><span>{icon}</span><small>{translateEngineeringUi(label,lang)}</small><strong>{value}</strong></article>;
 }
 function DataTable({ headers, rows }: { headers: string[]; rows: any[][] }) {
-  return <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length?rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v===null||v===undefined||v===""?"—":v}</td>)}</tr>):<tr><td colSpan={headers.length}>Aucune donnée</td></tr>}</tbody></table></div>;
+  const lang=useContext(EngineeringLanguageContext);
+  return <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{headers.map(h=><th key={h}>{translateEngineeringUi(h,lang)}</th>)}</tr></thead><tbody>{rows.length?rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v===null||v===undefined||v===""?"—":v}</td>)}</tr>):<tr><td colSpan={headers.length}>{translateEngineeringUi("Aucune donnée",lang)}</td></tr>}</tbody></table></div>;
 }
-function Empty({ text }: { text: string }) { return <div className="eng-empty-inline"><Package size={20}/>{text}</div>; }
+function Empty({ text }: { text: string }) { const lang=useContext(EngineeringLanguageContext); return <div className="eng-empty-inline"><Package size={20}/>{translateEngineeringUi(text,lang)}</div>; }
