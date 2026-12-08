@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<title>SOPHAL GMAO</title>
-<rect width="512" height="512" rx="112" fill="#102b38"/>
-<path d="M120 176c0-46 38-80 94-80h86c58 0 91 32 91 80v18h-72v-12c0-13-9-21-24-21h-75c-15 0-24 8-24 21 0 14 10 20 28 25l91 23c57 14 83 43 83 91 0 51-39 91-105 91h-95c-64 0-105-36-105-92v-16h73v13c0 18 12 28 32 28h88c20 0 31-9 31-24 0-14-9-21-29-26l-88-22c-58-15-80-43-80-90z" fill="#e8f4ef"/>
-<path d="M114 412h284" stroke="#67c5a9" stroke-width="18" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+<title>SOPHAL SPA — SOPHAL GMAO</title>
+<rect width="512" height="512" rx="104" fill="#ffffff"/>
+<rect x="10" y="10" width="492" height="492" rx="94" fill="#07549a"/>
+<image href="https://kguywkmfiddztkpotmbo.supabase.co/storage/v1/object/public/company-branding/496c6d2b-df22-4859-af96-48196b0a39c3/logo-1795796832494.png" xlink:href="https://kguywkmfiddztkpotmbo.supabase.co/storage/v1/object/public/company-branding/496c6d2b-df22-4859-af96-48196b0a39c3/logo-1795796832494.png" x="24" y="24" width="464" height="464" preserveAspectRatio="xMidYMid meet"/>
 </svg>
