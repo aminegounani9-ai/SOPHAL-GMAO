@@ -64,6 +64,11 @@ const blankMachine = () => ({ id: "", source_system: "", tag: "", designation: "
 const blankPerson = () => ({ id: "", matricule: "", nom: "", prenom: "", service: "", fonction: "", role: "technicien", username: "", email: "", telephone: "", site: "", type_contrat: "", date_recrutement: "", date_depart: "", date_debut_contrat: "", date_fin_contrat: "", commentaire_depart: "", initiale: "", actif: true, toutes_unites: false, units: [] as string[] });
 const blankWO = () => ({ wo: "", date_panne: localDateTime(), unite: "", machine: "", area: "", probleme: "", commentaire: "", service: "", technicien: "", date_debut: "", date_fin: "", downtime: "0", statut: "Open" });
 const blankPM = () => ({ machine_tag: "", unite: "", groupe: "", frequence: "Mensuelle", date_prevue: today(), tolerance_jours: "7", responsable: "", service_intervenant: "", statut: "Planifiée", commentaire: "", motif_report: "", id_sop: "" });
+const defaultPmTolerance = (frequency: string, current: string) => {
+  if (frequency === "Semestrielle") return "15";
+  if (frequency === "Mensuelle" || frequency === "Trimestrielle") return "7";
+  return current;
+};
 const blankTime = () => ({ machine: "", date_jour: today(), heures_planifiees: "24", run_hours: "0", run_minutes: "0", stop_hours: "0", stop_minutes: "0", commentaire: "" });
 const blankSOP = () => ({ id: "", code: "", titre: "", version: "", machine: "", unite: "", date_application: today(), date_revision: "", validateur: "", chemin_fichier: "", commentaire: "", actif: true });
 const equipmentQrPayload = (machine: Row) => {
@@ -971,7 +976,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <Field label="Machine *"><select required value={pmForm.machine_tag} onChange={e=>{const m=machineByTag.get(e.target.value);setPmForm(v=>({...v,machine_tag:e.target.value,unite:m?.unite||v.unite,groupe:m?.groupe||v.groupe}));}}><option value="">Sélectionner...</option>{machines.filter(x=>!pmForm.unite||x.unite===pmForm.unite).map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field>
             <Field label="Groupe"><input value={pmForm.groupe} onChange={e=>setPmForm({...pmForm,groupe:e.target.value})}/></Field>
             <Field label="Date prévue *"><input type="date" required value={pmForm.date_prevue} onChange={e=>setPmForm({...pmForm,date_prevue:e.target.value})}/></Field>
-            <Field label="Fréquence"><select value={pmForm.frequence} onChange={e=>setPmForm({...pmForm,frequence:e.target.value})}>{["Quotidienne","Hebdomadaire","Mensuelle","Trimestrielle","Semestrielle","Annuelle","Selon campagne"].map(x=><option key={x}>{x}</option>)}</select></Field>
+            <Field label="Fréquence"><select value={pmForm.frequence} onChange={e=>setPmForm(v=>({...v,frequence:e.target.value,tolerance_jours:defaultPmTolerance(e.target.value,v.tolerance_jours)}))}>{["Quotidienne","Hebdomadaire","Mensuelle","Trimestrielle","Semestrielle","Annuelle","Selon campagne"].map(x=><option key={x}>{x}</option>)}</select></Field>
             <Field label="Tolérance (jours)"><input type="number" min="0" value={pmForm.tolerance_jours} onChange={e=>setPmForm({...pmForm,tolerance_jours:e.target.value})}/></Field>
             <Field label="Responsable"><input value={pmForm.responsable} onChange={e=>setPmForm({...pmForm,responsable:e.target.value})} placeholder={user.email}/></Field>
             <Field label="Service intervenant"><select value={pmForm.service_intervenant} onChange={e=>setPmForm({...pmForm,service_intervenant:e.target.value})}><option value="">Sélectionner...</option>{services.map(x=><option key={x.id} value={x.name}>{x.name}</option>)}</select></Field>
