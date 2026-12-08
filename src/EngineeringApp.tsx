@@ -143,6 +143,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [pieceDraft, setPieceDraft] = useState({ piece_id: "", quantity: "1" });
   const [pieceEntryMode, setPieceEntryMode] = useState<"team_available" | "store_request">("team_available");
   const [storeRequestDraft, setStoreRequestDraft] = useState({ product_id: "", quantity: "1", priority: "normal", required_date: today(), justification: "" });
+  const [linkedRequestCode, setLinkedRequestCode] = useState("");
   const [pmForm, setPmForm] = useState(blankPM());
   const [editingPmId, setEditingPmId] = useState<number | null>(null);
   const [completeForm, setCompleteForm] = useState({ pmId: "", technicien: "", date_debut: localDateTime(), date_fin: localDateTime(), downtime: "0", commentaire: "" });
@@ -523,8 +524,14 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     setPieceEntryMode("team_available");
     setTab("breakdowns");
   }
-  async function saveBreakdown(e: FormEvent) {
+  async function saveBreakdown(e: FormEvent, sendRequest = false) {
     e.preventDefault(); if (!db) return;
+    if (sendRequest && (!storeRequestDraft.product_id || !Number.isFinite(Number(storeRequestDraft.quantity)) || Number(storeRequestDraft.quantity) <= 0)) {
+      setError("Sélectionnez une pièce du magasin et saisissez une quantité supérieure à zéro."); return;
+    }
+    if (sendRequest && editingBreakdownId && links.some(x => String(x.panne_id) === String(editingBreakdownId))) {
+      setError("Une demande magasin est déjà liée à cet OT. Consultez son code et son statut dans la traçabilité avant d’en créer une autre."); return;
+    }
     const machine = machineByTag.get(woForm.machine);
     if (!machine || !woForm.probleme.trim() || !woForm.unite.trim()) { setError("Sélectionnez une unité, une machine et décrivez le problème."); return; }
     const wo = woForm.wo.trim() || ("WO-" + today().replaceAll("-", "") + "-" + Date.now().toString().slice(-6));
@@ -595,7 +602,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (error) { setError("WO enregistré, mais les nouvelles pièces consommées n'ont pas été liées : " + error.message); setBusy(false); await load(); return; }
     }
     let requestCreated = false;
-    if (pieceEntryMode === "store_request") {
+    if (pieceEntryMode === "store_request" && sendRequest) {
       if (!storeRequestDraft.product_id || Number(storeRequestDraft.quantity) <= 0) {
         setError("WO enregistré, mais la demande magasin n’a pas été créée : sélectionnez une pièce et une quantité valides.");
         setBusy(false); await load(); return;
@@ -613,7 +620,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         setBusy(false); await load(); return;
       }
       const requestNumber = "ENG-" + today().replaceAll("-", "") + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
-      const { error: requestError } = await db.rpc("create_engineering_linked_spare_part_request", {
+      setEditingBreakdownId(panneId);
+      const { data: createdRequestId, error: requestError } = await db.rpc("create_engineering_linked_spare_part_request", {
         p_panne_id: panneId, p_company_id: COMPANY_ID, p_request_number: requestNumber,
         p_lines: [{ product_id: product.id, quantity: Number(storeRequestDraft.quantity), notes: storeRequestDraft.justification.trim() || null }],
         p_requested_for: user?.user_metadata?.full_name || user?.email || "Utilisateur",
@@ -623,14 +631,26 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         p_site_id: equipment.site_id, p_unit_id: equipment.unit_id, p_service_id: equipment.service_id,
         p_department_id: equipment.department_id, p_equipment_id: equipment.id, p_requested_for_user_id: user?.id
       });
-      if (requestError) {
-        setError("WO enregistré, mais la demande magasin a échoué : " + requestError.message + ". Vous pouvez réessayer depuis le formulaire de demande.");
+      if (requestError || !createdRequestId) {
+        setError("WO enregistré, mais la demande magasin n’a pas été créée : " + (requestError?.message || "Identifiant de demande absent") + ". Le formulaire de panne est conservé pour réessayer.");
         setBusy(false); await load(); return;
       }
+      const { data: requestRecord, error: requestLookupError } = await db.from("spare_part_requests").select("id,request_number,status").eq("id", createdRequestId).eq("company_id", COMPANY_ID).single();
+      if (requestLookupError || !requestRecord) {
+        setError("Demande créée et liée au WO, mais récupération de son code impossible : " + (requestLookupError?.message || ""));
+        setBusy(false); await load(); return;
+      }
+      setLinkedRequestCode(requestRecord.request_number);
       requestCreated = true;
+      if (sendRequest) {
+        setNotice("Demande " + requestRecord.request_number + " créée et envoyée au circuit d’approbation. Le WO " + wo + " est conservé et lié à cette demande.");
+        setWoForm(v => ({ ...v, wo }));
+        setPieceEntryMode("store_request");
+        await load(); setBusy(false); return;
+      }
     }
     setNotice((editingBreakdownId ? "Ordre de travail mis à jour." : "Ordre de travail " + wo + " créé.") + (requestCreated ? " Demande magasin réelle créée et transmise au circuit d’approbation." : ""));
-    setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceEntryMode("team_available");
+    setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceEntryMode("team_available"); setLinkedRequestCode("");
     setStoreRequestDraft({product_id:"",quantity:"1",priority:"normal",required_date:today(),justification:""});
     await load(); setBusy(false);
   }
@@ -1117,11 +1137,12 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
                     <Field label="Date souhaitée"><input type="date" value={storeRequestDraft.required_date} onChange={e=>setStoreRequestDraft(v=>({...v,required_date:e.target.value}))}/></Field>
                   </div>
                   <Field label="Justification / besoin technique" wide><textarea rows={2} value={storeRequestDraft.justification} onChange={e=>setStoreRequestDraft(v=>({...v,justification:e.target.value}))} placeholder="Décrire le besoin de la pièce..."/></Field>
-                  
+                  {linkedRequestCode && <div className="eng-alert success"><strong>Code demande : {linkedRequestCode}</strong><br/>Demande liée au WO {woForm.wo || "en cours"} · Le statut et les quantités approuvées restent suivis dans Demandes magasin.</div>}
+                  <div className="eng-form-actions"><button type="button" className="eng-primary" disabled={busy || !storeRequestDraft.product_id || Number(storeRequestDraft.quantity)<=0 || Boolean(editingBreakdownId && links.some(x=>String(x.panne_id)===String(editingBreakdownId)))} onClick={()=>void saveBreakdown({ preventDefault: () => {} } as FormEvent, true)}><Package size={15}/> Envoyer la demande</button></div>
                 </div>
               )}
             </div>
-            <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([]);setPieceEntryMode("team_available");setStoreRequestDraft({enabled:false,product_id:"",quantity:"1",priority:"normal",required_date:today(),justification:""})}}>Réinitialiser</button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> {editingBreakdownId?"Enregistrer les modifications":"Créer l'ordre de travail"}</button></div>
+            <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([]);setPieceEntryMode("team_available");setStoreRequestDraft({product_id:"",quantity:"1",priority:"normal",required_date:today(),justification:""});setLinkedRequestCode("")}}>Réinitialiser</button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> {editingBreakdownId?"Enregistrer les modifications":"Créer l'ordre de travail"}</button></div>
           </form>
         </section>}
 
