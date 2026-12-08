@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useRef } fro
 import ModalPortal from "./ModalPortal";
 import type { FormEvent } from "react";
 import {
-  Activity, Bell, Boxes, Building2, CheckCheck, ChevronDown, CircleHelp, FileSpreadsheet, Download, FolderKanban, Map as MapIcon, Gauge,
+  Activity, AlertTriangle, Bell, Boxes, Building2, CheckCheck, ChevronDown, CircleHelp, FileSpreadsheet, Download, FolderKanban, Map as MapIcon, Gauge,
   LayoutDashboard, LogOut, Package, Plus, Search, Settings,
   Users, Warehouse, Smartphone, X, Languages, ShieldCheck, ArrowLeftRight, ClipboardCheck, BarChart3, ScanBarcode, Wrench, Trash2, Menu, Moon, Sun, PlayCircle
 } from "lucide-react";
