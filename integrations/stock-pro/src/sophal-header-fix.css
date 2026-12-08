@@ -288,3 +288,71 @@
     min-height:22px!important;
   }
 }
+
+
+/* Definitive SOPHAL logo scale: compact mark in both sidebar and top header. */
+#root .app-shell.gmao-v2 .sidebar > .brand .brand-mark.app-brand-mark{
+  flex:0 0 28px!important;
+  width:28px!important;
+  min-width:28px!important;
+  height:28px!important;
+  min-height:28px!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border-radius:6px!important;
+}
+#root .app-shell.gmao-v2 .sidebar > .brand .app-brand-image{
+  display:block!important;
+  width:24px!important;
+  height:24px!important;
+  max-width:24px!important;
+  max-height:24px!important;
+  object-fit:contain!important;
+  object-position:center!important;
+}
+#root .app-shell.gmao-v2 .topbar .mobile-brand .brand-mark.app-brand-mark{
+  flex:0 0 18px!important;
+  width:18px!important;
+  min-width:18px!important;
+  height:18px!important;
+  min-height:18px!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+#root .app-shell.gmao-v2 .topbar .mobile-brand .app-brand-image{
+  display:block!important;
+  width:18px!important;
+  height:18px!important;
+  max-width:18px!important;
+  max-height:18px!important;
+  object-fit:contain!important;
+  object-position:center!important;
+}
+@media(max-width:760px){
+  #root .app-shell.gmao-v2 .sidebar > .brand .brand-mark.app-brand-mark{
+    flex:0 0 26px!important;
+    width:26px!important;
+    min-width:26px!important;
+    height:26px!important;
+    min-height:26px!important;
+  }
+  #root .app-shell.gmao-v2 .sidebar > .brand .app-brand-image{
+    width:22px!important;
+    height:22px!important;
+    max-width:22px!important;
+    max-height:22px!important;
+  }
+  #root .app-shell.gmao-v2 .topbar .mobile-brand .brand-mark.app-brand-mark{
+    flex:0 0 16px!important;
+    width:16px!important;
+    min-width:16px!important;
+    height:16px!important;
+    min-height:16px!important;
+  }
+  #root .app-shell.gmao-v2 .topbar .mobile-brand .app-brand-image{
+    width:16px!important;
+    height:16px!important;
+    max-width:16px!important;
+    max-height:16px!important;
+  }
+}
