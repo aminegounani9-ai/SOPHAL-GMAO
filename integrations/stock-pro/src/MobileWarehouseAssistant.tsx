@@ -224,7 +224,7 @@ export default function MobileWarehouseAssistant(props:Props) {
     return()=>document.removeEventListener("keydown",closeOnEscape);
   },[scanOpen]);
   const selectScannedCode=async(code:string)=>{
-    const cleanCode=(value:any)=>String(value??"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/[\\u0000-\\u001F\\u007F]/g,"").trim();
+    const cleanCode=(value:any)=>String(value??"").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/[\u0000-\u001F\u007F]/g,"").trim();
     const raw=cleanCode(code);
     if(!raw||scanLookupBusyRef.current)return;
     scanLookupBusyRef.current=true;
@@ -234,7 +234,7 @@ export default function MobileWarehouseAssistant(props:Props) {
       // Decode URL-encoded QR text and normalize invisible Unicode/control characters.
       try{const decoded=cleanCode(decodeURIComponent(raw));if(decoded&&decoded!==raw)candidates.push(decoded);}catch{}
       const decodedRaw=candidates[candidates.length-1];
-      const equipmentPrefix=decodedRaw.match(/^SOPHAL[-_ ]?EQ\\s*[:#|/-]\\s*(.+)$/i);
+      const equipmentPrefix=decodedRaw.match(/^SOPHAL[-_ ]?EQ\s*[:#|/-]\s*(.+)$/i);
       if(equipmentPrefix)candidates.push(cleanCode(equipmentPrefix[1]));
       try{
         const parsed=new URL(decodedRaw,window.location.origin);
@@ -248,7 +248,7 @@ export default function MobileWarehouseAssistant(props:Props) {
       }catch{}
       const normalized=[...new Set(candidates.map(cleanCode).filter(Boolean))];
       const lower=normalized.map(v=>v.toLowerCase());
-      const normalizeCode=(value:any)=>cleanCode(value).toLocaleLowerCase().replace(/\\s+/g,"");
+      const normalizeCode=(value:any)=>cleanCode(value).toLocaleLowerCase().replace(/\s+/g,"");
       let equipmentMatch=equipmentRows.find((e:any)=>[e.id,e.equipment_tag,e.serial_number].some((v:any)=>v!=null&&(lower.includes(cleanCode(v).toLowerCase())||normalized.some(candidate=>normalizeCode(candidate)===normalizeCode(v)))));
       if(!equipmentMatch&&supabase){
         const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
