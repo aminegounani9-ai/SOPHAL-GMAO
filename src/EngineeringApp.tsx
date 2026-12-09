@@ -1343,7 +1343,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
                     </div>
                   </div>
                   {woPieces.length>0 && <div className="eng-selected-parts">
-                    {woPieces.map((x,i)=><div key={i}><span>{x.reference||"—"} · {x.nom||"Pièce"} × {x.quantity} · Équipe{x.newPiece?< > · <Tx value={"Nouvelle référence"}/></>:""}</span><button type="button" className="eng-icon-btn" aria-label={translateEngineeringUi("Retirer la pièce",stockLang)} onClick={()=>setWoPieces(v=>v.filter((_,j)=>j!==i))}><X size={14}/></button></div>)}
+                    {woPieces.map((x,i)=><div key={i}><span>{x.reference||"—"} · {x.nom||"Pièce"} × {x.quantity} · Équipe{x.newPiece&&<> · <Tx value={"Nouvelle référence"}/></>}</span><button type="button" className="eng-icon-btn" aria-label={translateEngineeringUi("Retirer la pièce",stockLang)} onClick={()=>setWoPieces(v=>v.filter((_,j)=>j!==i))}><X size={14}/></button></div>)}
                   </div>}
                 </div>
               ) : (
