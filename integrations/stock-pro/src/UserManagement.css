@@ -482,8 +482,9 @@
 .users-effectif-row{transition:background .16s ease,border-color .16s ease,transform .16s ease}
 .users-effectif-row:hover{transform:translateY(-1px)}
 .users-effectif-link-status{display:inline-flex;align-items:center;gap:5px;color:var(--um-muted,#718096);font-size:9px;font-weight:700}
-.users-effectif-link-status.is-linked{color:#21865b}
-.users-effectif-link-status.is-unlinked{color:#a97720}
+.users-effectif-link-status.is-linked,.users-effectif-link-status.is-account-active{color:#21865b}
+.users-effectif-link-status.is-unlinked,.users-effectif-link-status.is-account-unknown{color:#a97720}
+.users-effectif-link-status.is-account-inactive{color:#c27a24}
 .users-effectif-link-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 .users-workspace .users-toolbar button,.users-workspace .users-toolbar label,
 .users-central-personnel-panel button{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
