@@ -1049,20 +1049,20 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     setBusy(false);
   }
 
-  if (!db) return <div className={"engineering-app theme-" + theme}><div className="eng-empty"><Tx value={"Configuration Supabase manquante."}/></div></div>;
-  if (!authReady) return <div className={"engineering-app theme-" + theme}><div className="eng-empty"><Tx value={"Vérification de la session…"}/></div></div>;
+  if (!db) return <div className={"engineering-app theme-" + theme} dir={stockLang==="ar"?"rtl":"ltr"}><div className="eng-empty"><Tx value={"Configuration Supabase manquante."} lang={stockLang}/></div></div>;
+  if (!authReady) return <div className={"engineering-app theme-" + theme}><div className="eng-empty"><Tx value={"Vérification de la session…"} lang={stockLang}/></div></div>;
   if (recoveryMode && user) return <div className={"engineering-app theme-" + theme}>
     <header className="eng-top"><span>{stockLang==="ar"?"SOPHAL GMAO · أمان الحساب":stockLang==="en"?"SOPHAL GMAO · ACCOUNT SECURITY":"SOPHAL GMAO · SÉCURITÉ DU COMPTE"}</span></header>
     <div className="eng-login"><div className="eng-login-icon"><ShieldCheck/></div><h1><Tx value={"Nouveau mot de passe"} lang={stockLang}/></h1><p><Tx value={"Choisissez un mot de passe sécurisé de 8 caractères minimum."} lang={stockLang}/></p>
       <form onSubmit={saveRecoveredPassword}><Field label="Nouveau mot de passe" language={stockLang}><input type="password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></Field>{authError&&<p className="eng-error">{authError}</p>}<button type="submit" className="eng-primary" disabled={busy}><Tx value={"Enregistrer le mot de passe"} lang={stockLang}/></button></form>
-      <small><Tx value={"Réinitialisation sécurisée via Supabase Auth."}/></small>
+      <small><Tx value={"Réinitialisation sécurisée via Supabase Auth."} lang={stockLang}/></small>
     </div>
   </div>;
   if (!user) return <div className={"engineering-app theme-" + theme}>
     <header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>{stockLang==="ar"?"هندسة الصيانة":stockLang==="en"?"MAINTENANCE ENGINEERING":"MAINTENANCE ENGINEERING"}</span></header>
     <div className="eng-login"><div className="eng-login-icon"><Wrench/></div><h1>{stockLang==="ar"?"هندسة الصيانة":stockLang==="en"?"Maintenance Engineering":"Maintenance Engineering"}</h1><p><Tx value={"Connexion sécurisée à l'espace SOPHAL GMAO partagé avec Gestion Stock Pro."} lang={stockLang}/></p>
       <form onSubmit={signIn}><Field label="Adresse e-mail" language={stockLang}><input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></Field><Field label="Mot de passe" language={stockLang}><input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></Field><button type="button" className="eng-link" onClick={()=>void sendPasswordRecovery()} disabled={busy}><Tx value={"Mot de passe oublié ?"} lang={stockLang}/></button>{authError&&<p className="eng-error">{authError}</p>}<button type="submit" className="eng-primary" disabled={busy}><LogIn size={16}/> <Tx value={"Se connecter"} lang={stockLang}/></button></form>
-      <small><Tx value={"Les comptes utilisateurs doivent être associés explicitement à SOPHAL GMAO."}/></small>
+      <small><Tx value={"Les comptes utilisateurs doivent être associés explicitement à SOPHAL GMAO."} lang={stockLang}/></small>
     </div>
   </div>;
 
