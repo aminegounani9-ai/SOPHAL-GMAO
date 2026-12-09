@@ -572,7 +572,7 @@ export default function App() {
     setNotifications(rows);
   },[company?.id,session?.user?.id,soundEnabled,desktopNotificationsEnabled,playNotificationSound,showNotificationToast]);
 
-  const loadCompanies = useCallback(async (userId: string) => {
+  const loadSophalAccess = useCallback(async (userId: string) => {
     if (!supabase) return;
     const {data: memberships,error} = await fetchAllRows(() => supabase!.from("company_members").select("company_id,role").eq("user_id",userId).eq("company_id",SOPHAL_COMPANY_ID).eq("is_active",true).order("company_id"));
     if (error) throw error;
@@ -626,7 +626,7 @@ export default function App() {
     supabase.auth.getSession().then(async ({data}) => {
       setSession(data.session);
       if (data.session?.user) {
-        try { await loadCompanies(data.session.user.id); } catch (e:any) { flash("error",e.message); }
+        try { await loadSophalAccess(data.session.user.id); } catch (e:any) { flash("error",e.message); }
       }
       setLoading(false);
     });
@@ -636,7 +636,7 @@ export default function App() {
       if (!next) { setCompany(null); setProducts([]); setModulePermissions({});setHasProjectAccess(false); }
     });
     return () => subscription.unsubscribe();
-  }, [loadCompanies]);
+  }, [loadSophalAccess]);
 
   useEffect(()=>{if(!company||!session?.user?.id)return;void loadNotifications();const timer=window.setInterval(()=>void loadNotifications(),30000);return()=>window.clearInterval(timer)},[company?.id,session?.user?.id,loadNotifications]);
 
@@ -743,7 +743,7 @@ export default function App() {
       setRecoveryMode(false);
       setNewPassword("");
       setPassword("");
-      if (refreshed.session?.user?.id) await loadCompanies(refreshed.session.user.id);
+      if (refreshed.session?.user?.id) await loadSophalAccess(refreshed.session.user.id);
       flash("success", "Mot de passe mis à jour. Vous pouvez continuer avec votre nouveau mot de passe.");
     } catch (e: any) {
       flash("error", e?.message || "La mise à jour du mot de passe a échoué.");
@@ -826,7 +826,7 @@ export default function App() {
           if (data.user?.app_metadata?.must_change_password === true) {
             setRecoveryMode(true);
           } else if (data.user) {
-            await loadCompanies(data.user.id);
+            await loadSophalAccess(data.user.id);
           }
         } else {
           const { data, error } = await supabase.functions.invoke("employee-login", {
@@ -854,7 +854,7 @@ export default function App() {
           if (sessionData.user?.app_metadata?.must_change_password === true) {
             setRecoveryMode(true);
           } else if (sessionData.user) {
-            await loadCompanies(sessionData.user.id);
+            await loadSophalAccess(sessionData.user.id);
           }
         }
       } else {
@@ -864,7 +864,7 @@ export default function App() {
         if (!result.data.session) {
           flash("success", lang==="ar" ? "تحقق من بريدك الإلكتروني لتفعيل الحساب." : "Vérifiez votre e-mail pour confirmer votre compte.");
         } else if (result.data.user) {
-          await loadCompanies(result.data.user.id);
+          await loadSophalAccess(result.data.user.id);
         }
       }
     } catch (e:any) {
