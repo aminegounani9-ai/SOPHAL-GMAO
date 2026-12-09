@@ -14,12 +14,17 @@ import CenteredAlertPortal from "../integrations/stock-pro/src/CenteredAlertPort
 let activeEngineeringReads = 0;
 const engineeringReadQueue: Array<() => void> = [];
 async function withEngineeringReadSlot<T>(work: () => Promise<T>): Promise<T> {
-  if (activeEngineeringReads >= 4) await new Promise<void>(resolve => engineeringReadQueue.push(resolve));
-  activeEngineeringReads++;
+  if (activeEngineeringReads >= 4) {
+    // The released slot is transferred directly to the next waiter.
+    await new Promise<void>(resolve => engineeringReadQueue.push(resolve));
+  } else {
+    activeEngineeringReads++;
+  }
   try { return await work(); }
   finally {
-    activeEngineeringReads--;
-    engineeringReadQueue.shift()?.();
+    const next = engineeringReadQueue.shift();
+    if (next) next();
+    else activeEngineeringReads--;
   }
 }
 async function fetchEngineeringRows<T = any>(queryFactory: () => any, pageSize = 100): Promise<{ data: T[] | null; error: any }> {
