@@ -229,6 +229,14 @@ Object.assign(engineeringUiWords, {
 "Ajouter":{en:"Add",ar:"إضافة"},
 "Enregistrer":{en:"Save",ar:"حفظ"},
 "Annuler":{en:"Cancel",ar:"إلغاء"}
+,
+"En attente":{en:"Pending",ar:"قيد الانتظار"},
+"Approuvée":{en:"Approved",ar:"تمت الموافقة"},
+"Sortie partielle":{en:"Partially issued",ar:"صرف جزئي"},
+"Délivrée":{en:"Issued",ar:"تم الصرف"},
+"Refusée":{en:"Rejected",ar:"مرفوض"},
+"Statut inconnu":{en:"Unknown status",ar:"حالة غير معروفة"},
+"délivrée(s)":{en:"issued",ar:"تم صرفها"}
 });
 const Tx=({value,lang:explicitLang}:{value:string;lang?:EngineeringLanguage})=>{const contextLang=useContext(EngineeringLanguageContext);return <>{translateEngineeringUi(value,explicitLang||contextLang)}</>;};
 const engineeringTabs = (lang:"fr"|"en"|"ar"): { id: Tab; label: string }[] => {
@@ -932,8 +940,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         fulfilled: "Délivrée", rejected: "Refusée", cancelled: "Annulée"
       };
       return (request.request_number || String(request.id)) + " · " +
-        (statusLabels[request.status] || request.status || "Statut inconnu") +
-        " · " + issued.toLocaleString("fr-FR") + "/" + requested.toLocaleString("fr-FR") + " délivrée(s)";
+        translateEngineeringUi(statusLabels[request.status] || request.status || "Statut inconnu",stockLang) +
+        " · " + issued.toLocaleString(stockLang==="en"?"en-US":stockLang==="ar"?"ar-DZ":"fr-FR") + "/" + requested.toLocaleString(stockLang==="en"?"en-US":stockLang==="ar"?"ar-DZ":"fr-FR") + " " + translateEngineeringUi("délivrée(s)",stockLang);
     }).join(" ; ");
   }
 
