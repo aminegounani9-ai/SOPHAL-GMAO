@@ -416,74 +416,120 @@
   }
 }
 
-
-
-/* Final header behavior: keep the header in its original layout position.
-   The page body is the scrolling region, so sticky keeps the header visible
-   without shifting it sideways or creating an artificial top spacer. */
-#root .app-shell.gmao-v2 > .main-area > .topbar{
-  position:sticky!important;
-  top:0!important;
-  left:auto!important;
-  right:auto!important;
-  inset: auto!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  height:auto!important;
-  min-height:68px!important;
-  max-height:none!important;
-  margin:0!important;
-  transform:none!important;
-  align-self:stretch!important;
-  flex:0 0 auto!important;
-  z-index:10050!important;
-  box-sizing:border-box!important;
-}
-#root .app-shell.gmao-v2 > .main-area{
-  padding-top:0!important;
-}
-@media (max-width:760px), (pointer:coarse) and (hover:none){
+/* SOPHAL mobile header — restore the original two-row toolbar.
+   The content area scrolls independently on desktop; on mobile pin this
+   toolbar to the viewport and reserve exactly its space in the main area. */
+@media (max-width: 760px){
+  #root .app-shell.gmao-v2 > .main-area{
+    box-sizing:border-box!important;
+    padding-top:148px!important;
+    margin:0!important;
+    width:100%!important;
+    min-width:0!important;
+    transform:none!important;
+  }
   #root .app-shell.gmao-v2 > .main-area > .topbar{
-    position:sticky!important;
+    position:fixed!important;
     top:0!important;
-    left:auto!important;
-    right:auto!important;
-    inset:auto!important;
+    left:0!important;
+    right:0!important;
+    inset:0 0 auto 0!important;
     width:100%!important;
     max-width:100%!important;
     min-width:0!important;
-    height:auto!important;
-    min-height:0!important;
-    max-height:none!important;
-    padding:10px 12px!important;
-    margin:0!important;
+    height:148px!important;
+    min-height:148px!important;
+    max-height:148px!important;
+    box-sizing:border-box!important;
     display:flex!important;
-    flex-wrap:wrap!important;
+    flex-flow:row wrap!important;
+    align-content:center!important;
     align-items:center!important;
-    gap:8px!important;
-    transform:none!important;
+    justify-content:space-between!important;
+    gap:8px 10px!important;
+    margin:0!important;
+    padding:8px 12px!important;
     overflow:visible!important;
-    z-index:10050!important;
+    transform:none!important;
+    z-index:2147482000!important;
+    background:rgba(255,254,250,.99)!important;
+    border-bottom:1px solid #dce6dc!important;
+    box-shadow:0 5px 18px rgba(20,55,48,.12)!important;
+    -webkit-backdrop-filter:blur(16px)!important;
+    backdrop-filter:blur(16px)!important;
   }
-  #root .app-shell.gmao-v2 > .main-area > .topbar .mobile-brand{
-    flex:1 1 auto!important;
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .mobile-nav-trigger{
+    display:inline-flex!important;
+    flex:0 0 58px!important;
+    width:58px!important;
+    height:58px!important;
+    align-items:center!important;
+    justify-content:center!important;
+  }
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .mobile-brand{
+    display:flex!important;
+    flex:1 1 calc(100% - 78px)!important;
     min-width:0!important;
-    max-width:calc(100% - 60px)!important;
+    max-width:calc(100% - 78px)!important;
+    align-items:center!important;
+    gap:10px!important;
+    overflow:hidden!important;
   }
-  #root .app-shell.gmao-v2 > .main-area > .topbar .top-actions{
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .mobile-brand .brand-mark{
+    flex:0 0 42px!important;
+    width:42px!important;
+    height:42px!important;
+  }
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .mobile-brand b{
+    display:block!important;
+    min-width:0!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .top-actions{
+    display:flex!important;
+    order:5!important;
     flex:0 0 100%!important;
     width:100%!important;
     max-width:100%!important;
     min-width:0!important;
-    margin:0!important;
-    display:flex!important;
-    flex-wrap:nowrap!important;
+    align-items:center!important;
     justify-content:space-between!important;
-    overflow-x:auto!important;
-    overscroll-behavior-x:contain;
+    gap:6px!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+    flex-wrap:nowrap!important;
   }
-  #root .app-shell.gmao-v2 > .main-area > .topbar .top-actions>*{
-    flex:0 0 auto!important;
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .top-actions > .install-trigger,
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .top-actions > .language-trigger,
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .top-actions > button[title="Import / Export Excel"],
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .top-actions > .scanner-trigger,
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .top-actions > .notification-wrap,
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .top-actions > .mobile-logout{
+    display:inline-flex!important;
+    flex:0 1 48px!important;
+    width:48px!important;
+    min-width:0!important;
+    max-width:48px!important;
+    height:48px!important;
+    align-items:center!important;
+    justify-content:center!important;
+  }
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .top-actions > .notification-wrap > .icon-btn{
+    width:48px!important;
+    min-width:48px!important;
+    height:48px!important;
+  }
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .breadcrumbs,
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .mobile-user-identity,
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .demo-session-badge,
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .top-company-select{
+    display:none!important;
+  }
+  #root .app-shell.gmao-v2.theme-dark > .main-area > .topbar{
+    background:rgba(15,35,42,.99)!important;
+    border-bottom-color:#2c484b!important;
   }
 }
