@@ -50,6 +50,8 @@ export default function OrganizationManagement({ companyId, members, currentUser
   const [assignmentServiceFilter,setAssignmentServiceFilter]=useState("");
   const [assignmentUnitFilter,setAssignmentUnitFilter]=useState("");
   const [busy,setBusy] = useState(false);
+  const [showInactive,setShowInactive] = useState(false);
+  const [structureSearch,setStructureSearch] = useState("");
   const [formOpen,setFormOpen]=useState(false);
   const [assignmentModalOpen,setAssignmentModalOpen]=useState(false);
   const refresh = useCallback(async () => {
@@ -67,11 +69,12 @@ export default function OrganizationManagement({ companyId, members, currentUser
     ]);
     const error=[a,b,c,d,e,f,g,h,p].find(x=>x.error)?.error;
     if(error) throw error;
-    setManagements(a.data??[]);setSites(b.data??[]);setUnits(c.data??[]);setServices(d.data??[]);setEquipment((e.data??[]).map(x=>({...x,is_active:x.status==="active"})));setAssignments(f.data??[]);setWarehouses(g.data??[]);setProjects(h.data??[]);setProjectTeamRows(p.data??[]);
+    setManagements(a.data??[]);setSites(b.data??[]);setUnits(c.data??[]);setServices(d.data??[]);setEquipment((e.data??[]).map(x=>({...x,is_active:x.is_active!==false&&x.status==="active"})));setAssignments(f.data??[]);setWarehouses(g.data??[]);setProjects(h.data??[]);setProjectTeamRows(p.data??[]);
   },[companyId]);
   useEffect(()=>{void refresh().catch(e=>onNotice("error",e.message));},[refresh]);
 
   const scopeRows = useMemo(()=>({management:managements,site:sites,unit:units,service:services,equipment,warehouse:warehouses}),[managements,sites,units,services,equipment,warehouses]);
+  const visibleStructureRows = useMemo(()=>scopeRows[kind].filter((row:Row)=>Boolean(row.is_active)!==showInactive && [row.code,row.name,row.equipment_tag,row.manufacturer,row.model].filter(Boolean).join(" ").toLowerCase().includes(structureSearch.trim().toLowerCase())),[scopeRows,kind,showInactive,structureSearch]);
   const availableScopes = scopeRows[assignment.scope_type] ?? [];
   const filteredScopeOptions=availableScopes.filter((x:Row)=>{
     const unit=units.find(u=>u.id===(assignment.scope_type==="unit"?x.id:x.unit_id));
@@ -179,14 +182,27 @@ export default function OrganizationManagement({ companyId, members, currentUser
   }
   async function deleteStructure(type:ScopeType,row:Row){
     if(!supabase)return;
-    const {count,error:scopeError}=await supabase.from("user_scope_assignments").select("id",{count:"exact",head:true}).eq("company_id",companyId).eq("scope_type",type).eq("scope_id",row.id);
-    if(scopeError){onNotice("error","Vérification des affectations impossible : "+scopeError.message);return;}
-    if((count||0)>0){onNotice("error",tx("Cet élément est encore utilisé dans des affectations. Désactivez-le pour conserver les droits et pouvoir le réactiver plus tard.","This item is still used by access assignments. Deactivate it instead to preserve permissions and allow restoration.","هذا العنصر مستخدم في تعيينات الصلاحيات. عطّله بدلاً من حذفه حتى تحتفظ بالصلاحيات وإمكانية استرجاعه."));return;}
-    if(!window.confirm(tx("Supprimer définitivement cet élément ? Cette action est autorisée uniquement s’il n’est lié à aucune donnée métier.","Permanently delete this item? This is allowed only when it has no linked business data.","هل تريد حذف هذا العنصر نهائياً؟ يسمح بذلك فقط إذا لم يكن مرتبطاً بأي بيانات تشغيلية.")))return;
-    const {error}=await supabase.from(tables[type]).delete().eq("id",row.id).eq("company_id",companyId);
-    if(error){onNotice("error",tx("Suppression bloquée : cet élément est lié à des données ou à l’historique. Désactivez-le plutôt que de supprimer les données associées.","Deletion blocked: this item is linked to business data or history. Deactivate it instead of deleting related records.","تم منع الحذف: هذا العنصر مرتبط ببيانات أو بسجل تاريخي. قم بتعطيله بدلاً من حذف البيانات المرتبطة."));return;}
+    const db:any=supabase;
+    const checks:{table:string;column:string;label:string}[]=[
+      {table:"user_scope_assignments",column:"scope_id",label:"affectation(s) d’accès"},
+      ...(type==="management"?[{table:"org_sites",column:"management_id",label:"site(s)"},{table:"org_services",column:"management_id",label:"service(s)"}]:[]),
+      ...(type==="site"?[{table:"org_services",column:"site_id",label:"service(s)"},{table:"org_units",column:"site_id",label:"unité(s)"},{table:"org_equipment",column:"site_id",label:"équipement(s)"},{table:"warehouses",column:"site_id",label:"magasin(s)"}]:[]),
+      ...(type==="service"?[{table:"org_units",column:"service_id",label:"unité(s)"},{table:"org_equipment",column:"service_id",label:"équipement(s)"},{table:"warehouses",column:"service_id",label:"magasin(s)"}]:[]),
+      ...(type==="unit"?[{table:"org_equipment",column:"unit_id",label:"équipement(s)"},{table:"warehouses",column:"unit_id",label:"magasin(s)"}]:[]),
+      ...(type==="equipment"?[{table:"warehouses",column:"equipment_id",label:"magasin(s)"}]:[])
+    ];
+    const used:string[]=[];
+    for(const check of checks){
+      const {count,error}=await db.from(check.table).select("id",{count:"exact",head:true}).eq("company_id",companyId).eq(check.column,row.id);
+      if(error){onNotice("error",tx("Vérification des dépendances impossible ("+check.table+"). Aucun élément n’a été supprimé.","Dependency check failed ("+check.table+"). Nothing was deleted.","تعذر فحص الارتباطات ("+check.table+"). لم يتم حذف أي عنصر."));return;}
+      if((count||0)>0)used.push((count||0)+" "+check.label);
+    }
+    if(used.length){onNotice("error",tx("Suppression refusée : "+used.join(", ")+". Désactivez / archivez cet élément pour préserver l’historique.","Deletion blocked: "+used.join(", ")+". Deactivate / archive this item to preserve history.","تم رفض الحذف: "+used.join("، ")+". عطّل / أرشف هذا العنصر للحفاظ على السجل."));return;}
+    if(!window.confirm(tx("Suppression définitive de « "+(row.name||row.code||row.equipment_tag)+" ». Aucun rattachement direct n’a été détecté. Continuer ?","Permanently delete « "+(row.name||row.code||row.equipment_tag)+" ». No direct dependency was found. Continue?","حذف نهائي لـ « "+(row.name||row.code||row.equipment_tag)+" ». لم يتم العثور على ارتباط مباشر. هل تريد المتابعة؟")))return;
+    const {error}=await db.from(tables[type]).delete().eq("id",row.id).eq("company_id",companyId);
+    if(error){onNotice("error",tx("Suppression bloquée par la base : cet élément reste lié à des données ou à l’historique. Archivez-le plutôt que de supprimer l’historique.","Database blocked deletion: this item is still linked to records or history. Archive it instead of deleting history.","قاعدة البيانات منعت الحذف: ما زال العنصر مرتبطاً ببيانات أو سجل تاريخي. أرشفه بدلاً من حذف السجل."));return;}
     if(editingId===row.id){setEditingId(null);setForm({});}
-    await refresh();onNotice("success",lang==="ar"?"تم حذف العنصر.":lang==="en"?"Item deleted.":"Élément supprimé.");
+    await refresh();onNotice("success",lang==="ar"?"تم حذف العنصر نهائياً.":lang==="en"?"Item permanently deleted.":"Élément supprimé définitivement.");
   }
   async function toggleActive(type:ScopeType,row:Row){
     if(!supabase)return;
@@ -305,8 +321,12 @@ export default function OrganizationManagement({ companyId, members, currentUser
         {kind==="equipment"&&<><label>{t.manufacturer}<input value={form.manufacturer||""} onChange={e=>setField("manufacturer",e.target.value)}/></label><label>{t.model}<input value={form.model||""} onChange={e=>setField("model",e.target.value)}/></label><label>{t.serial}<input value={form.serial_number||""} onChange={e=>setField("serial_number",e.target.value)}/></label><label>{t.location}<input value={form.location||""} onChange={e=>setField("location",e.target.value)}/></label></>}
         <div className="span-2 modal-actions"><button type="submit" className="primary-btn" disabled={busy}>{editingId?<Pencil size={15}/>:<Plus size={15}/>} {editingId?t.save:t.add+" "+scopeLabels[kind].toLowerCase()}</button>{editingId&&<button type="button" className="secondary-btn" onClick={()=>{setEditingId(null);setForm({});setFormOpen(false)}}>{t.cancel}</button>}</div>
       </form></div></ModalPortal>}
-      <div className="table-wrap"><table><thead><tr><th>{t.codeTag}</th><th>{t.name}</th><th>{t.attachment}</th><th>{t.status}</th><th>{t.action}</th></tr></thead><tbody>{scopeRows[kind].map(row=><tr key={row.id}><td><b>{row.code||row.equipment_tag}</b></td><td>{row.name}</td><td>{kind==="management"?"Entreprise":scopeContext(row)||"—"}</td><td><span className={"status-pill "+(row.is_active?"positive":"warning")}>{row.is_active?t.active:t.inactive}</span></td><td><div className="row-actions"><button className="ops-icon-btn" type="button" title={t.edit} onClick={()=>startEdit(kind,row)}><Pencil size={14}/></button><button className="ops-icon-btn danger-action" type="button" title={t.delete} onClick={()=>void deleteStructure(kind,row)}><X size={14}/></button><button className="secondary-btn" type="button" onClick={()=>void toggleActive(kind,row)}>{row.is_active?t.disable:t.enable}</button></div></td></tr>)}</tbody></table></div>
-      {!scopeRows[kind].length&&<div className="empty-state compact"><div className="empty-icon"><Building2 size={22}/></div><b>{t.empty}</b><span>{t.emptyHint}</span></div>}
+      <div className="org-assignment-toolbar" style={{margin:"12px 0"}}>
+        <div style={{flex:1,minWidth:220}}><input className="org-scope-search" value={structureSearch} onChange={e=>setStructureSearch(e.target.value)} placeholder={tx("Rechercher par code, nom, tag ou modèle…","Search code, name, tag or model…","ابحث بالرمز أو الاسم أو الوسم أو الطراز…")}/><small>{visibleStructureRows.length} / {scopeRows[kind].length} · {tx("Actifs","Active","نشط")} {scopeRows[kind].filter((x:Row)=>x.is_active!==false).length} · {tx("Archivés","Archived","مؤرشف")} {scopeRows[kind].filter((x:Row)=>x.is_active===false).length}</small></div>
+        <div className="row-actions"><button type="button" className={showInactive?"secondary-btn":"primary-btn"} onClick={()=>setShowInactive(false)}>{tx("Actifs","Active","نشط")}</button><button type="button" className={showInactive?"primary-btn":"secondary-btn"} onClick={()=>setShowInactive(true)}>{tx("Archives","Archive","الأرشيف")}</button></div>
+      </div>
+      <div className="table-wrap"><table><thead><tr><th>{t.codeTag}</th><th>{t.name}</th><th>{t.attachment}</th><th>{t.status}</th><th>{t.action}</th></tr></thead><tbody>{visibleStructureRows.map(row=><tr key={row.id}><td><b>{row.code||row.equipment_tag}</b></td><td>{row.name}</td><td>{kind==="management"?"Entreprise":scopeContext(row)||"—"}</td><td><span className={"status-pill "+(row.is_active!==false?"positive":"warning")}>{row.is_active!==false?t.active:tx("Archivé / inactif","Archived / inactive","مؤرشف / غير نشط")}</span></td><td><div className="row-actions"><button className="ops-icon-btn" type="button" title={t.edit} onClick={()=>startEdit(kind,row)}><Pencil size={14}/></button><button className="secondary-btn" type="button" onClick={()=>void toggleActive(kind,row)}>{row.is_active!==false?tx("Archiver / désactiver","Archive / deactivate","أرشفة / تعطيل"):tx("Restaurer / réactiver","Restore / reactivate","استرجاع / تفعيل")}</button>{row.is_active!==false&&<button className="ops-icon-btn danger-action" type="button" title={t.delete} onClick={()=>void deleteStructure(kind,row)}><X size={14}/></button>}</div></td></tr>)}</tbody></table></div>
+      {!visibleStructureRows.length&&<div className="empty-state compact"><div className="empty-icon"><Building2 size={22}/></div><b>{showInactive?tx("Aucun élément archivé","No archived items","لا توجد عناصر مؤرشفة"):t.empty}</b><span>{structureSearch?tx("Aucun résultat pour cette recherche.","No results for this search.","لا توجد نتائج لهذا البحث."):t.emptyHint}</span></div>}
     </section>
     <section className="panel">
       <div className="panel-head"><div><h3><ShieldCheck size={17}/> {structureOnly?(lang==="ar"?"تعيينات المشاريع":lang==="en"?"Project assignments":"Affectations projets"):t.rights}</h3><p>{structureOnly?(lang==="ar"?"توزيع أعضاء الفريق على المشاريع مع الحفاظ على صلاحياتهم ونطاقاتهم.":lang==="en"?"Assign team members to projects without changing their access scopes.":"Répartissez les collaborateurs sur les projets sans modifier leurs périmètres d’accès."):t.rightsIntro}</p></div></div>
