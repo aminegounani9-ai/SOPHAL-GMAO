@@ -115,6 +115,8 @@ Deno.serve(async (req: Request) => {
       const { error: removeRolesError } = await admin.from("user_role_assignments").delete().eq("company_id", companyId).eq("user_id", userId).in("role_key", removedRoles);
       if (removeRolesError) throw removeRolesError;
     }
+    const { error: demoteRolesError } = await admin.from("user_role_assignments").update({ is_primary: false }).eq("company_id", companyId).eq("user_id", userId).neq("role_key", role);
+    if (demoteRolesError) throw demoteRolesError;
     const roleRows = requestedRoles.map((role_key: string) => ({ company_id: companyId, user_id: userId, role_key, is_primary: role_key === role, assigned_by: caller.id }));
     const { error: saveRolesError } = await admin.from("user_role_assignments").upsert(roleRows, { onConflict: "company_id,user_id,role_key" });
     if (saveRolesError) throw saveRolesError;
