@@ -1,0 +1,2 @@
+revoke all on function public.link_engineering_spare_part_request_to_panne(bigint,uuid,uuid) from public, anon;
+grant execute on function public.link_engineering_spare_part_request_to_panne(bigint,uuid,uuid) to authenticated, service_role;
