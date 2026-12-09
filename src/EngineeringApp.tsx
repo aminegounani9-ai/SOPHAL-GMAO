@@ -500,6 +500,12 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         (["owner","admin"].includes(String(membership.role || ""))
           ? fetchEngineeringRows(() => db.from("effectif_unites").select("company_id,effectif_id,unite").eq("company_id", COMPANY_ID).order("effectif_id").order("unite"))
           : Promise.resolve({ data: [], error: null })),
+        (["owner","admin"].includes(String(membership.role || ""))
+          ? fetchEngineeringRows(() => db.from("effectif_user_links").select("effectif_id,user_id").eq("company_id", COMPANY_ID).order("effectif_id"))
+          : Promise.resolve({ data: [], error: null })),
+        (["owner","admin"].includes(String(membership.role || ""))
+          ? fetchEngineeringRows(() => db.from("user_scope_assignments").select("user_id,scope_type,scope_id").eq("company_id", COMPANY_ID).in("scope_type", ["unit","service"]).order("user_id"))
+          : Promise.resolve({ data: [], error: null })),
         fetchEngineeringRows(() => db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
         fetchEngineeringRows(() => db.from("pm_programmees").select("*").eq("company_id", COMPANY_ID).order("date_prevue").order("id")),
         fetchEngineeringRows(() => db.from("pm_realisees").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
@@ -523,11 +529,25 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       ]);
       const failedQuery = results.find((q: any) => q.error);
       if (failedQuery?.error) throw new Error("Chargement Engineering — " + failedQuery.error.message);
-      const [equipmentRows, staffRows, staffUnitRows, panneRows, pmRows, realizedRows, timeRows, productRows, partRows, machinePartRows, stockCompatibilityData, pannePartRows, requestRows, requestItemRows, linkRows, stockMovementRows, sopRows, unitRows, siteRows, serviceRows, refRows] = results.map((q: any) => q.data || []);
+      const [equipmentRows, staffRows, staffUnitRows, personnelAccountLinks, personnelScopeRows, panneRows, pmRows, realizedRows, timeRows, productRows, partRows, machinePartRows, stockCompatibilityData, pannePartRows, requestRows, requestItemRows, linkRows, stockMovementRows, sopRows, unitRows, siteRows, serviceRows, refRows] = results.map((q: any) => q.data || []);
       const unitNames = new Map(unitRows.map((x: any) => [x.id, normalizeUnitCode(x.code || x.name)]));
       const siteNames = new Map(siteRows.map((x: any) => [x.id, [x.code, x.name].filter(Boolean).join(" · ")]));
       const staffUnits = new Map<string, string[]>();
       staffUnitRows.forEach((x: any) => staffUnits.set(x.effectif_id, [...(staffUnits.get(x.effectif_id) || []), x.unite]));
+      const effectifByUser = new Map<string,string>((personnelAccountLinks as any[]).map((x:any)=>[String(x.user_id),String(x.effectif_id)]));
+      const linkedEffectifIds = new Set<string>((personnelAccountLinks as any[]).map((x:any)=>String(x.effectif_id)));
+      const centralStaffUnits = new Map<string,string[]>();
+      (personnelScopeRows as any[]).forEach((scope:any)=>{
+        const effectifId=effectifByUser.get(String(scope.user_id));
+        if(!effectifId)return;
+        if(scope.scope_type==="unit"){
+          const unit=unitRows.find((x:any)=>String(x.id)===String(scope.scope_id));
+          if(unit){const value=String(unit.code||unit.name||"").replaceAll("/","-");centralStaffUnits.set(effectifId,[...(centralStaffUnits.get(effectifId)||[]),value]);}
+        }else if(scope.scope_type==="service"){
+          const service=serviceRows.find((x:any)=>String(x.id)===String(scope.scope_id));
+          if(service){const code=String(service.code||service.name||"");const duplicates=serviceRows.filter((x:any)=>String(x.code||x.name||"")===code).length>1;const site=siteRows.find((x:any)=>String(x.id)===String(service.site_id));const value=duplicates?code+"@"+String(site?.code||service.site_id):code;centralStaffUnits.set(effectifId,[...(centralStaffUnits.get(effectifId)||[]),value]);}
+        }
+      });
       setMachines(equipmentRows.map((x: any) => ({
         id: x.engineering_legacy_id ?? x.id, org_equipment_id: x.id, source_system: x.source_system, tag: x.equipment_tag, designation: x.name,
         unite: x.source_unit || unitNames.get(x.unit_id) || "", site: x.source_site || siteNames.get(x.site_id) || "",
@@ -538,7 +558,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         service_id: x.service_id, department_id: x.department_id, status: x.status, actif: x.is_active,
         raw: x
       })));
-      setPersonnel(staffRows.map((x: any) => ({ ...x, units: Array.isArray(x.units) ? x.units : (staffUnits.get(x.id) || []) })));
+      setPersonnel(staffRows.map((x: any) => ({ ...x, units: linkedEffectifIds.has(String(x.id)) ? Array.from(new Set(centralStaffUnits.get(String(x.id)) || [])) : (Array.isArray(x.units) ? x.units : (staffUnits.get(x.id) || [])) })));
       setBreakdowns(panneRows); setPlanned(pmRows); setCompleted(realizedRows); setOperating(timeRows);
       setParts(productRows); setPartRefs(partRows); setMachineParts(machinePartRows); setStockCompatibilityRows(stockCompatibilityData); setPanneParts(pannePartRows);
       setRequests(requestRows); setRequestItems(requestItemRows); setLinks(linkRows); setStockMovements(stockMovementRows); setSops(sopRows); setUnits(unitRows); setSites(siteRows); setServices(serviceRows); setReferenceLists(refRows);
@@ -799,6 +819,12 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     if (personForm.units.length) {
       const { error } = await db.from("effectif_unites").upsert(personForm.units.map(unite => ({ company_id: COMPANY_ID, effectif_id: savedId, unite })), { onConflict: "effectif_id,unite" });
       if (error) { setError("Fiche personnel enregistrée, mais les affectations d'unités n'ont pas été enregistrées : " + error.message); setBusy(false); return; }
+    }
+    const { data: linkedAccount, error: linkReadError } = await db.from("effectif_user_links").select("user_id").eq("company_id", COMPANY_ID).eq("effectif_id", savedId).maybeSingle();
+    if (linkReadError) { setError("Fiche personnel enregistrée, mais le lien du compte n'a pas pu être vérifié : " + linkReadError.message); setBusy(false); return; }
+    if (linkedAccount?.user_id) {
+      const { error: scopeSyncError } = await db.rpc("sync_effectif_user_scopes", { p_company_id: COMPANY_ID, p_effectif_id: savedId, p_legacy_labels: personForm.units, p_replace: true });
+      if (scopeSyncError) { setError("Fiche personnel enregistrée, mais les affectations centrales n'ont pas été synchronisées : " + scopeSyncError.message); setBusy(false); return; }
     }
     setNotice(personForm.id ? "Fiche personnel mise à jour." : "Nouveau membre ajouté à l'effectif.");
     setPersonFormOpen(false); await load(); setBusy(false);
