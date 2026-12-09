@@ -128,7 +128,7 @@ const nav: { id: Page; icon: typeof LayoutDashboard; group: string }[] = [
   { id:"warehouses", icon:Warehouse, group:"warehouse" },
   { id:"locations", icon:MapIcon, group:"warehouse" },
   { id:"warehouseMap", icon:MapIcon, group:"warehouse" },
-  { id:"mobileAssistant", icon:Smartphone, group:"warehouse" },
+  { id:"mobileAssistant", icon:Smartphone, group:"overview" },
   { id:"transfers", icon:ArrowLeftRight, group:"warehouse" },
   { id:"inventory", icon:ClipboardCheck, group:"warehouse" },
   { id:"engStats", icon:BarChart3, group:"performance" },
