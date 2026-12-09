@@ -81,6 +81,15 @@ Deno.serve(async (req: Request) => {
     if (permissionsError) return json({ error: "Vérification des permissions impossible." }, 503);
     if (!permissions?.length) return json({ error: "Aucune permission de consultation n'a été enregistrée." }, 409);
 
+    const { error: demoteRolesError } = await admin.from("user_role_assignments")
+      .update({ is_primary: false }).eq("company_id", companyId).eq("user_id", userId).neq("role_key", targetMembership.role);
+    if (demoteRolesError) return json({ error: "Synchronisation du rôle impossible." }, 503);
+    const { error: roleSyncError } = await admin.from("user_role_assignments").upsert({
+      company_id: companyId, user_id: userId, role_key: targetMembership.role,
+      is_primary: true, assigned_by: caller.id,
+    }, { onConflict: "company_id,user_id,role_key" });
+    if (roleSyncError) return json({ error: "Synchronisation du rôle impossible." }, 503);
+
     const { error: activateError } = await admin
       .from("company_members").update({ is_active: true })
       .eq("company_id", companyId).eq("user_id", userId);
