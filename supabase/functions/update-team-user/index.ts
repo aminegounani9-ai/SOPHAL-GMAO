@@ -10,13 +10,8 @@ const corsHeaders = {
 };
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" } });
-const rank: Record<string, number> = { owner: 7, admin: 7, director: 6, manager: 5, supervisor: 4, shift_leader: 3, technician: 2, warehouse: 1, viewer: 1, staff: 1, project_responsible: 1 };
-const rolesByManager: Record<string, string[]> = {
-  director: ["manager", "supervisor", "shift_leader", "project_responsible", "warehouse", "technician", "viewer", "staff"],
-  manager: ["supervisor", "shift_leader", "project_responsible", "warehouse", "technician", "viewer", "staff"],
-  supervisor: ["shift_leader", "technician", "viewer", "staff"],
-  shift_leader: ["technician", "viewer", "staff"],
-};
+const rank: Record<string, number> = {"owner":100,"admin":100,"director":90,"manager":80,"supervisor":70,"shift_leader":60,"production_supervisor":55,"maintenance_planner":45,"reliability_engineer":45,"technician":40,"warehouse_manager":40,"warehouse":40,"storekeeper":35,"stock_controller":35,"procurement_officer":35,"quality_officer":35,"project_responsible":35,"civil_work_technician":30,"helper":20,"viewer_auditor":10,"viewer":10,"staff":10,"sales":10,"document_controller":10};
+const rolesByManager: Record<string, string[]> = {"director":["manager","supervisor","shift_leader","project_responsible","warehouse_manager","storekeeper","warehouse","technician","helper","civil_work_technician","maintenance_planner","reliability_engineer","stock_controller","procurement_officer","quality_officer","production_supervisor","viewer_auditor","document_controller","viewer","staff","sales"],"manager":["supervisor","shift_leader","project_responsible","warehouse_manager","storekeeper","warehouse","technician","helper","civil_work_technician","maintenance_planner","reliability_engineer","stock_controller","procurement_officer","quality_officer","production_supervisor","viewer_auditor","document_controller","viewer","staff","sales"],"supervisor":["shift_leader","technician","helper","civil_work_technician","maintenance_planner","reliability_engineer","warehouse_manager","storekeeper","warehouse","stock_controller","procurement_officer","quality_officer","viewer_auditor","document_controller","project_responsible","viewer","staff"],"shift_leader":["technician","helper","civil_work_technician","storekeeper","warehouse","viewer_auditor","document_controller","viewer","staff"]};
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
@@ -41,26 +36,36 @@ Deno.serve(async (req: Request) => {
     const fullName = String(body.full_name || "").trim();
     const jobTitle = String(body.job_title || "").trim();
     const role = String(body.role || "");
+    const requestedRoles = Array.from(new Set((Array.isArray(body.roles) ? body.roles : [role]).map((value: unknown) => String(value || "").trim()).filter(Boolean)));
+    if (!requestedRoles.includes(role)) requestedRoles.unshift(role);
     const hasReportingUpdate = Object.prototype.hasOwnProperty.call(body, "reports_to_user_id");
     const reportsToUserId = body.reports_to_user_id ? String(body.reports_to_user_id) : null;
     const password = typeof body.password === "string" ? body.password : "";
     if (companyId !== SOPHAL_COMPANY_ID) return json({ error: "SOPHAL SPA est le seul espace autorisé." }, 403);
-    if (!userId || userId === caller.id || !fullName || fullName.length > 160 || jobTitle.length > 160 || !Object.prototype.hasOwnProperty.call(rank, role) || password.length > 128) {
+    if (!userId || userId === caller.id || !fullName || fullName.length > 160 || jobTitle.length > 160 || !Object.prototype.hasOwnProperty.call(rank, role) || requestedRoles.some((key: string) => !Object.prototype.hasOwnProperty.call(rank, key)) || requestedRoles.includes("owner") || (requestedRoles.includes("admin") && role !== "admin") || password.length > 128) {
       return json({ error: "Données utilisateur invalides." }, 400);
     }
     const { data: callerMember, error: callerError } = await admin.from("company_members").select("role,is_active").eq("company_id", companyId).eq("user_id", caller.id).maybeSingle();
     if (callerError) throw callerError;
     if (!callerMember?.is_active) return json({ error: "Votre compte SOPHAL n'est pas actif." }, 403);
     const isAdmin = ["owner", "admin"].includes(callerMember.role);
+    const { data: callerRoleRows, error: callerRoleError } = await admin.from("user_role_assignments").select("role_key").eq("company_id", companyId).eq("user_id", caller.id);
+    if (callerRoleError) throw callerRoleError;
+    const callerRoleKeys = Array.from(new Set([callerMember.role, ...(callerRoleRows || []).map((row: any) => row.role_key)]));
+    const callerRank = Math.max(...callerRoleKeys.map((key: string) => rank[key] ?? 0));
+    const allowedByCaller = new Set(callerRoleKeys.flatMap((key: string) => rolesByManager[key] || []));
     if (password && (!isAdmin || password.length < 8)) return json({ error: "Seuls les administrateurs peuvent définir un mot de passe (8 caractères minimum)." }, 403);
     const { data: target, error: targetError } = await admin.from("company_members")
       .select("role,is_active,reports_to_user_id").eq("company_id", companyId).eq("user_id", userId).maybeSingle();
     if (targetError) throw targetError;
     if (!target || target.role === "owner") return json({ error: "Ce compte ne peut pas être modifié." }, 403);
+    const { data: targetRoleRows, error: targetRoleError } = await admin.from("user_role_assignments").select("role_key").eq("company_id", companyId).eq("user_id", userId);
+    if (targetRoleError) throw targetRoleError;
+    const targetRoleKeys = Array.from(new Set([target.role, ...(targetRoleRows || []).map((row: any) => row.role_key)]));
+    const targetRank = Math.max(...targetRoleKeys.map((key: string) => rank[key] ?? 0));
     if (!isAdmin) {
-      const permitted = rolesByManager[callerMember.role] || [];
-      if (target.reports_to_user_id !== caller.id || !permitted.includes(target.role) || !permitted.includes(role)) {
-        return json({ error: "Vous ne pouvez modifier que vos collaborateurs directs de niveau inférieur." }, 403);
+      if (target.reports_to_user_id !== caller.id || targetRank >= callerRank || requestedRoles.some((key: string) => !allowedByCaller.has(key) || (rank[key] ?? 0) >= callerRank)) {
+        return json({ error: "Vous ne pouvez modifier que vos collaborateurs directs et leur attribuer des rôles de niveau inférieur." }, 403);
       }
       if (password || hasReportingUpdate) return json({ error: "Seul l'administrateur peut modifier le mot de passe ou le responsable direct." }, 403);
     }
@@ -70,7 +75,11 @@ Deno.serve(async (req: Request) => {
       const { data: parent, error: parentError } = await admin.from("company_members").select("role,is_active")
         .eq("company_id", companyId).eq("user_id", effectiveParentId).maybeSingle();
       if (parentError) throw parentError;
-      if (!parent?.is_active || (rank[parent.role] ?? 0) <= (rank[role] ?? 0)) {
+      const { data: parentRoleRows, error: parentRoleError } = await admin.from("user_role_assignments").select("role_key").eq("company_id", companyId).eq("user_id", effectiveParentId);
+      if (parentRoleError) throw parentRoleError;
+      const parentRank = Math.max(...[parent?.role || "", ...(parentRoleRows || []).map((row: any) => row.role_key)].map((key: string) => rank[key] ?? 0));
+      const requestedRank = Math.max(...requestedRoles.map((key: string) => rank[key] ?? 0));
+      if (!parent?.is_active || parentRank <= requestedRank) {
         return json({ error: "Le responsable direct doit être actif et de niveau hiérarchique supérieur." }, 400);
       }
       let cursor: string | null = effectiveParentId;
@@ -100,9 +109,18 @@ Deno.serve(async (req: Request) => {
     if (hasReportingUpdate) memberUpdate.reports_to_user_id = reportsToUserId;
     const { error: roleError } = await admin.from("company_members").update(memberUpdate).eq("company_id", companyId).eq("user_id", userId);
     if (roleError) throw roleError;
+    const requestedSet = new Set(requestedRoles);
+    const removedRoles = (targetRoleRows || []).map((row: any) => row.role_key).filter((key: string) => !requestedSet.has(key));
+    if (removedRoles.length) {
+      const { error: removeRolesError } = await admin.from("user_role_assignments").delete().eq("company_id", companyId).eq("user_id", userId).in("role_key", removedRoles);
+      if (removeRolesError) throw removeRolesError;
+    }
+    const roleRows = requestedRoles.map((role_key: string) => ({ company_id: companyId, user_id: userId, role_key, is_primary: role_key === role, assigned_by: caller.id }));
+    const { error: saveRolesError } = await admin.from("user_role_assignments").upsert(roleRows, { onConflict: "company_id,user_id,role_key" });
+    if (saveRolesError) throw saveRolesError;
     const { error: jobError } = await admin.from("user_scope_assignments").update({ job_title: jobTitle || null }).eq("company_id", companyId).eq("user_id", userId);
     if (jobError) throw jobError;
-    return json({ success: true, user_id: userId, role, reports_to_user_id: hasReportingUpdate ? reportsToUserId : target.reports_to_user_id || null });
+    return json({ success: true, user_id: userId, role, roles: requestedRoles, reports_to_user_id: hasReportingUpdate ? reportsToUserId : target.reports_to_user_id || null });
   } catch (error) {
     console.error("update-team-user failed:", error instanceof Error ? error.message : "unknown");
     return json({ error: error instanceof Error ? error.message : "Erreur interne." }, 400);
