@@ -35,7 +35,8 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
       const results = await Promise.all([
         fetchAllRows(() => supabase!.from("org_equipment").select("id,status,is_active").eq("company_id", companyId).order("id")),
         fetchAllRows(() => supabase!.from("pannes").select("id,wo,statut,date_panne,downtime,machine,unite").eq("company_id", companyId).order("date_panne", { ascending: false }).order("id", { ascending: false })),
-        fetchAllRows(() => supabase!.from("pm_programmees").select("id,machine_tag,date_prevue,statut,frequence,tolerance_jours,unite").eq("company_id", companyId).order("date_prevue").order("id")),\n        fetchAllRows(() => supabase!.from("pm_realisees").select("id_pm_prog").eq("company_id", companyId).not("id_pm_prog", "is", null).order("id_pm_prog")),
+        fetchAllRows(() => supabase!.from("pm_programmees").select("id,machine_tag,date_prevue,statut,frequence,tolerance_jours,unite").eq("company_id", companyId).order("date_prevue").order("id")),
+        fetchAllRows(() => supabase!.from("pm_realisees").select("id_pm_prog").eq("company_id", companyId).not("id_pm_prog", "is", null).order("id_pm_prog")),
         fetchAllRows(() => supabase!.from("spare_part_requests").select("id,request_number,status,priority,created_at,required_date").eq("company_id", companyId).order("created_at", { ascending: false }).order("id", { ascending: false })),
         fetchAllRows(() => supabase!.from("products").select("id,name,sku,min_stock,purchase_price,is_active").eq("company_id", companyId).order("id")),
         fetchAllRows(() => supabase!.from("stock_balances").select("product_id,quantity_on_hand").eq("company_id", companyId).order("product_id")),
@@ -53,7 +54,16 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
 
   const metrics = useMemo(() => {
     const openBreakdowns = data.breakdowns.filter(x => !isClosed(x.statut));
-    const realizedPmIds = new Set(data.pmRealizedIds);\n    const overduePM = data.pm.filter(x => {\n      if (isClosed(x.statut) || realizedPmIds.has(String(x.id))) return false;\n      const due = String(x.date_prevue ?? "").slice(0, 10);\n      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(due)) return false;\n      const tolerance = Math.max(0, Number(x.tolerance_jours) || 0);\n      const deadline = new Date(`${due}T00:00:00`);\n      deadline.setDate(deadline.getDate() + tolerance);\n      const deadlineLocal = new Date(deadline.getTime() - deadline.getTimezoneOffset() * 60000).toISOString().slice(0, 10);\n      return deadlineLocal < today();\n    });
+    const realizedPmIds = new Set(data.pmRealizedIds);
+    const overduePM = data.pm.filter(x => {
+      if (isClosed(x.statut) || realizedPmIds.has(String(x.id))) return false;
+      const due = String(x.date_prevue ?? "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) return false;
+      const tolerance = Math.max(0, Number(x.tolerance_jours) || 0);
+      const deadline = new Date(`${due}T00:00:00Z`);
+      deadline.setUTCDate(deadline.getUTCDate() + tolerance);
+      return deadline.toISOString().slice(0, 10) < today();
+    });
     const pendingRequests = data.requests.filter(x => !isClosed(x.status) && !["rejected", "refused", "cancelled", "annulée", "annulee"].includes(String(x.status ?? "").toLowerCase()));
     const qtyByProduct = new Map<string, number>();
     data.balances.forEach(x => qtyByProduct.set(x.product_id, (qtyByProduct.get(x.product_id) ?? 0) + Number(x.quantity_on_hand || 0)));
