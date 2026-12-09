@@ -37,7 +37,7 @@ const copy = {
     company:"Nom de votre entreprise", companySetup:"Créer votre espace de travail", createCompany:"Créer l'entreprise",
     authSubtitle:"Connectez-vous à votre espace de gestion de stock.", noAccount:"Pas encore de compte ?", haveAccount:"Vous avez déjà un compte ?",
     logout:"Déconnexion", configError:"Configurez les variables Supabase dans .env.local pour démarrer.",
-    loading:"Chargement...", noCompany:"Aucune entreprise liée à ce compte.", chooseCompany:"Espace de travail",
+    loading:"Chargement...", noCompany:"Compte SOPHAL non activé. Contactez l’administrateur.", chooseCompany:"Espace de travail",
     addWarehouse:"Ajouter un entrepôt", warehouseName:"Nom de l'entrepôt", warehouseCode:"Code",
      phone:"Téléphone",
      empty:"Aucune donnée à afficher",
@@ -60,7 +60,7 @@ const copy = {
     companySetup:"Create your workspace", createCompany:"Create company", authSubtitle:"Sign in to your stock workspace.",
     noAccount:"Don't have an account?", haveAccount:"Already have an account?", logout:"Sign out",
     configError:"Configure Supabase variables in .env.local to get started.", loading:"Loading...",
-    noCompany:"No company is linked to this account.", chooseCompany:"Workspace", addWarehouse:"Add warehouse",
+    noCompany:"Your SOPHAL account is not active. Contact the administrator.", chooseCompany:"Workspace", addWarehouse:"Add warehouse",
     warehouseName:"Warehouse name", warehouseCode:"Code", 
     phone:"Phone",  empty:"Nothing to display",
     moduleSoon:"This module will be enabled in the next stage.", lowStock:"Low stock alerts", quantity:"Quantity",
@@ -82,7 +82,7 @@ const copy = {
     createCompany:"إنشاء الشركة", authSubtitle:"سجل الدخول إلى مساحة إدارة المخزون الخاصة بك.",
     noAccount:"ليس لديك حساب؟", haveAccount:"لديك حساب بالفعل؟", logout:"تسجيل الخروج",
     configError:"قم بإعداد متغيرات Supabase في ملف .env.local للبدء.", loading:"جار التحميل...",
-    noCompany:"لا توجد شركة مرتبطة بهذا الحساب.", chooseCompany:"مساحة العمل", addWarehouse:"إضافة مخزن",
+    noCompany:"حسابك في SOPHAL غير مفعّل. اتصل بالمسؤول.", chooseCompany:"مساحة العمل", addWarehouse:"إضافة مخزن",
     warehouseName:"اسم المخزن", warehouseCode:"الرمز", 
     phone:"الهاتف",  empty:"لا توجد بيانات للعرض",
     moduleSoon:"سيتم تفعيل هذه الوحدة في المرحلة القادمة.", lowStock:"تنبيهات المخزون المنخفض",
@@ -1173,7 +1173,7 @@ export default function App() {
     {notice&&<div className={"toast "+notice.type}>{notice.text}</div>}
   </div>;
 
-  if (!company) return <div className={"setup-screen theme-"+theme} dir={rtl?"rtl":"ltr"}><div className="setup-card"><span className="brand-mark"><Building2/></span><h1>SOPHAL GMAO</h1><p>{accessPending?(lang==="ar"?"تم تغيير كلمة المرور بنجاح. حسابك الآن بانتظار موافقة المسؤول وتحديد صلاحياتك.":lang==="en"?"Your password is set. Your account is waiting for administrator approval and module permissions.":"Votre mot de passe est défini. Votre compte est en attente de l’approbation de l’administrateur et de l’attribution des permissions."):(lang==="ar"?"لا يوجد حساب شركة مرتبط بك. يرجى الاتصال بمالك المنصة.":lang==="en"?"No company is linked to your account. Please contact the platform owner.":"Aucune société n'est associée à votre compte. Contactez le propriétaire de la plateforme.")}</p><button className="text-btn" onClick={signOut}>{t.logout}</button></div>{notice&&<div className={"toast "+notice.type}>{notice.text}</div>}</div>;
+  if (!company) return <div className={"setup-screen theme-"+theme} dir={rtl?"rtl":"ltr"}><div className="setup-card"><span className="brand-mark"><Building2/></span><h1>SOPHAL GMAO</h1><p>{accessPending?(lang==="ar"?"تم تغيير كلمة المرور بنجاح. حسابك الآن بانتظار موافقة المسؤول وتحديد صلاحياتك.":lang==="en"?"Your password is set. Your account is waiting for administrator approval and module permissions.":"Votre mot de passe est défini. Votre compte est en attente de l’approbation de l’administrateur et de l’attribution des permissions."):(lang==="ar"?"حسابك في SOPHAL غير مفعّل. يرجى الاتصال بالمسؤول.":lang==="en"?"Your SOPHAL account is not active. Please contact the administrator.":"Votre compte SOPHAL n’est pas activé. Contactez l’administrateur.")}</p><button className="text-btn" onClick={signOut}>{t.logout}</button></div>{notice&&<div className={"toast "+notice.type}>{notice.text}</div>}</div>;
 
   return <div className={"app-shell gmao-v2 theme-"+theme+" "+(isFieldMobileUser?"field-mobile-shell":"")} dir={rtl?"rtl":"ltr"} style={{"--company-primary":company?.brand_primary_color||"#315FAE","--company-secondary":company?.brand_secondary_color||"#1E3A5F","--company-accent":company?.brand_accent_color||"#38A6A0"} as any}>
     {mobileNavOpen&&<button type="button" className="mobile-nav-backdrop" aria-label={tr(lang,"Fermer le menu","Close navigation","إغلاق القائمة")} onClick={()=>setMobileNavOpen(false)}/>}
