@@ -285,11 +285,13 @@ Object.assign(engineeringUiWords, {
 const Tx=({value,lang:explicitLang}:{value:string;lang?:EngineeringLanguage})=>{const contextLang=useContext(EngineeringLanguageContext);return <>{translateEngineeringUi(value,explicitLang||contextLang)}</>;};
 const engineeringTabs = (lang:"fr"|"en"|"ar"): { id: Tab; label: string }[] => {
   const labels = {
-    fr:["Vue générale","Parc machines","Effectif","Saisie panne / OT","Liste des pannes","Maintenance préventive","Temps de fonctionnement","Pièces de rechange","Demandes magasin","SOP","Paramètres / Référentiels","Statistiques & fiabilité"],
-    en:["Overview","Equipment register","Personnel","Breakdown / WO entry","Breakdown history","Preventive maintenance","Operating time","Spare parts","Warehouse requests","SOP","Settings / Reference data","Reliability & statistics"],
-    ar:["نظرة عامة","سجل المعدات","الموظفون","تسجيل عطل / أمر عمل","سجل الأعطال","الصيانة الوقائية","وقت التشغيل","قطع الغيار","طلبات المخزن","إجراءات SOP","الإعدادات / البيانات المرجعية","الإحصائيات والموثوقية"]
+    fr:["Vue générale","Parc machines","Saisie panne / OT","Liste des pannes","Maintenance préventive","Temps de fonctionnement","Pièces de rechange","Demandes magasin","SOP","Paramètres / Référentiels","Statistiques & fiabilité"],
+    en:["Overview","Equipment register","Breakdown / WO entry","Breakdown history","Preventive maintenance","Operating time","Spare parts","Warehouse requests","SOP","Settings / Reference data","Reliability & statistics"],
+    ar:["نظرة عامة","سجل المعدات","تسجيل عطل / أمر عمل","سجل الأعطال","الصيانة الوقائية","وقت التشغيل","قطع الغيار","طلبات المخزن","إجراءات SOP","الإعدادات / البيانات المرجعية","الإحصائيات والموثوقية"]
   }[lang];
-  return (["dashboard","equipment","people","breakdowns","breakdownList","pm","operating","parts","requests","sop","settings","stats"] as Tab[]).map((id,index)=>({id,label:labels[index]}));
+  // Personnel is maintained only in the central User Management workspace.
+  // Keep the internal "people" tab for the embedded central Personnel editor, not as a standalone Engineering destination.
+  return (["dashboard","equipment","breakdowns","breakdownList","pm","operating","parts","requests","sop","settings","stats"] as Tab[]).map((id,index)=>({id,label:labels[index]}));
 };
 const today = () => { const d = new Date(); const p = (n: number) => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); };
 const localDateTime = () => {
