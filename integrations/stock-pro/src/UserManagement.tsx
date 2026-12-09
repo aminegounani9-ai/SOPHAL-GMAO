@@ -203,6 +203,7 @@ useEffect(()=>{let live=true;async function loadReporting(){if(!supabase||!admin
    if(verifyError)throw verifyError;
    if(!data||data.user_id!==selectedId||permissionKeys.some(key=>(data as any)[key]!==rights[key]))throw new Error(tr(lang,"La vérification de l’affectation enregistrée a échoué.","Saved assignment verification failed.","فشل التحقق من التعيين المحفوظ."));
    onNotice("success",tr(lang,"Affectation déléguée et vérifiée. Les droits accordés ne dépassent pas les vôtres.","Scope delegated and verified. Granted rights do not exceed your own.","تم تفويض النطاق والتحقق منه. الصلاحيات الممنوحة لا تتجاوز صلاحياتك."));
+   setAssignmentRefresh(v=>v+1);
    await onRefresh();
   }catch(e:any){onNotice("error",e.message||"Impossible de déléguer ce périmètre.");}
   finally{setSaving(false);}
@@ -219,6 +220,7 @@ useEffect(()=>{let live=true;async function loadReporting(){if(!supabase||!admin
    if(verifyError)throw verifyError;
    if(data)throw new Error(tr(lang,"Le retrait du périmètre n’a pas été confirmé.","Scope removal could not be verified.","لم يتم تأكيد إزالة النطاق."));
    onNotice("success",tr(lang,"Périmètre retiré et vérifié.","Scope removed and verified.","تمت إزالة النطاق والتحقق من ذلك."));
+   setAssignmentRefresh(v=>v+1);
    await onRefresh();
   }catch(e:any){onNotice("error",e.message||tr(lang,"Impossible de retirer ce périmètre.","Could not remove this scope.","تعذر إزالة هذا النطاق."));}
   finally{setSaving(false);}
