@@ -9,7 +9,30 @@ import QRCode from "qrcode";
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 import SpareParts from "../integrations/stock-pro/src/SpareParts";
 import CenteredAlertPortal from "../integrations/stock-pro/src/CenteredAlertPortal";
-import { fetchAllRows } from "../integrations/stock-pro/src/lib/fetchAllRows";
+// Limit Engineering startup reads to four concurrent requests and small pages.
+// RLS applies per returned row; oversized parallel history reads were timing out.
+let activeEngineeringReads = 0;
+const engineeringReadQueue: Array<() => void> = [];
+async function withEngineeringReadSlot<T>(work: () => Promise<T>): Promise<T> {
+  if (activeEngineeringReads >= 4) await new Promise<void>(resolve => engineeringReadQueue.push(resolve));
+  activeEngineeringReads++;
+  try { return await work(); }
+  finally {
+    activeEngineeringReads--;
+    engineeringReadQueue.shift()?.();
+  }
+}
+async function fetchEngineeringRows<T = any>(queryFactory: () => any, pageSize = 100): Promise<{ data: T[] | null; error: any }> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await withEngineeringReadSlot(() => queryFactory().range(from, from + pageSize - 1));
+    if (error) return { data: null, error };
+    const page = (data ?? []) as T[];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return { data: rows, error: null };
+}
 import { calculateReliabilityKpis, isClosedGmaoStatus } from "./gmao-domain";
 import "./engineering.css";
 
@@ -465,33 +488,33 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (!membership?.is_active) throw new Error("Compte authentifié, mais aucun accès actif à SOPHAL SPA n'est attribué.");
       setMembershipRole(String(membership.role || ""));
       const results = await Promise.all([
-        fetchAllRows(() => db.from("org_equipment").select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag")),
+        fetchEngineeringRows(() => db.from("org_equipment").select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag")),
         (["owner","admin","director","manager","supervisor"].includes(String(membership.role || ""))
-          ? fetchAllRows(() => db.from("effectif").select("*").eq("company_id", COMPANY_ID).order("nom").order("id"))
+          ? fetchEngineeringRows(() => db.from("effectif").select("*").eq("company_id", COMPANY_ID).order("nom").order("id"))
           : db.rpc("list_engineering_assigned_staff", { p_company_id: COMPANY_ID }).then(({ data, error }) => ({ data: data || [], error }))),
         (["owner","admin","director","manager","supervisor"].includes(String(membership.role || ""))
-          ? fetchAllRows(() => db.from("effectif_unites").select("company_id,effectif_id,unite").eq("company_id", COMPANY_ID).order("effectif_id").order("unite"))
+          ? fetchEngineeringRows(() => db.from("effectif_unites").select("company_id,effectif_id,unite").eq("company_id", COMPANY_ID).order("effectif_id").order("unite"))
           : Promise.resolve({ data: [], error: null })),
-        fetchAllRows(() => db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
-        fetchAllRows(() => db.from("pm_programmees").select("*").eq("company_id", COMPANY_ID).order("date_prevue").order("id")),
-        fetchAllRows(() => db.from("pm_realisees").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
-        fetchAllRows(() => db.from("operating_time").select("*").eq("company_id", COMPANY_ID).order("date_jour", { ascending: false }).order("id", { ascending: false })),
-        fetchAllRows(() => db.from("products").select("id,sku,name,unit,purchase_price,min_stock,category_id,is_active").eq("company_id", COMPANY_ID).order("sku")),
-        fetchAllRows(() => db.from("engineering_part_refs").select("*").eq("company_id", COMPANY_ID).order("nom").order("id")),
-        fetchAllRows(() => db.from("machine_pieces").select("*").eq("company_id", COMPANY_ID).order("id")),
+        fetchEngineeringRows(() => db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
+        fetchEngineeringRows(() => db.from("pm_programmees").select("*").eq("company_id", COMPANY_ID).order("date_prevue").order("id")),
+        fetchEngineeringRows(() => db.from("pm_realisees").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
+        fetchEngineeringRows(() => db.from("operating_time").select("*").eq("company_id", COMPANY_ID).order("date_jour", { ascending: false }).order("id", { ascending: false })),
+        fetchEngineeringRows(() => db.from("products").select("id,sku,name,unit,purchase_price,min_stock,category_id,is_active").eq("company_id", COMPANY_ID).order("sku")),
+        fetchEngineeringRows(() => db.from("engineering_part_refs").select("*").eq("company_id", COMPANY_ID).order("nom").order("id")),
+        fetchEngineeringRows(() => db.from("machine_pieces").select("*").eq("company_id", COMPANY_ID).order("id")),
         (stockCompatibilityVisible
-          ? fetchAllRows(() => db.from("spare_part_equipment_compatibility").select("id,product_id,equipment_id,equipment_tag,part_reference,part_designation,quantity_per_equipment,is_critical").eq("company_id", COMPANY_ID).order("equipment_tag").order("id"))
+          ? fetchEngineeringRows(() => db.from("spare_part_equipment_compatibility").select("id,product_id,equipment_id,equipment_tag,part_reference,part_designation,quantity_per_equipment,is_critical").eq("company_id", COMPANY_ID).order("equipment_tag").order("id"))
           : Promise.resolve({ data: [], error: null })),
-        fetchAllRows(() => db.from("panne_pieces").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
-        fetchAllRows(() => db.from("spare_part_requests").select("id,request_number,status,created_at,equipment_id,unit_id,work_order_reference,equipment_tag").eq("company_id", COMPANY_ID).order("created_at", { ascending: false }).order("id", { ascending: false })),
-        fetchAllRows(() => db.from("spare_part_request_items").select("id,request_id,product_id,warehouse_id,requested_quantity,approved_quantity,issued_quantity").eq("company_id", COMPANY_ID).order("product_id")),
-        fetchAllRows(() => db.from("engineering_stock_work_order_links").select("id,panne_id,spare_part_request_id,created_at").eq("company_id", COMPANY_ID).order("id")),
-        (stockCompatibilityVisible ? fetchAllRows(() => db.from("stock_movements").select("id,product_id,warehouse_id,movement_type,quantity,reference_type,reference_id,occurred_at").eq("company_id", COMPANY_ID).in("reference_type", ["spare_part_request", "test_request_reversal"]).order("occurred_at", { ascending: false })) : Promise.resolve({ data: [], error: null })),
-        fetchAllRows(() => db.from("sop").select("*").eq("company_id", COMPANY_ID).order("code").order("id")),
-        fetchAllRows(() => db.from("org_units").select("id,code,name,site_id,service_id,department_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id")),
-        fetchAllRows(() => db.from("org_sites").select("id,code,name").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id")),
-        fetchAllRows(() => db.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id")),
-        fetchAllRows(() => db.from("ref_listes").select("*").eq("company_id", COMPANY_ID).order("type_liste").order("ordre").order("id"))
+        fetchEngineeringRows(() => db.from("panne_pieces").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
+        fetchEngineeringRows(() => db.from("spare_part_requests").select("id,request_number,status,created_at,equipment_id,unit_id,work_order_reference,equipment_tag").eq("company_id", COMPANY_ID).order("created_at", { ascending: false }).order("id", { ascending: false })),
+        fetchEngineeringRows(() => db.from("spare_part_request_items").select("id,request_id,product_id,warehouse_id,requested_quantity,approved_quantity,issued_quantity").eq("company_id", COMPANY_ID).order("product_id")),
+        fetchEngineeringRows(() => db.from("engineering_stock_work_order_links").select("id,panne_id,spare_part_request_id,created_at").eq("company_id", COMPANY_ID).order("id")),
+        (stockCompatibilityVisible ? fetchEngineeringRows(() => db.from("stock_movements").select("id,product_id,warehouse_id,movement_type,quantity,reference_type,reference_id,occurred_at").eq("company_id", COMPANY_ID).in("reference_type", ["spare_part_request", "test_request_reversal"]).order("occurred_at", { ascending: false })) : Promise.resolve({ data: [], error: null })),
+        fetchEngineeringRows(() => db.from("sop").select("*").eq("company_id", COMPANY_ID).order("code").order("id")),
+        fetchEngineeringRows(() => db.from("org_units").select("id,code,name,site_id,service_id,department_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id")),
+        fetchEngineeringRows(() => db.from("org_sites").select("id,code,name").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id")),
+        fetchEngineeringRows(() => db.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id")),
+        fetchEngineeringRows(() => db.from("ref_listes").select("*").eq("company_id", COMPANY_ID).order("type_liste").order("ordre").order("id"))
       ]);
       const failedQuery = results.find((q: any) => q.error);
       if (failedQuery?.error) throw new Error("Chargement Engineering — " + failedQuery.error.message);
