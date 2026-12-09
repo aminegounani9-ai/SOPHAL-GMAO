@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
     const reportsToUserId = body.reports_to_user_id ? String(body.reports_to_user_id) : null;
     const password = typeof body.password === "string" ? body.password : "";
     if (companyId !== SOPHAL_COMPANY_ID) return json({ error: "SOPHAL SPA est le seul espace autorisé." }, 403);
-    if (!userId || userId === caller.id || !fullName || fullName.length > 160 || jobTitle.length > 160 || !(role in rank) || password.length > 128) {
+    if (!userId || userId === caller.id || !fullName || fullName.length > 160 || jobTitle.length > 160 || !Object.prototype.hasOwnProperty.call(rank, role) || password.length > 128) {
       return json({ error: "Données utilisateur invalides." }, 400);
     }
     const { data: callerMember, error: callerError } = await admin.from("company_members").select("role,is_active").eq("company_id", companyId).eq("user_id", caller.id).maybeSingle();
