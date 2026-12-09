@@ -586,9 +586,14 @@ export default function App() {
     setCompany(chosen);
     setBrandLogoFile(null);
     setSettingsForm({name:chosen?.name||"",legal_name:chosen?.legal_name||"",tax_number:chosen?.tax_number||"",phone:chosen?.phone||"",email:chosen?.email||"",address:chosen?.address||"",city:chosen?.city||"",country:chosen?.country||"Algeria",currency_code:chosen?.currency_code||"DZD",brand_display_name:chosen?.brand_display_name||"",brand_logo_url:chosen?.brand_logo_url||"",brand_primary_color:chosen?.brand_primary_color||"#315FAE",brand_secondary_color:chosen?.brand_secondary_color||"#1E3A5F",brand_accent_color:chosen?.brand_accent_color||"#38A6A0",custom_domain:chosen?.custom_domain||"",custom_domain_status:chosen?.custom_domain_status||"not_configured"});
-    const chosenRole = chosen ? ((memberships ?? [])[0]?.role || "viewer") : "viewer";
+    const baseRole = chosen ? ((memberships ?? [])[0]?.role || "viewer") : "viewer";
+    const {data:assignedRoleRows,error:assignedRoleError}=await supabase!.from("user_role_assignments").select("role_key").eq("company_id",SOPHAL_COMPANY_ID).eq("user_id",userId);
+    if(assignedRoleError)throw assignedRoleError;
+    const roleRank:Record<string,number>={owner:100,admin:100,director:90,manager:80,supervisor:70,shift_leader:60,production_supervisor:55,maintenance_planner:45,reliability_engineer:45,technician:40,warehouse_manager:40,warehouse:40,storekeeper:35,stock_controller:35,procurement_officer:35,quality_officer:35,project_responsible:35,civil_work_technician:30,helper:20,viewer_auditor:10,viewer:10,staff:10,sales:10,document_controller:10};
+    const assignedRoles=Array.from(new Set([baseRole,...(assignedRoleRows||[]).map((row:any)=>row.role_key)]));
+    const chosenRole=assignedRoles.sort((a,b)=>(roleRank[b]??0)-(roleRank[a]??0))[0]||baseRole;
     setCurrentRole(chosenRole);
-    const chosenIsAdmin = ["owner","admin"].includes(chosenRole);
+    const chosenIsAdmin = ["owner","admin"].includes(baseRole);
     setIsAdmin(chosenIsAdmin);
     if (chosen) {
       setModulePermissions({});
