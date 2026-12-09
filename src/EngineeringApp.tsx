@@ -30,7 +30,7 @@ async function withEngineeringReadSlot<T>(work: () => Promise<T>): Promise<T> {
 async function fetchEngineeringRows<T = any>(queryFactory: () => any, pageSize = 100): Promise<{ data: T[] | null; error: any }> {
   const rows: T[] = [];
   for (let from = 0; ; from += pageSize) {
-    const { data, error } = await withEngineeringReadSlot(() => queryFactory().range(from, from + pageSize - 1));
+    const { data, error } = await withEngineeringReadSlot<any>(async () => await queryFactory().range(from, from + pageSize - 1));
     if (error) return { data: null, error };
     const page = (data ?? []) as T[];
     rows.push(...page);
