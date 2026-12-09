@@ -395,6 +395,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [editingBreakdownId, setEditingBreakdownId] = useState<number | null>(null);
   const [woPieces, setWoPieces] = useState<Row[]>([]);
   const [pieceDraft, setPieceDraft] = useState({ piece_id: "", quantity: "1" });
+  const [newPieceDraft, setNewPieceDraft] = useState({ reference: "", nom: "", quantity: "1" });
   const [pieceEntryMode, setPieceEntryMode] = useState<"team_available" | "store_request">("team_available");
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [pendingStoreRequest, setPendingStoreRequest] = useState<Row | null>(null);
@@ -761,7 +762,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
 
   function openBreakdown(row?: Row) {
     if (!row) {
-      setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceDraft({ piece_id: "", quantity: "1" }); setPieceEntryMode("team_available"); setTab("breakdowns"); return;
+      setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceDraft({ piece_id: "", quantity: "1" }); setNewPieceDraft({ reference: "", nom: "", quantity: "1" }); setPieceEntryMode("team_available"); setTab("breakdowns"); return;
     }
     setEditingBreakdownId(row.id);
     setWoForm({
@@ -773,6 +774,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       downtime: String(row.downtime || 0), statut: row.statut || "Open"
     });
     setWoPieces(panneParts.filter(x => x.panne_id === row.id).map(x => ({ id: x.id, piece_id: String(x.piece_id || ""), quantity: String(x.quantite || 1), nom: x.nom, reference: x.reference, source_type: x.source_type || "team_available", existing: true })));
+    setPieceDraft({ piece_id: "", quantity: "1" }); setNewPieceDraft({ reference: "", nom: "", quantity: "1" });
     setPieceEntryMode("team_available");
     setTab("breakdowns");
   }
@@ -822,8 +824,38 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       panneId = data.id;
     }
     const existingPartRows = woPieces.filter(x => x.existing && x.id);
-    const partRows = woPieces.filter(x => x.piece_id && !x.existing).map(x => {
-      const ref = partRefs.find(p => String(p.id) === String(x.piece_id));
+    const newPieceLines = woPieces.filter(x => !x.existing && !x.piece_id && String(x.nom || "").trim());
+    const normalizePartText = (value: any) => String(value || "").trim().toLocaleLowerCase("fr");
+    const refsToCreate = newPieceLines.filter((line, index, all) => {
+      const alreadyInCatalog = partRefs.some(ref =>
+        (line.reference && normalizePartText(ref.reference) === normalizePartText(line.reference)) ||
+        (!line.reference && normalizePartText(ref.nom) === normalizePartText(line.nom))
+      );
+      const key = normalizePartText(line.reference || line.nom);
+      return !alreadyInCatalog && all.findIndex(other => normalizePartText(other.reference || other.nom) === key) === index;
+    });
+    let createdPartRefs: Row[] = [];
+    if (refsToCreate.length) {
+      const { data, error } = await db.from("engineering_part_refs").insert(refsToCreate.map(line => ({
+        company_id: COMPANY_ID, reference: String(line.reference || "").trim() || null,
+        nom: String(line.nom || "").trim(), description: null, product_id: null, actif: true
+      }))).select("id,reference,nom,description,product_id,actif");
+      if (error) {
+        setError("WO enregistré, mais la nouvelle référence de pièce n'a pas pu être créée : " + error.message);
+        setBusy(false); await load(); return;
+      }
+      createdPartRefs = data || [];
+    }
+    const partRows = woPieces.filter(x => !x.existing && (x.piece_id || String(x.nom || "").trim())).map(x => {
+      const ref = partRefs.find(p => String(p.id) === String(x.piece_id)) ||
+        createdPartRefs.find(p =>
+          (x.reference && normalizePartText(p.reference) === normalizePartText(x.reference)) ||
+          normalizePartText(p.nom) === normalizePartText(x.nom)
+        ) ||
+        partRefs.find(p =>
+          (x.reference && normalizePartText(p.reference) === normalizePartText(x.reference)) ||
+          normalizePartText(p.nom) === normalizePartText(x.nom)
+        );
       return {
         company_id: COMPANY_ID, panne_id: panneId, piece_id: ref?.id || null, machine: machine.tag, wo, source_type: x.source_type || "team_available",
         reference: ref?.reference || x.reference || null, nom: ref?.nom || x.nom || "Pièce",
@@ -867,12 +899,12 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       const requestNumber = pendingStoreRequest.requestNumber;
       setPendingStoreRequest(null);
       setNotice("Ordre de travail " + wo + " enregistré. Demande " + requestNumber + " liée à l’OT et transmise au circuit d’approbation magasin.");
-      setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceEntryMode("team_available");
+      setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceDraft({ piece_id: "", quantity: "1" }); setNewPieceDraft({ reference: "", nom: "", quantity: "1" }); setPieceEntryMode("team_available");
       setRequestModalOpen(false);
       await load(); setBusy(false); return;
     }
     setNotice(editingBreakdownId ? "Ordre de travail mis à jour." : "Ordre de travail " + wo + " créé.");
-    setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceEntryMode("team_available"); 
+    setEditingBreakdownId(null); setWoForm(blankWO()); setWoPieces([]); setPieceDraft({ piece_id: "", quantity: "1" }); setNewPieceDraft({ reference: "", nom: "", quantity: "1" }); setPieceEntryMode("team_available");
     await load(); setBusy(false);
   }
 
@@ -1261,28 +1293,41 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <Field label="Statut"><select value={woForm.statut} onChange={e=>setWoForm({...woForm,statut:e.target.value})}><option value="Open"><Tx value={"Open"}/></option><option value="In progress"><Tx value={"In progress"}/></option><option value="Close"><Tx value={"Close"}/></option><option value="Resolved"><Tx value={"Resolved"}/></option></select></Field>
             <div className="eng-field eng-field-wide">
               <span><Tx value={"Origine de la pièce"}/></span>
-              <div className="eng-inline-fields">
-                <button type="button" className={pieceEntryMode==="team_available"?"eng-primary":"eng-secondary"} disabled={Boolean(pendingStoreRequest)} onClick={()=>setPieceEntryMode("team_available")}><Users size={14}/> Pièce disponible avec l’équipe</button>
-                <button type="button" className={pieceEntryMode==="store_request"?"eng-primary":"eng-secondary"} onClick={()=>{setPieceEntryMode("store_request");const selected=machineByTag.get(woForm.machine);if(!woForm.wo.trim()){setError("Saisissez d’abord le numéro du Work Order. Il sera conservé exactement comme vous l’avez écrit.");return;}if(!woForm.unite.trim()){setError("Sélectionnez d’abord l’unité.");return;}if(!selected){setError("Sélectionnez d’abord la machine / l’équipement.");return;}if(pendingStoreRequest){setError("Une demande "+pendingStoreRequest.requestNumber+" est déjà en attente de rattachement à ce WO.");return;}setRequestModalOpen(true);}}><Package size={14}/> Demander une pièce au magasin</button>
+              <div className="eng-piece-source-buttons">
+                <button type="button" className={"eng-piece-source-btn is-team "+(pieceEntryMode==="team_available"?"is-active":"")} disabled={Boolean(pendingStoreRequest)} aria-pressed={pieceEntryMode==="team_available"} onClick={()=>setPieceEntryMode("team_available")}><Users size={16}/><span>Pièce disponible avec l’équipe</span></button>
+                <button type="button" className={"eng-piece-source-btn is-store "+(pieceEntryMode==="store_request"?"is-active":"")} aria-pressed={pieceEntryMode==="store_request"} onClick={()=>{const selected=machineByTag.get(woForm.machine);if(!woForm.wo.trim()){setError("Saisissez d’abord le numéro du Work Order. Il sera conservé exactement comme vous l’avez écrit.");return;}if(!woForm.unite.trim()){setError("Sélectionnez d’abord l’unité.");return;}if(!selected){setError("Sélectionnez d’abord la machine / l’équipement.");return;}if(pendingStoreRequest){setError("Une demande "+pendingStoreRequest.requestNumber+" est déjà en attente de rattachement à ce WO.");return;}setPieceEntryMode("store_request");setRequestModalOpen(true);}}><Package size={16}/><span>Demander une pièce au magasin</span></button>
               </div>
               {pieceEntryMode === "team_available" ? (
-                <div>
+                <div className="eng-team-parts-entry">
                   <p className="eng-help"><Tx value={"La pièce est déjà disponible chez l’équipe maintenance. Son utilisation sera enregistrée dans la panne/WO sans demande magasin et sans mouvement ni déduction du stock magasin."}/></p>
-                  <div className="eng-inline-fields">
-                    <select value={pieceDraft.piece_id} onChange={e=>setPieceDraft({...pieceDraft,piece_id:e.target.value})}>
+                  <div className="eng-piece-entry-grid">
+                    <Field label="Pièce déjà référencée"><select value={pieceDraft.piece_id} onChange={e=>setPieceDraft({...pieceDraft,piece_id:e.target.value})}>
                       <option value=""><Tx value={"Choisir une pièce technique..."}/></option>
                       {partRefs.filter(x=>x.actif!==false).map(x=><option key={x.id} value={x.id}>{x.reference||"Sans réf."} · {x.nom}</option>)}
-                    </select>
-                    <input type="number" min="1" value={pieceDraft.quantity} onChange={e=>setPieceDraft({...pieceDraft,quantity:e.target.value})}/>
-                    <button type="button" className="eng-secondary" onClick={()=>{
-                      if(!pieceDraft.piece_id)return;
+                    </select></Field>
+                    <Field label="Quantité"><input type="number" min="1" step="1" value={pieceDraft.quantity} onChange={e=>setPieceDraft({...pieceDraft,quantity:e.target.value})}/></Field>
+                    <div className="eng-piece-entry-action"><button type="button" className="eng-secondary" disabled={!pieceDraft.piece_id||Number(pieceDraft.quantity)<1} onClick={()=>{
+                      if(!pieceDraft.piece_id||Number(pieceDraft.quantity)<1)return;
                       const p=partRefs.find(x=>String(x.id)===pieceDraft.piece_id);
                       setWoPieces(v=>[...v,{piece_id:pieceDraft.piece_id,quantity:pieceDraft.quantity,nom:p?.nom,reference:p?.reference,source_type:"team_available",existing:false}]);
                       setPieceDraft({piece_id:"",quantity:"1"});
-                    }}><Plus size={14}/> Ajouter</button>
+                    }}><Plus size={14}/> Ajouter la pièce sélectionnée</button></div>
+                  </div>
+                  <div className="eng-piece-new-box">
+                    <div className="eng-piece-new-heading"><b>Ajouter une nouvelle pièce</b><small>La nouvelle référence sera ajoutée au catalogue technique pour les prochaines saisies.</small></div>
+                    <div className="eng-piece-entry-grid eng-piece-new-grid">
+                      <Field label="Référence de la pièce"><input value={newPieceDraft.reference} onChange={e=>setNewPieceDraft({...newPieceDraft,reference:e.target.value})} placeholder="Ex. REF-001"/></Field>
+                      <Field label="Désignation de la pièce"><input value={newPieceDraft.nom} onChange={e=>setNewPieceDraft({...newPieceDraft,nom:e.target.value})} placeholder="Nom de la pièce"/></Field>
+                      <Field label="Quantité"><input type="number" min="1" step="1" value={newPieceDraft.quantity} onChange={e=>setNewPieceDraft({...newPieceDraft,quantity:e.target.value})}/></Field>
+                      <div className="eng-piece-entry-action"><button type="button" className="eng-primary" disabled={!newPieceDraft.nom.trim()||Number(newPieceDraft.quantity)<1} onClick={()=>{
+                        if(!newPieceDraft.nom.trim()||Number(newPieceDraft.quantity)<1)return;
+                        setWoPieces(v=>[...v,{piece_id:"",quantity:newPieceDraft.quantity,nom:newPieceDraft.nom.trim(),reference:newPieceDraft.reference.trim(),source_type:"team_available",existing:false,newPiece:true}]);
+                        setNewPieceDraft({reference:"",nom:"",quantity:"1"});
+                      }}><Plus size={14}/> Ajouter cette nouvelle pièce</button></div>
+                    </div>
                   </div>
                   {woPieces.length>0 && <div className="eng-selected-parts">
-                    {woPieces.map((x,i)=><div key={i}><span>{x.reference||"—"} · {x.nom||"Pièce"} × {x.quantity} · Équipe</span><button type="button" className="eng-icon-btn" onClick={()=>setWoPieces(v=>v.filter((_,j)=>j!==i))}><X size={14}/></button></div>)}
+                    {woPieces.map((x,i)=><div key={i}><span>{x.reference||"—"} · {x.nom||"Pièce"} × {x.quantity} · Équipe{x.newPiece?" · Nouvelle référence":""}</span><button type="button" className="eng-icon-btn" aria-label="Retirer la pièce" onClick={()=>setWoPieces(v=>v.filter((_,j)=>j!==i))}><X size={14}/></button></div>)}
                   </div>}
                 </div>
               ) : (
@@ -1292,7 +1337,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
                 </div>
               )}
             </div>
-            <div className="eng-form-actions"><button type="button" className="eng-secondary" disabled={busy||Boolean(pendingStoreRequest)} onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([]);setPieceEntryMode("team_available");}}><Tx value={"Réinitialiser"}/></button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> {editingBreakdownId?"Enregistrer les modifications":"Créer l'ordre de travail"}</button></div>
+            <div className="eng-form-actions"><button type="button" className="eng-secondary" disabled={busy||Boolean(pendingStoreRequest)} onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([]);setPieceDraft({piece_id:"",quantity:"1"});setNewPieceDraft({reference:"",nom:"",quantity:"1"});setPieceEntryMode("team_available");}}><Tx value={"Réinitialiser"}/></button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> {editingBreakdownId?"Enregistrer les modifications":"Créer l'ordre de travail"}</button></div>
           </form>
         </section>}
 
