@@ -749,3 +749,23 @@
   .engineering-app .eng-piece-entry-grid .eng-piece-entry-action,.engineering-app .eng-piece-new-grid .eng-piece-entry-action{grid-column:1/-1}
   .engineering-app .eng-piece-entry-action button{width:100%}
 }
+
+
+/* Lightweight, collapsible Engineering history lists */
+.engineering-app .eng-history-collapse{margin:0 0 14px;border:1px solid var(--eng-line);border-radius:14px;background:var(--eng-surface);overflow:hidden;box-shadow:0 4px 14px rgba(21,58,53,.035)}
+.engineering-app .eng-history-collapse>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:11px 15px;cursor:pointer;list-style:none;color:var(--eng-ink);font-size:13px;font-weight:800}
+.engineering-app .eng-history-collapse>summary::-webkit-details-marker{display:none}
+.engineering-app .eng-history-collapse>summary::after{content:"＋";flex:0 0 auto;color:var(--eng-accent);font-size:17px;font-weight:700}
+.engineering-app .eng-history-collapse[open]>summary::after{content:"−"}
+.engineering-app .eng-history-collapse>summary:hover{background:var(--eng-surface-soft)}
+.engineering-app .eng-collapse-action{margin-left:auto;color:var(--eng-accent);font-size:11px;font-weight:750;white-space:nowrap}
+.engineering-app .eng-history-collapse>.eng-panel{margin:0;border:0;border-top:1px solid var(--eng-line);border-radius:0;box-shadow:none}
+.engineering-app .eng-history-collapse .eng-table-wrap{max-height:65vh;overflow:auto;overscroll-behavior:contain}
+.engineering-app .eng-history-collapse .eng-table-wrap thead th{position:sticky;top:0;z-index:2}
+.engineering-app .eng-history-more{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:10px 2px 2px;color:var(--eng-muted);font-size:11px}
+.engineering-app .eng-history-more .eng-secondary{min-height:34px;padding:7px 11px;font-size:11px}
+@media(max-width:760px){
+ .engineering-app .eng-history-collapse>summary{min-height:46px;padding:10px 12px;font-size:12px}
+ .engineering-app .eng-history-more{justify-content:stretch}
+ .engineering-app .eng-history-more .eng-secondary{flex:1 1 42%;min-width:0}
+}
