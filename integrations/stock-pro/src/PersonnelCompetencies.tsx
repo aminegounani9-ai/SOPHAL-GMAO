@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Award, BookOpen, CalendarClock, CheckCircle2, ClipboardList, GraduationCap, Plus, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { Award, BookOpen, CalendarClock, CheckCircle2, ClipboardList, GraduationCap, Plus, RefreshCw, Users } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { fetchAllRows } from "./lib/fetchAllRows";
 import "./UserManagement.css";
