@@ -64,7 +64,7 @@ begin
   when 'civil_work_technician' then 30 when 'helper' then 20
   when 'viewer_auditor' then 10 when 'viewer' then 10 when 'staff' then 10
   when 'sales' then 10 when 'document_controller' then 10 else 0 end),0)
- into caller_rank from unnest(caller_roles) as role_key;
+ into caller_rank from unnest(caller_roles) as roles(role_key);
 
  if not caller_is_admin and caller_rank<60 and not (
   'project_responsible'=any(caller_roles) and exists(
@@ -107,7 +107,7 @@ begin
       when 'sales' then 10 when 'document_controller' then 10 else 0 end)
       from public.user_role_assignments ura where ura.company_id=cm.company_id and ura.user_id=cm.user_id),0)
     ) < caller_rank
-   )
+   ) then true
    else false
   end as can_manage
  from public.company_members cm
