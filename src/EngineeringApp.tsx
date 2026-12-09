@@ -1128,7 +1128,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const dashboardMaxMonthly = Math.max(1,...dashboardMonthly.map(x=>x[1]));
   const dashboardMaxUnit = Math.max(1,...dashboardUnits.map(([,value])=>value.total));
 
-  return <EngineeringLanguageContext.Provider value={stockLang}><div className={"engineering-app theme-" + theme + (embedded ? " eng-embedded" : "")} style={{ "--eng-accent": brandPrimary || "#087e78", "--eng-green": brandAccent || "#6f9f68" } as any}>
+  return <EngineeringLanguageContext.Provider value={stockLang}><div className={"engineering-app theme-" + theme + (embedded ? " eng-embedded" : "")} style={{ "--eng-accent": brandPrimary || "#087e78", "--eng-green": brandAccent || "#6f9f68" } as any} dir={stockLang==="ar"?"rtl":"ltr"}>
     {!embedded&&<header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>{stockLang==="ar"?"هندسة الصيانة · بيانات مركزية":stockLang==="en"?"MAINTENANCE ENGINEERING · CENTRALIZED DATA":"MAINTENANCE ENGINEERING · DONNÉES CENTRALISÉES"}</span><div><span>{user.email}</span><button onClick={signOut}>{stockLang==="ar"?"تسجيل الخروج":stockLang==="en"?"Sign out":"Déconnexion"}</button></div></header>}
     <div className={"eng-layout"+(hideNavigation?" eng-layout-no-nav":"")}>
       {!hideNavigation&&<aside className="eng-nav"><div className="eng-brand"><Wrench/><div><strong>Engineering</strong><small>Maintenance & Reliability</small></div></div>
