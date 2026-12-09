@@ -11,12 +11,9 @@ const corsHeaders = {
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" } });
 
-const rolesByManager: Record<string, string[]> = {
-  director: ["manager", "supervisor", "shift_leader", "project_responsible", "warehouse", "technician", "viewer", "staff"],
-  manager: ["supervisor", "shift_leader", "project_responsible", "warehouse", "technician", "viewer", "staff"],
-  supervisor: ["shift_leader", "technician", "viewer", "staff"],
-  shift_leader: ["technician", "viewer", "staff"],
-};
+const roleRank: Record<string, number> = {"owner":100,"admin":100,"director":90,"manager":80,"supervisor":70,"shift_leader":60,"production_supervisor":55,"maintenance_planner":45,"reliability_engineer":45,"technician":40,"warehouse_manager":40,"warehouse":40,"storekeeper":35,"stock_controller":35,"procurement_officer":35,"quality_officer":35,"project_responsible":35,"civil_work_technician":30,"helper":20,"viewer_auditor":10,"viewer":10,"staff":10,"sales":10};
+const rolesByManager: Record<string, string[]> = {"director":["manager","supervisor","shift_leader","project_responsible","warehouse_manager","storekeeper","warehouse","technician","helper","civil_work_technician","maintenance_planner","reliability_engineer","stock_controller","procurement_officer","quality_officer","production_supervisor","viewer_auditor","document_controller","viewer","staff","sales"],"manager":["supervisor","shift_leader","project_responsible","warehouse_manager","storekeeper","warehouse","technician","helper","civil_work_technician","maintenance_planner","reliability_engineer","stock_controller","procurement_officer","quality_officer","production_supervisor","viewer_auditor","document_controller","viewer","staff","sales"],"supervisor":["shift_leader","technician","helper","civil_work_technician","maintenance_planner","reliability_engineer","warehouse_manager","storekeeper","warehouse","stock_controller","procurement_officer","quality_officer","viewer_auditor","document_controller","project_responsible","viewer","staff"],"shift_leader":["technician","helper","civil_work_technician","storekeeper","warehouse","viewer_auditor","document_controller","viewer","staff"]};
+const allAssignableRoles = ["admin","director","manager","supervisor","shift_leader","technician","warehouse_manager","storekeeper","helper","civil_work_technician","maintenance_planner","reliability_engineer","stock_controller","procurement_officer","quality_officer","production_supervisor","viewer_auditor","document_controller","project_responsible","warehouse","viewer","staff","sales"];
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
@@ -42,6 +39,8 @@ Deno.serve(async (req: Request) => {
     const fullName = String(body.full_name || "").trim();
     const jobTitle = String(body.job_title || "").trim();
     const role = String(body.role || "");
+    const requestedRoles = Array.from(new Set((Array.isArray(body.roles) ? body.roles : [role]).map((value: unknown) => String(value || "").trim()).filter(Boolean)));
+    if (!requestedRoles.includes(role)) requestedRoles.unshift(role);
     const scopeType = String(body.scope_type || "");
     const scopeId = String(body.scope_id || "");
     if (companyId !== SOPHAL_COMPANY_ID) return json({ error: "SOPHAL SPA est le seul espace autorisé." }, 403);
@@ -49,13 +48,17 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Vérifiez le nom, l'e-mail et le mot de passe (8 à 128 caractères)." }, 400);
     }
     const allowedScopes: Record<string, string> = { site: "org_sites", service: "org_services", unit: "org_units", department: "org_departments", warehouse: "warehouses", equipment: "org_equipment" };
-    const allowedRoles = ["admin", ...Object.values(rolesByManager).flat()];
-    if (!allowedRoles.includes(role) || (role !== "admin" && !allowedScopes[scopeType])) return json({ error: "Rôle ou type d'affectation non autorisé." }, 400);
+    if (!allAssignableRoles.includes(role) || requestedRoles.some((key: string) => !allAssignableRoles.includes(key)) || requestedRoles.includes("owner") || (requestedRoles.includes("admin") && role !== "admin") || (role !== "admin" && !allowedScopes[scopeType])) return json({ error: "Rôle ou type d'affectation non autorisé." }, 400);
     const { data: callerMember, error: memberError } = await admin.from("company_members").select("role,is_active").eq("company_id", companyId).eq("user_id", caller.id).maybeSingle();
     if (memberError) throw memberError;
     if (!callerMember?.is_active) return json({ error: "Votre compte SOPHAL n'est pas actif." }, 403);
     const isAdmin = ["owner", "admin"].includes(callerMember.role);
-    if (!isAdmin && !(rolesByManager[callerMember.role] || []).includes(role)) return json({ error: "Votre rôle ne permet pas de créer ce type de compte." }, 403);
+    const { data: callerRoleRows, error: callerRoleError } = await admin.from("user_role_assignments").select("role_key").eq("company_id", companyId).eq("user_id", caller.id);
+    if (callerRoleError) throw callerRoleError;
+    const callerRoleKeys = Array.from(new Set([callerMember.role, ...(callerRoleRows || []).map((row: any) => row.role_key)]));
+    const allowedByCaller = new Set(callerRoleKeys.flatMap((key: string) => rolesByManager[key] || []));
+    const callerRank = Math.max(...callerRoleKeys.map((key: string) => roleRank[key] ?? 0));
+    if (!isAdmin && (requestedRoles.some((key: string) => !allowedByCaller.has(key)) || requestedRoles.some((key: string) => (roleRank[key] ?? 0) >= callerRank))) return json({ error: "Votre rôle ne permet pas d'attribuer tous ces rôles." }, 403);
     let scope: any = null;
     if (role !== "admin") {
       const { data, error } = await admin.from(allowedScopes[scopeType]).select("*").eq("id", scopeId).eq("company_id", companyId).eq("is_active", true).maybeSingle();
@@ -114,6 +117,9 @@ Deno.serve(async (req: Request) => {
         created_by: caller.id, reports_to_user_id: isAdmin ? null : caller.id,
       });
       if (insertMemberError) throw insertMemberError;
+      const roleRows = requestedRoles.map((role_key: string) => ({ company_id: companyId, user_id: userId, role_key, is_primary: role_key === role, assigned_by: caller.id }));
+      const { error: roleInsertError } = await admin.from("user_role_assignments").insert(roleRows);
+      if (roleInsertError) throw roleInsertError;
       if (role !== "admin") {
         const { error: scopeError } = await admin.from("user_scope_assignments").insert({
           company_id: companyId, user_id: userId, job_title: jobTitle || null,
@@ -125,11 +131,12 @@ Deno.serve(async (req: Request) => {
       }
     } catch (error) {
       await admin.from("user_scope_assignments").delete().eq("company_id", companyId).eq("user_id", userId);
+      await admin.from("user_role_assignments").delete().eq("company_id", companyId).eq("user_id", userId);
       await admin.from("company_members").delete().eq("company_id", companyId).eq("user_id", userId);
       await admin.auth.admin.deleteUser(userId);
       throw error;
     }
-    return json({ success: true, user_id: userId, is_active: false, reports_to_user_id: isAdmin ? null : caller.id });
+    return json({ success: true, user_id: userId, is_active: false, role, roles: requestedRoles, reports_to_user_id: isAdmin ? null : caller.id });
   } catch (error) {
     console.error("create-team-user failed:", error instanceof Error ? error.message : "unknown");
     return json({ error: error instanceof Error ? error.message : "Erreur interne." }, 400);
