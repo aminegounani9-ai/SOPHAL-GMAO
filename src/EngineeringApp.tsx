@@ -62,7 +62,7 @@ Object.assign(engineeringUiWords, {
   "Pièce déjà référencée":{en:"Existing technical part",ar:"قطعة مسجلة مسبقاً"},
   "Quantité":{en:"Quantity",ar:"الكمية"},
   "Ajouter une nouvelle pièce":{en:"Add a new part",ar:"إضافة قطعة جديدة"},
-  "La nouvelle référence sera ajoutée au catalogue technique pour les prochaines saisies.":{en:"The new reference will be added to the technical catalogue for future entries.",ar:"سيتم إضافة المرجع الجديد إلى الكتالوج التقني للاستعمال في التسجيلات القادمة."},
+  "La nouvelle pièce sera enregistrée dans les pièces consommées de cette panne, sans modifier le catalogue technique.":{en:"The new part will be recorded in this breakdown's consumed parts without changing the technical catalogue.",ar:"سيتم تسجيل القطعة الجديدة ضمن القطع المستهلكة في هذا العطل دون تعديل الكتالوج التقني."},
   "Référence de la pièce":{en:"Part reference",ar:"مرجع القطعة"},
   "Désignation de la pièce":{en:"Part description",ar:"تسمية القطعة"},
   "Ex. REF-001":{en:"e.g. REF-001",ar:"مثال REF-001"},
@@ -840,41 +840,13 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       panneId = data.id;
     }
     const existingPartRows = woPieces.filter(x => x.existing && x.id);
-    const newPieceLines = woPieces.filter(x => !x.existing && !x.piece_id && String(x.nom || "").trim());
-    const normalizePartText = (value: any) => String(value || "").trim().toLocaleLowerCase("fr");
-    const refsToCreate = newPieceLines.filter((line, index, all) => {
-      const alreadyInCatalog = partRefs.some(ref =>
-        (line.reference && normalizePartText(ref.reference) === normalizePartText(line.reference)) ||
-        (!line.reference && normalizePartText(ref.nom) === normalizePartText(line.nom))
-      );
-      const key = normalizePartText(line.reference || line.nom);
-      return !alreadyInCatalog && all.findIndex(other => normalizePartText(other.reference || other.nom) === key) === index;
-    });
-    let createdPartRefs: Row[] = [];
-    if (refsToCreate.length) {
-      const { data, error } = await db.from("engineering_part_refs").insert(refsToCreate.map(line => ({
-        company_id: COMPANY_ID, reference: String(line.reference || "").trim() || null,
-        nom: String(line.nom || "").trim(), description: null, product_id: null, actif: true
-      }))).select("id,reference,nom,description,product_id,actif");
-      if (error) {
-        setError("WO enregistré, mais la nouvelle référence de pièce n'a pas pu être créée : " + error.message);
-        setBusy(false); await load(); return;
-      }
-      createdPartRefs = data || [];
-    }
+    // New free-text parts are recorded on panne_pieces only. The technical
+    // reference catalogue remains protected by its own stricter RLS policy.
     const partRows = woPieces.filter(x => !x.existing && (x.piece_id || String(x.nom || "").trim())).map(x => {
-      const ref = partRefs.find(p => String(p.id) === String(x.piece_id)) ||
-        createdPartRefs.find(p => x.reference
-          ? normalizePartText(p.reference) === normalizePartText(x.reference)
-          : normalizePartText(p.nom) === normalizePartText(x.nom)
-        ) ||
-        partRefs.find(p => x.reference
-          ? normalizePartText(p.reference) === normalizePartText(x.reference)
-          : normalizePartText(p.nom) === normalizePartText(x.nom)
-        );
+      const ref = partRefs.find(p => String(p.id) === String(x.piece_id));
       return {
         company_id: COMPANY_ID, panne_id: panneId, piece_id: ref?.id || null, machine: machine.tag, wo, source_type: x.source_type || "team_available",
-        reference: ref?.reference || x.reference || null, nom: ref?.nom || x.nom || "Pièce",
+        reference: ref?.reference || String(x.reference || "").trim() || null, nom: ref?.nom || String(x.nom || "").trim() || "Pièce",
         quantite: Math.max(1, Number(x.quantity || 1)), date_utilisation: datePart(woForm.date_panne) || today(),
         technicien: woForm.technicien || null, equipment_id: machine.org_equipment_id
       };
