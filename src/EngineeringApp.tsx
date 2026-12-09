@@ -497,7 +497,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         (["owner","admin"].includes(String(membership.role || ""))
           ? fetchEngineeringRows(() => db.from("effectif").select("*").eq("company_id", COMPANY_ID).order("nom").order("id"))
           : db.rpc("list_engineering_assigned_staff", { p_company_id: COMPANY_ID }).then(({ data, error }) => ({ data: data || [], error }))),
-        (["owner","admin","director","manager","supervisor"].includes(String(membership.role || ""))
+        (["owner","admin"].includes(String(membership.role || ""))
           ? fetchEngineeringRows(() => db.from("effectif_unites").select("company_id,effectif_id,unite").eq("company_id", COMPANY_ID).order("effectif_id").order("unite"))
           : Promise.resolve({ data: [], error: null })),
         fetchEngineeringRows(() => db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
