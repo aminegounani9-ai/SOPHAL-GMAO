@@ -119,3 +119,19 @@
 .users-current-scope-list>div>button span{font-size:11px;font-weight:650}
 .users-current-scope-list>div>button small{font-size:10px;color:var(--text-muted,#77808e)}
 @media(max-width:520px){.users-role-multi>div{grid-template-columns:repeat(2,minmax(0,1fr))}.users-role-multi>div label{font-size:11px;padding:6px}}
+
+
+/* Multi-scope user provisioning: compact, responsive groups for Engineering and Stock. */
+.users-multi-assignment{display:grid;gap:12px}
+.users-multi-assignment>.span-2{display:grid;gap:8px;min-width:0}
+.users-multi-assignment>.span-2>b{font-size:13px;color:var(--text-primary,#283344)}
+.users-multi-assignment>.span-2>small{font-size:11px;line-height:1.5;color:var(--text-muted,#77808e)}
+.users-multi-assignment-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.users-multi-assignment-group{min-width:0;padding:10px;border:1px solid var(--border-color,rgba(120,130,150,.22));border-radius:10px;background:var(--surface-soft,rgba(120,130,150,.05))}
+.users-multi-assignment-group h4{margin:0 0 8px;font-size:12px;color:var(--text-primary,#283344)}
+.users-multi-assignment-group>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px;max-height:190px;overflow:auto}
+.users-multi-assignment-group label{display:flex;align-items:flex-start;gap:7px;min-width:0;padding:7px;border:1px solid var(--border-color,rgba(120,130,150,.18));border-radius:8px;background:var(--surface,#fff);font-size:11px;line-height:1.35;cursor:pointer}
+.users-multi-assignment-group label input{width:15px;height:15px;flex:0 0 15px;margin:0;accent-color:var(--accent,#4778bd)}
+.users-multi-assignment-group label span{overflow-wrap:anywhere}
+@media(max-width:640px){.users-multi-assignment-groups{grid-template-columns:1fr}.users-multi-assignment-group>div{grid-template-columns:repeat(2,minmax(0,1fr));max-height:160px}}
+@media(max-width:390px){.users-multi-assignment-group>div{grid-template-columns:1fr}}
