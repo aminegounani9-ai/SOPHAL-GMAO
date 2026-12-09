@@ -616,7 +616,7 @@ export default function App() {
         // Module visibility must never trigger a company-wide workspace query.
         await loadWorkspace(chosen.id,"scopes");
       }
-      if (["owner","admin","director","manager","supervisor","shift_leader"].includes(chosenRole)||(["project_responsible"].includes(chosenRole)&&canListProjectTeam)) {
+      if (["owner","admin","director","manager","supervisor","warehouse_manager","production_supervisor","shift_leader"].includes(chosenRole)||(["project_responsible"].includes(chosenRole)&&canListProjectTeam)) {
         const {data: memberRows,error: memberError} = await supabase.rpc("list_company_users_with_names",{p_company_id:chosen.id});
         if (memberError) throw memberError;
         setMembers((memberRows ?? []).filter((m:any)=>String(m.email||"").toLowerCase()!=="gnnamine@gmail.com"));
