@@ -53,7 +53,7 @@ const engineeringUiWords:Record<string,{en:string;ar:string}> = {
   "Nouvelle valeur":{en:"New value",ar:"قيمة جديدة"},"Valeur":{en:"Value",ar:"القيمة"},"Parent":{en:"Parent",ar:"الأصل"},
   "Ordre":{en:"Order",ar:"الترتيب"},"Type de liste":{en:"List type",ar:"نوع القائمة"},"Valeur active":{en:"Active value",ar:"قيمة نشطة"},
   "Connecté · données protégées par RLS":{en:"Connected · data protected by RLS",ar:"متصل · البيانات محمية بسياسات RLS"},
-  "Traitement…":{en:"Processing…",ar:"جارٍ المعالجة…"}
+  "Traitement…":{en:"Processing…",ar:"جارٍ المعالجة…"},"Adresse e-mail":{en:"Email address",ar:"البريد الإلكتروني"},"Mot de passe":{en:"Password",ar:"كلمة المرور"}
 };
 const translateEngineeringUi=(value:string,lang:EngineeringLanguage)=>lang==="fr"?value:(engineeringUiWords[value]?.[lang]||value);
 Object.assign(engineeringUiWords, {
@@ -235,7 +235,7 @@ Object.assign(engineeringUiWords, {
 "Code QR équipement":{en:"Equipment QR code",ar:"رمز QR للمعدة"},
 "Fermer":{en:"Close",ar:"إغلاق"}
 });
-const Tx=({value}:{value:string})=><>{translateEngineeringUi(value,useContext(EngineeringLanguageContext))}</>;
+const Tx=({value,lang:explicitLang}:{value:string;lang?:EngineeringLanguage})=>{const contextLang=useContext(EngineeringLanguageContext);return <>{translateEngineeringUi(value,explicitLang||contextLang)}</>;};
 const engineeringTabs = (lang:"fr"|"en"|"ar"): { id: Tab; label: string }[] => {
   const labels = {
     fr:["Vue générale","Parc machines","Effectif","Saisie panne / OT","Liste des pannes","Maintenance préventive","Temps de fonctionnement","Pièces de rechange","Demandes magasin","SOP","Paramètres / Référentiels","Statistiques & fiabilité"],
@@ -1058,15 +1058,15 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   if (!authReady) return <div className={"engineering-app theme-" + theme}><div className="eng-empty"><Tx value={"Vérification de la session…"}/></div></div>;
   if (recoveryMode && user) return <div className={"engineering-app theme-" + theme}>
     <header className="eng-top"><span>{stockLang==="ar"?"SOPHAL GMAO · أمان الحساب":stockLang==="en"?"SOPHAL GMAO · ACCOUNT SECURITY":"SOPHAL GMAO · SÉCURITÉ DU COMPTE"}</span></header>
-    <div className="eng-login"><div className="eng-login-icon"><ShieldCheck/></div><h1><Tx value={"Nouveau mot de passe"}/></h1><p><Tx value={"Choisissez un mot de passe sécurisé de 8 caractères minimum."}/></p>
-      <form onSubmit={saveRecoveredPassword}><Field label="Nouveau mot de passe"><input type="password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></Field>{authError&&<p className="eng-error">{authError}</p>}<button type="submit" className="eng-primary" disabled={busy}><Tx value={"Enregistrer le mot de passe"}/></button></form>
+    <div className="eng-login"><div className="eng-login-icon"><ShieldCheck/></div><h1><Tx value={"Nouveau mot de passe"} lang={stockLang}/></h1><p><Tx value={"Choisissez un mot de passe sécurisé de 8 caractères minimum."} lang={stockLang}/></p>
+      <form onSubmit={saveRecoveredPassword}><Field label="Nouveau mot de passe" language={stockLang}><input type="password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></Field>{authError&&<p className="eng-error">{authError}</p>}<button type="submit" className="eng-primary" disabled={busy}><Tx value={"Enregistrer le mot de passe"} lang={stockLang}/></button></form>
       <small><Tx value={"Réinitialisation sécurisée via Supabase Auth."}/></small>
     </div>
   </div>;
   if (!user) return <div className={"engineering-app theme-" + theme}>
     <header className="eng-top"><button onClick={onBack}><ArrowLeft size={16}/> SOPHAL GMAO</button><span>{stockLang==="ar"?"هندسة الصيانة":stockLang==="en"?"MAINTENANCE ENGINEERING":"MAINTENANCE ENGINEERING"}</span></header>
-    <div className="eng-login"><div className="eng-login-icon"><Wrench/></div><h1>Maintenance Engineering</h1><p><Tx value={"Connexion sécurisée à l'espace SOPHAL GMAO partagé avec Gestion Stock Pro."}/></p>
-      <form onSubmit={signIn}><Field label="Adresse e-mail"><input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></Field><Field label="Mot de passe"><input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></Field><button type="button" className="eng-link" onClick={()=>void sendPasswordRecovery()} disabled={busy}><Tx value={"Mot de passe oublié ?"}/></button>{authError&&<p className="eng-error">{authError}</p>}<button type="submit" className="eng-primary" disabled={busy}><LogIn size={16}/> Se connecter</button></form>
+    <div className="eng-login"><div className="eng-login-icon"><Wrench/></div><h1>{stockLang==="ar"?"هندسة الصيانة":stockLang==="en"?"Maintenance Engineering":"Maintenance Engineering"}</h1><p><Tx value={"Connexion sécurisée à l'espace SOPHAL GMAO partagé avec Gestion Stock Pro."} lang={stockLang}/></p>
+      <form onSubmit={signIn}><Field label="Adresse e-mail" language={stockLang}><input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></Field><Field label="Mot de passe" language={stockLang}><input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></Field><button type="button" className="eng-link" onClick={()=>void sendPasswordRecovery()} disabled={busy}><Tx value={"Mot de passe oublié ?"} lang={stockLang}/></button>{authError&&<p className="eng-error">{authError}</p>}<button type="submit" className="eng-primary" disabled={busy}><LogIn size={16}/> <Tx value={"Se connecter"} lang={stockLang}/></button></form>
       <small><Tx value={"Les comptes utilisateurs doivent être associés explicitement à SOPHAL GMAO."}/></small>
     </div>
   </div>;
@@ -1146,7 +1146,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     <div className={"eng-layout"+(hideNavigation?" eng-layout-no-nav":"")}>
       {!hideNavigation&&<aside className="eng-nav"><div className="eng-brand"><Wrench/><div><strong>Engineering</strong><small>Maintenance & Reliability</small></div></div>
         {tabs.filter(t=>!(embedded&&t.id==="equipment")).map(t=><button key={t.id} className={tab===t.id?"active":""} onClick={()=>setTab(t.id)}>{t.label}</button>)}
-        <div className="eng-nav-bottom"><ShieldCheck size={15}/> Accès protégé par RLS</div>
+        <div className="eng-nav-bottom"><ShieldCheck size={15}/> <Tx value={"Accès protégé par RLS"}/></div>
       </aside>}
       <main className="eng-main">
         <div className="eng-heading"><div><span className="eng-kicker">SOPHAL GMAO / ENGINEERING</span><h1>{tabs.find(t=>t.id===tab)?.label}</h1><p>{stockLang==="ar"?"قاعدة بيانات موحدة · مرجع الهندسة · مزامنة مع المخزن":stockLang==="en"?"Centralized database · Engineering register · Warehouse synchronization":"Base centralisée · Référentiel Engineering · Synchronisation avec le magasin"}</p></div><div className="eng-actions"><input placeholder={stockLang==="ar"?"بحث…":stockLang==="en"?"Search…":"Rechercher…"} value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/> {stockLang==="ar"?"تحديث":stockLang==="en"?"Refresh":"Actualiser"}</button></div></div>
@@ -1380,13 +1380,13 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           {refFormOpen&&<section className="eng-panel"><PanelTitle title={refForm.id?"Modifier une valeur de référence":"Nouvelle valeur de référence"}/><form className="eng-form" onSubmit={saveReferenceList}><Field label="Type de liste *"><input required value={refForm.type_liste} onChange={e=>setRefForm({...refForm,type_liste:e.target.value.toUpperCase().replace(/\\s+/g,"_")})} placeholder={translateEngineeringUi("Ex. FREQUENCE_PM, ZONE, SERVICE",stockLang)}/></Field><Field label="Valeur *"><input required value={refForm.valeur} onChange={e=>setRefForm({...refForm,valeur:e.target.value})}/></Field><Field label="Parent / rattachement"><input value={refForm.parent} onChange={e=>setRefForm({...refForm,parent:e.target.value})}/></Field><Field label="Ordre d'affichage"><input type="number" value={refForm.ordre} onChange={e=>setRefForm({...refForm,ordre:e.target.value})}/></Field><Field label="Valeur active"><input type="checkbox" checked={refForm.actif} onChange={e=>setRefForm({...refForm,actif:e.target.checked})}/></Field><div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setRefFormOpen(false)}>Annuler</button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer la valeur</button></div></form></section>}
         </div>}
         {tab==="stats"&&<><div className="eng-kpis"><Kpi icon={<Wrench/>} label="Équipements" value={machines.length.toLocaleString("fr-FR")}/><Kpi icon={<AlertTriangle/>} label="Pannes ouvertes" value={openBreakdowns.length.toLocaleString("fr-FR")}/><Kpi icon={<Gauge/>} label="MTBF observé" value={mtbf.toFixed(1)+" h"}/><Kpi icon={<Activity/>} label="MTTR observé" value={mttr.toFixed(1)+" min"}/><Kpi icon={<Clock3/>} label="Disponibilité observée" value={availability.toFixed(1)+" %"}/><Kpi icon={<CalendarDays/>} label="Taux PM réalisées" value={pmCompletionRate.toFixed(1)+" %"}/><Kpi icon={<Boxes/>} label="Coût estimé pièces délivrées" value={money(issuedMaterialCost)}/></div><p className="eng-help"><Tx value={"Disponibilité observée = heures de marche / (heures de marche + heures d'arrêt saisies). La séparation des arrêts planifiés et non planifiés n'est pas encore disponible dans les données actuelles."}/></p><section className="eng-panel"><PanelTitle title={translateEngineeringUi("Répartition des pannes par unité",stockLang)}/><DataTable headers={["Unité","Nombre de pannes","Pannes ouvertes","Downtime cumulé (min)"]} rows={unitBreakdownSummary.map(([unit,v])=>[unit,v.total,v.open,v.downtime.toLocaleString("fr-FR")])}/></section><section className="eng-panel"><PanelTitle title={translateEngineeringUi("Top 10 équipements les plus en panne",stockLang)}/><DataTable headers={["Équipement / Tag","Unité","Nombre de pannes","Pannes ouvertes","Downtime cumulé (min)"]} rows={machineBreakdownSummary.map(([machine,v])=>[machine,v.unit,v.total,v.open,v.downtime.toLocaleString("fr-FR")])}/></section><section className="eng-panel"><PanelTitle title={translateEngineeringUi("Indicateurs de maintenance",stockLang)}/><DataTable headers={["Indicateur","Valeur"]} rows={[["PM programmées",planned.length],["PM réalisées",completed.length],["Taux de réalisation",pmCompletionRate.toFixed(1)+" %"],["Heures planifiées",plannedHours.toFixed(1)+" h"],["Heures de marche",runHours.toFixed(1)+" h"],["Heures d'arrêt",stopHours.toFixed(1)+" h"],["Downtime pannes",totalDowntime.toFixed(1)+" min"],["Pièces délivrées",issuedPartQuantity.toLocaleString("fr-FR")],["Coût estimé des pièces délivrées (prix actuel)",issuedMaterialCost.toLocaleString("fr-DZ",{maximumFractionDigits:0})+" DZD"],["Effectif actif",personnel.filter(x=>x.actif).length]]}/></section></>}
-        <footer className="eng-footer"><span>SOPHAL GMAO · Maintenance Engineering</span><span>{busy?"Traitement…":"Connecté · données protégées par RLS"}</span></footer>
+        <footer className="eng-footer"><span><Tx value={"SOPHAL GMAO · Maintenance Engineering"}/></span><span>{translateEngineeringUi(busy?"Traitement…":"Connecté · données protégées par RLS",stockLang)}</span></footer>
       </main>
     </div></div></EngineeringLanguageContext.Provider>;
 }
 
-function Field({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
-  const lang=useContext(EngineeringLanguageContext);
+function Field({ label, children, wide = false, language }: { label: string; children: ReactNode; wide?: boolean; language?:EngineeringLanguage }) {
+  const contextLang=useContext(EngineeringLanguageContext); const lang=language||contextLang;
   return <label className={"eng-field" + (wide ? " eng-field-wide" : "")}><span>{translateEngineeringUi(label,lang)}</span>{children}</label>;
 }
 function PanelTitle({ title, meta, action }: { title: string; meta?: string; action?: ReactNode }) {
