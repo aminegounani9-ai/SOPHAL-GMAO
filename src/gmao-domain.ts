@@ -30,7 +30,8 @@ export type ReliabilityKpis = {
 // warehouse fulfillment states such as "issued" or "fulfilled" as closed
 // breakdowns: those describe stock requests, not maintenance interventions.
 const CLOSED_STATUSES = new Set([
-  "closed", "close", "clos", "cloturee", "termine",
+  "closed", "close", "clos", "cloturee", "termine", "terminee",
+  "realise", "realisee", "effectue", "effectuee", "acheve", "achevee",
   "resolved", "done", "completed"
 ]);
 
