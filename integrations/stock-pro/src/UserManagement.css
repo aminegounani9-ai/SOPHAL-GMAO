@@ -381,3 +381,20 @@
 @media(prefers-reduced-motion:reduce){
   .users-workspace *{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* Central Personnel identity and scope integration */
+.users-link-account-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.users-link-account-controls select{flex:1;min-width:190px;min-height:38px;padding:0 10px;border:1px solid var(--um-line,rgba(120,130,150,.2));border-radius:9px;background:var(--um-surface,#fff);color:var(--um-text,#263548);font-size:11px}
+.users-account-unlinked p{margin:0;color:var(--um-muted,#718096);font-size:10px;line-height:1.5}
+.users-effectif-stats{display:flex;gap:7px;flex-wrap:wrap}
+.users-effectif-stat{min-width:64px}
+.users-central-personnel-panel{overflow:hidden}
+.users-central-personnel-panel>.panel-head{border-bottom:1px solid var(--um-line,rgba(120,130,150,.2))}
+.users-central-personnel-panel .eng-panel{margin:0;border:0;border-radius:0;box-shadow:none}
+.users-central-personnel-panel .eng-table-wrap{max-width:100%;overflow:auto}
+@media(max-width:640px){
+ .users-link-account-controls{display:grid;grid-template-columns:1fr}
+ .users-link-account-controls select{width:100%;min-width:0}
+ .users-effectif-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+}
