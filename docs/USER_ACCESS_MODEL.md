@@ -75,3 +75,9 @@ The user administration workspace is the single control surface for account iden
 ### Competence data boundary
 
 Dedicated tables are now available: employee_competency_catalog, effectif_competency_assessments, and effectif_development_records. The central Personnel workspace includes competency catalog management, employee proficiency assessments (levels 1–5), and training/authorization/certification records with issue and expiry dates. Selecting a Personnel dossier now selects its linked login account and loads that account’s role, scope, and module-permission context; selecting a linked account also opens its Personnel dossier. The legacy Engineering `Effectif` destination is no longer exposed as a standalone navigation item; the existing personnel editor is embedded only inside the central User Management page. The `engPeople` module key is removed from the active module registry. Existing legacy permission rows are retained for audit/history and are not used to expose a separate module. These tables start empty: no competency, training, or authorization records were fabricated or inferred. Their RLS policies restrict access to Owner/Admin until a validated delegation model is introduced.
+### Account activation visibility
+
+- The central Personnel directory distinguishes an unlinked record, a linked active account, a linked inactive account, and an unavailable account status.
+- The directory summary counts linked active and inactive accounts separately so administrators can review access readiness without opening each record.
+- Linking a Personnel record never changes the linked account's active/approval state. Account activation remains an explicit approval workflow after permissions and scope coverage are reviewed.
+- Do not bulk-activate the 105 inactive linked accounts based only on Personnel active status. Validate identity, employment status, role, scope, and module permissions before approving each account.
