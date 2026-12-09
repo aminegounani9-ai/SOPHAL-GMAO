@@ -471,7 +471,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     ? moduleAccess.canCreate === true || moduleAccess.canEdit === true
     : canManage || membershipRole === "shift_leader";
   const canCreateStaff = ["owner", "admin"].includes(membershipRole);
-  const canEditStaff = canManage;
+  const canEditStaff = ["owner", "admin"].includes(membershipRole);
   const canManageMachineParts = moduleAccess
     ? moduleAccess.canCreate === true || moduleAccess.canEdit === true
     : canManage || ["shift_leader", "technician"].includes(membershipRole);
@@ -494,7 +494,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       setMembershipRole(String(membership.role || ""));
       const results = await Promise.all([
         fetchEngineeringRows(() => db.from("org_equipment").select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag")),
-        (["owner","admin","director","manager","supervisor"].includes(String(membership.role || ""))
+        (["owner","admin"].includes(String(membership.role || ""))
           ? fetchEngineeringRows(() => db.from("effectif").select("*").eq("company_id", COMPANY_ID).order("nom").order("id"))
           : db.rpc("list_engineering_assigned_staff", { p_company_id: COMPANY_ID }).then(({ data, error }) => ({ data: data || [], error }))),
         (["owner","admin","director","manager","supervisor"].includes(String(membership.role || ""))
