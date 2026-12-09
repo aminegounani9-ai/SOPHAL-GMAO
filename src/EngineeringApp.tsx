@@ -557,15 +557,15 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       setLookupLoading(true);
       try {
         const [equipmentResult, unitsResult, sitesResult, servicesResult] = await Promise.all([
-          db.from("org_equipment")
+          withEngineeringReadSlot<any>(async () => await db.from("org_equipment")
             .select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status")
-            .eq("company_id", COMPANY_ID).order("equipment_tag").limit(2000),
-          db.from("org_units").select("id,code,name,site_id,service_id,department_id")
-            .eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id").limit(500),
-          db.from("org_sites").select("id,code,name")
-            .eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id").limit(200),
-          db.from("org_services").select("id,code,name,site_id,unit_id")
-            .eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id").limit(500)
+            .eq("company_id", COMPANY_ID).order("equipment_tag").limit(1000)),
+          withEngineeringReadSlot<any>(async () => await db.from("org_units").select("id,code,name,site_id,service_id,department_id")
+            .eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id").limit(500)),
+          withEngineeringReadSlot<any>(async () => await db.from("org_sites").select("id,code,name")
+            .eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id").limit(200)),
+          withEngineeringReadSlot<any>(async () => await db.from("org_services").select("id,code,name,site_id,unit_id")
+            .eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id").limit(500))
         ]);
         const failed = [equipmentResult, unitsResult, sitesResult, servicesResult].find(result => result.error);
         if (failed?.error) throw failed.error;
