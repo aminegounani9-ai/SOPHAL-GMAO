@@ -533,3 +533,26 @@
     border-bottom-color:#2c484b!important;
   }
 }
+
+@media (max-width:760px){
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .top-actions > *:not(.top-avatar):not(.global-search){
+    display:inline-flex!important;
+    flex:1 1 0!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    height:48px!important;
+    align-items:center!important;
+    justify-content:center!important;
+  }
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .top-actions > .notification-wrap{
+    flex:1 1 0!important;
+    min-width:0!important;
+    max-width:none!important;
+  }
+  #root .app-shell.gmao-v2 > .main-area > .topbar > .top-actions > .notification-wrap > .icon-btn{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+  }
+}
