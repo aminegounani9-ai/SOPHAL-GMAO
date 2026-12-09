@@ -151,7 +151,7 @@ const selected=manageableMembers.find(m=>m.user_id===selectedId);const filtered=
   return Array.from(byValue.values()).sort((a,b)=>a.group.localeCompare(b.group)||a.label.localeCompare(b.label,undefined,{numeric:true}));
  },[engineeringServices,engineeringUnits,sites,lang]);
  const engineeringAssignmentChoices=useMemo(()=>{
-  const byValue=new Map<string,any>(canonicalEngineeringAssignmentChoices.map(x=>[x.value,x]));
+  const byValue=new Map<string,any>(canonicalEngineeringAssignmentChoices.map(x=>[x.value,x] as [string,any]));
   effectifUnits.forEach(value=>{if(!byValue.has(value))byValue.set(value,{value,label:value,group:tr(lang,"Affectations historiques non converties","Unmapped legacy assignments","تعيينات قديمة غير محولة"),scope_type:"legacy",scope_id:""});});
   return Array.from(byValue.values()).sort((a,b)=>a.group.localeCompare(b.group)||a.label.localeCompare(b.label,undefined,{numeric:true}));
  },[canonicalEngineeringAssignmentChoices,effectifUnits,lang]);
