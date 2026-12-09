@@ -57,6 +57,22 @@ const engineeringUiWords:Record<string,{en:string;ar:string}> = {
 };
 const translateEngineeringUi=(value:string,lang:EngineeringLanguage)=>lang==="fr"?value:(engineeringUiWords[value]?.[lang]||value);
 Object.assign(engineeringUiWords, {
+  "Pièce disponible avec l’équipe":{en:"Part available with the maintenance team",ar:"قطعة متوفرة لدى فريق الصيانة"},
+  "Demander une pièce au magasin":{en:"Request a part from the store",ar:"طلب قطعة من المخزن"},
+  "Pièce déjà référencée":{en:"Existing technical part",ar:"قطعة مسجلة مسبقاً"},
+  "Quantité":{en:"Quantity",ar:"الكمية"},
+  "Ajouter une nouvelle pièce":{en:"Add a new part",ar:"إضافة قطعة جديدة"},
+  "La nouvelle référence sera ajoutée au catalogue technique pour les prochaines saisies.":{en:"The new reference will be added to the technical catalogue for future entries.",ar:"سيتم إضافة المرجع الجديد إلى الكتالوج التقني للاستعمال في التسجيلات القادمة."},
+  "Référence de la pièce":{en:"Part reference",ar:"مرجع القطعة"},
+  "Désignation de la pièce":{en:"Part description",ar:"تسمية القطعة"},
+  "Ex. REF-001":{en:"e.g. REF-001",ar:"مثال REF-001"},
+  "Nom de la pièce":{en:"Part name",ar:"اسم القطعة"},
+  "Ajouter la pièce sélectionnée":{en:"Add selected part",ar:"إضافة القطعة المختارة"},
+  "Ajouter cette nouvelle pièce":{en:"Add this new part",ar:"إضافة هذه القطعة الجديدة"},
+  "Nouvelle référence":{en:"New reference",ar:"مرجع جديد"},
+  "Retirer la pièce":{en:"Remove part",ar:"إزالة القطعة"}
+});
+Object.assign(engineeringUiWords, {
   "Configuration Supabase manquante.":{en:"Supabase configuration missing.",ar:"إعدادات Supabase غير متوفرة."},
   "Vérification de la session…":{en:"Checking session…",ar:"جارٍ التحقق من الجلسة…"},
   "Nouveau mot de passe":{en:"New password",ar:"كلمة مرور جديدة"},
@@ -1294,8 +1310,8 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <div className="eng-field eng-field-wide">
               <span><Tx value={"Origine de la pièce"}/></span>
               <div className="eng-piece-source-buttons">
-                <button type="button" className={"eng-piece-source-btn is-team "+(pieceEntryMode==="team_available"?"is-active":"")} disabled={Boolean(pendingStoreRequest)} aria-pressed={pieceEntryMode==="team_available"} onClick={()=>setPieceEntryMode("team_available")}><Users size={16}/><span>Pièce disponible avec l’équipe</span></button>
-                <button type="button" className={"eng-piece-source-btn is-store "+(pieceEntryMode==="store_request"?"is-active":"")} aria-pressed={pieceEntryMode==="store_request"} onClick={()=>{const selected=machineByTag.get(woForm.machine);if(!woForm.wo.trim()){setError("Saisissez d’abord le numéro du Work Order. Il sera conservé exactement comme vous l’avez écrit.");return;}if(!woForm.unite.trim()){setError("Sélectionnez d’abord l’unité.");return;}if(!selected){setError("Sélectionnez d’abord la machine / l’équipement.");return;}if(pendingStoreRequest){setError("Une demande "+pendingStoreRequest.requestNumber+" est déjà en attente de rattachement à ce WO.");return;}setPieceEntryMode("store_request");setRequestModalOpen(true);}}><Package size={16}/><span>Demander une pièce au magasin</span></button>
+                <button type="button" className={"eng-piece-source-btn is-team "+(pieceEntryMode==="team_available"?"is-active":"")} disabled={Boolean(pendingStoreRequest)} aria-pressed={pieceEntryMode==="team_available"} onClick={()=>setPieceEntryMode("team_available")}><Users size={16}/><span><Tx value={"Pièce disponible avec l’équipe"}/></span></button>
+                <button type="button" className={"eng-piece-source-btn is-store "+(pieceEntryMode==="store_request"?"is-active":"")} aria-pressed={pieceEntryMode==="store_request"} onClick={()=>{const selected=machineByTag.get(woForm.machine);if(!woForm.wo.trim()){setError("Saisissez d’abord le numéro du Work Order. Il sera conservé exactement comme vous l’avez écrit.");return;}if(!woForm.unite.trim()){setError("Sélectionnez d’abord l’unité.");return;}if(!selected){setError("Sélectionnez d’abord la machine / l’équipement.");return;}if(pendingStoreRequest){setError("Une demande "+pendingStoreRequest.requestNumber+" est déjà en attente de rattachement à ce WO.");return;}setPieceEntryMode("store_request");setRequestModalOpen(true);}}><Package size={16}/><span><Tx value={"Demander une pièce au magasin"}/></span></button>
               </div>
               {pieceEntryMode === "team_available" ? (
                 <div className="eng-team-parts-entry">
@@ -1311,19 +1327,19 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
                       const p=partRefs.find(x=>String(x.id)===pieceDraft.piece_id);
                       setWoPieces(v=>[...v,{piece_id:pieceDraft.piece_id,quantity:pieceDraft.quantity,nom:p?.nom,reference:p?.reference,source_type:"team_available",existing:false}]);
                       setPieceDraft({piece_id:"",quantity:"1"});
-                    }}><Plus size={14}/> Ajouter la pièce sélectionnée</button></div>
+                    }}><Plus size={14}/> <Tx value={"Ajouter la pièce sélectionnée"}/></button></div>
                   </div>
                   <div className="eng-piece-new-box">
-                    <div className="eng-piece-new-heading"><b>Ajouter une nouvelle pièce</b><small>La nouvelle référence sera ajoutée au catalogue technique pour les prochaines saisies.</small></div>
+                    <div className="eng-piece-new-heading"><b><Tx value={"Ajouter une nouvelle pièce"}/></b><small><Tx value={"La nouvelle référence sera ajoutée au catalogue technique pour les prochaines saisies."}/></small></div>
                     <div className="eng-piece-entry-grid eng-piece-new-grid">
-                      <Field label="Référence de la pièce"><input value={newPieceDraft.reference} onChange={e=>setNewPieceDraft({...newPieceDraft,reference:e.target.value})} placeholder="Ex. REF-001"/></Field>
-                      <Field label="Désignation de la pièce"><input value={newPieceDraft.nom} onChange={e=>setNewPieceDraft({...newPieceDraft,nom:e.target.value})} placeholder="Nom de la pièce"/></Field>
+                      <Field label="Référence de la pièce"><input value={newPieceDraft.reference} onChange={e=>setNewPieceDraft({...newPieceDraft,reference:e.target.value})} placeholder={translateEngineeringUi("Ex. REF-001",stockLang)}/></Field>
+                      <Field label="Désignation de la pièce"><input value={newPieceDraft.nom} onChange={e=>setNewPieceDraft({...newPieceDraft,nom:e.target.value})} placeholder={translateEngineeringUi("Nom de la pièce",stockLang)}/></Field>
                       <Field label="Quantité"><input type="number" min="1" step="1" value={newPieceDraft.quantity} onChange={e=>setNewPieceDraft({...newPieceDraft,quantity:e.target.value})}/></Field>
                       <div className="eng-piece-entry-action"><button type="button" className="eng-primary" disabled={!newPieceDraft.nom.trim()||Number(newPieceDraft.quantity)<1} onClick={()=>{
                         if(!newPieceDraft.nom.trim()||Number(newPieceDraft.quantity)<1)return;
                         setWoPieces(v=>[...v,{piece_id:"",quantity:newPieceDraft.quantity,nom:newPieceDraft.nom.trim(),reference:newPieceDraft.reference.trim(),source_type:"team_available",existing:false,newPiece:true}]);
                         setNewPieceDraft({reference:"",nom:"",quantity:"1"});
-                      }}><Plus size={14}/> Ajouter cette nouvelle pièce</button></div>
+                      }}><Plus size={14}/> <Tx value={"Ajouter cette nouvelle pièce"}/></button></div>
                     </div>
                   </div>
                   {woPieces.length>0 && <div className="eng-selected-parts">
