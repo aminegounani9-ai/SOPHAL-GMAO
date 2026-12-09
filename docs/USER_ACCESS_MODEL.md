@@ -74,4 +74,4 @@ The user administration workspace is the single control surface for account iden
 
 ### Competence data boundary
 
-The current SOPHAL target schema has no dedicated competency catalogue, employee competency assessments, training records, or authorization/certification tables. The Personnel register is now consolidated into the central user workspace, but no competency records have been fabricated or inferred. A real competency matrix requires an explicit data model and validated source records before import.
+Dedicated tables are now available: employee_competency_catalog, effectif_competency_assessments, and effectif_development_records. The central Personnel workspace includes competency catalog management, employee proficiency assessments (levels 1–5), and training/authorization/certification records with issue and expiry dates. These tables start empty: no competency, training, or authorization records were fabricated or inferred. Their RLS policies restrict access to Owner/Admin until a validated delegation model is introduced.
