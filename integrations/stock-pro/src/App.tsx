@@ -589,7 +589,7 @@ export default function App() {
     const baseRole = chosen ? ((memberships ?? [])[0]?.role || "viewer") : "viewer";
     const {data:assignedRoleRows,error:assignedRoleError}=await supabase!.from("user_role_assignments").select("role_key").eq("company_id",SOPHAL_COMPANY_ID).eq("user_id",userId);
     if(assignedRoleError)throw assignedRoleError;
-    const roleRank:Record<string,number>={owner:100,admin:100,director:90,manager:80,supervisor:70,shift_leader:60,production_supervisor:55,maintenance_planner:45,reliability_engineer:45,technician:40,warehouse_manager:40,warehouse:40,storekeeper:35,stock_controller:35,procurement_officer:35,quality_officer:35,project_responsible:35,civil_work_technician:30,helper:20,viewer_auditor:10,viewer:10,staff:10,sales:10,document_controller:10};
+    const roleRank:Record<string,number>={owner:100,admin:100,director:90,manager:80,supervisor:70,warehouse_manager:65,production_supervisor:65,shift_leader:60,maintenance_planner:45,reliability_engineer:45,technician:40,warehouse_manager:40,warehouse:40,storekeeper:35,stock_controller:35,procurement_officer:35,quality_officer:35,project_responsible:35,civil_work_technician:30,helper:20,viewer_auditor:10,viewer:10,staff:10,sales:10,document_controller:10};
     const assignedRoles=Array.from(new Set([baseRole,...(assignedRoleRows||[]).map((row:any)=>row.role_key)]));
     const chosenRole=assignedRoles.sort((a,b)=>(roleRank[b]??0)-(roleRank[a]??0))[0]||baseRole;
     setCurrentRole(chosenRole);
@@ -1120,7 +1120,7 @@ export default function App() {
   };
   const assignedContext = useMemo(()=>resolveAssignedContext(myScopeAssignments,{sites:orgSites,services:orgServices,units:orgUnits,equipment:orgEquipment,warehouses}),[myScopeAssignments,orgSites,orgServices,orgUnits,orgEquipment,warehouses]);
   const defaultWarehouseId=assignedContext.values.warehouse_id||(warehouses.length===1?warehouses[0].id:"");
-  const canManageUsers = ["owner","admin","director","manager","supervisor","shift_leader"].includes(currentRole);
+  const canManageUsers = ["owner","admin","director","manager","supervisor","warehouse_manager","production_supervisor","shift_leader"].includes(currentRole);
   const isDemoSession = session?.user?.is_anonymous === true;
   const isFieldMobileUser=isMobileViewport&&["technician","shift_leader","shiftleader","shift leader"].includes(String(currentRole||"").toLowerCase().replace(/-/g,"_"));
   const canViewEngineeringPage=(key:string)=>accessFor(key).canView;
