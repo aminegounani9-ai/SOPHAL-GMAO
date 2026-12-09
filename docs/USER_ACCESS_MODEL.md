@@ -50,3 +50,28 @@ Navigation visibility is not a security boundary. RLS remains the enforcement la
 - Do not grant a manager a scope or action that the manager does not possess.
 - Preserve existing users, assignments, permission rows and audit history when changing the model.
 - Verify each module independently with an account that has only the relevant scope.
+
+## Central Personnel identity and Engineering assignment integration
+
+The user administration workspace is the single control surface for account identity, roles, module permissions and data scopes across Engineering and Stock. The standalone Engineering Personnel navigation entry is removed; the Personnel register is embedded under the central Users workspace and is shown only to Owner/Admin.
+
+### Identity bridge
+
+- effectif_user_links links an existing Personnel record (effectif.id) to one existing Supabase Auth identity (auth.users.id).
+- Links are created only by an unambiguous exact email match or an explicit administrator selection. No name-only matching is allowed.
+- Existing accounts are not created, activated, approved, or assigned new roles by linking.
+- Current exact-match import: 106 Personnel records linked to 106 existing company member accounts. Of those, 1 membership is active and 105 are inactive; this integration did not reactivate any account.
+- Personnel records without a verified account link remain unlinked until an administrator explicitly selects an existing account.
+
+### One assignment source for linked personnel
+
+- user_scope_assignments is the canonical access scope for linked users across all modules, including Engineering and Stock.
+- Existing effectif_unites rows remain preserved as the legacy Personnel register source.
+- engineering_legacy_scope_mappings maps verified legacy labels to canonical Site/Service/Unit identifiers.
+- 160 existing Personnel unit/service assignments were added to the central scope model for 66 linked users. New rows start with view-only scope rights; module permissions and further action rights remain separately controlled by the central permission matrix.
+- 9 legacy assignment labels remain unmapped because no unique canonical scope could be verified. They are retained in the legacy Personnel data and are not converted into access scopes by guesswork.
+- sync_effectif_user_scopes is an admin-guarded synchronization function. It preserves non-Engineering scopes and does not overwrite rights on existing matching assignments.
+
+### Competence data boundary
+
+The current SOPHAL target schema has no dedicated competency catalogue, employee competency assessments, training records, or authorization/certification tables. The Personnel register is now consolidated into the central user workspace, but no competency records have been fabricated or inferred. A real competency matrix requires an explicit data model and validated source records before import.
