@@ -1122,7 +1122,7 @@ export default function App() {
   const defaultWarehouseId=assignedContext.values.warehouse_id||(warehouses.length===1?warehouses[0].id:"");
   const canManageUsers = ["owner","admin","director","manager","supervisor","warehouse_manager","production_supervisor","shift_leader"].includes(currentRole);
   const isDemoSession = session?.user?.is_anonymous === true;
-  const isFieldMobileUser=isMobileViewport&&["technician","shift_leader","shiftleader","shift leader"].includes(String(currentRole||"").toLowerCase().replace(/-/g,"_"));
+  const isFieldMobileUser=isMobileViewport&&["technician","shift_leader","shiftleader","shift leader","warehouse_manager","storekeeper","helper","civil_work_technician"].includes(String(currentRole||"").toLowerCase().replace(/-/g,"_"));
   const canViewEngineeringPage=(key:string)=>accessFor(key).canView;
   const canViewNavigationItem=(item:(typeof nav)[number])=>{
     if(ENGINEERING_MODULE_KEYS.includes(item.id as (typeof ENGINEERING_MODULE_KEYS)[number]))return canViewEngineeringPage(item.id);
