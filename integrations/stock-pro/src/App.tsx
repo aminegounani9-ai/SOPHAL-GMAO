@@ -614,7 +614,7 @@ export default function App() {
         // Module visibility must never trigger a company-wide workspace query.
         await loadWorkspace(chosen.id,"scopes");
       }
-      if (["owner","admin","director","manager","supervisor"].includes(chosenRole)||(["project_responsible"].includes(chosenRole)&&canListProjectTeam)) {
+      if (["owner","admin","director","manager","supervisor","shift_leader"].includes(chosenRole)||(["project_responsible"].includes(chosenRole)&&canListProjectTeam)) {
         const {data: memberRows,error: memberError} = await supabase.rpc("list_company_users_with_names",{p_company_id:chosen.id});
         if (memberError) throw memberError;
         setMembers((memberRows ?? []).filter((m:any)=>String(m.email||"").toLowerCase()!=="gnnamine@gmail.com"));
@@ -1118,7 +1118,7 @@ export default function App() {
   };
   const assignedContext = useMemo(()=>resolveAssignedContext(myScopeAssignments,{sites:orgSites,services:orgServices,units:orgUnits,equipment:orgEquipment,warehouses}),[myScopeAssignments,orgSites,orgServices,orgUnits,orgEquipment,warehouses]);
   const defaultWarehouseId=assignedContext.values.warehouse_id||(warehouses.length===1?warehouses[0].id:"");
-  const canManageUsers = ["owner","admin","director","manager","supervisor"].includes(currentRole);
+  const canManageUsers = ["owner","admin","director","manager","supervisor","shift_leader"].includes(currentRole);
   const isDemoSession = session?.user?.is_anonymous === true;
   const isFieldMobileUser=isMobileViewport&&["technician","shift_leader","shiftleader","shift leader"].includes(String(currentRole||"").toLowerCase().replace(/-/g,"_"));
   const canViewEngineeringPage=(key:string)=>accessFor(key).canView;
