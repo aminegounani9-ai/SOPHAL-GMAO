@@ -823,7 +823,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     const { data: linkedAccount, error: linkReadError } = await db.from("effectif_user_links").select("user_id").eq("company_id", COMPANY_ID).eq("effectif_id", savedId).maybeSingle();
     if (linkReadError) { setError("Fiche personnel enregistrée, mais le lien du compte n'a pas pu être vérifié : " + linkReadError.message); setBusy(false); return; }
     if (linkedAccount?.user_id) {
-      const { error: scopeSyncError } = await db.rpc("sync_effectif_user_scopes", { p_company_id: COMPANY_ID, p_effectif_id: savedId, p_legacy_labels: personForm.units, p_replace: true });
+      const { error: scopeSyncError } = await db.rpc("sync_effectif_user_scopes", { p_company_id: COMPANY_ID, p_effectif_id: savedId, p_legacy_labels: personForm.units, p_replace: false });
       if (scopeSyncError) { setError("Fiche personnel enregistrée, mais les affectations centrales n'ont pas été synchronisées : " + scopeSyncError.message); setBusy(false); return; }
     }
     setNotice(personForm.id ? "Fiche personnel mise à jour." : "Nouveau membre ajouté à l'effectif.");
