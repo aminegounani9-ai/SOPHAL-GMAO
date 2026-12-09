@@ -163,7 +163,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: existingMembership, error: memberReadError } = await admin
         .from("company_members")
-        .select("id")
+        .select("id,role")
         .eq("company_id", companyId)
         .eq("user_id", authUser.id)
         .maybeSingle();
@@ -171,6 +171,7 @@ Deno.serve(async (req: Request) => {
         issues.push({ employee_id: employeeId, code: "MEMBERSHIP_LOOKUP_FAILED" });
         continue;
       }
+      let primaryRole = String(existingMembership?.role || "technician");
       if (!existingMembership) {
         const { error: memberInsertError } = await admin.from("company_members").insert({
           company_id: companyId,
@@ -184,6 +185,21 @@ Deno.serve(async (req: Request) => {
           continue;
         }
         membershipsCreated++;
+        primaryRole = "technician";
+      }
+      const { error: demoteRolesError } = await admin.from("user_role_assignments")
+        .update({ is_primary: false }).eq("company_id", companyId).eq("user_id", authUser.id).neq("role_key", primaryRole);
+      if (demoteRolesError) {
+        issues.push({ employee_id: employeeId, code: "ROLE_ASSIGNMENT_SYNC_FAILED" });
+        continue;
+      }
+      const { error: syncRoleError } = await admin.from("user_role_assignments").upsert({
+        company_id: companyId, user_id: authUser.id, role_key: primaryRole,
+        is_primary: true, assigned_by: caller.id,
+      }, { onConflict: "company_id,user_id,role_key" });
+      if (syncRoleError) {
+        issues.push({ employee_id: employeeId, code: "ROLE_ASSIGNMENT_SYNC_FAILED" });
+        continue;
       }
     }
 
