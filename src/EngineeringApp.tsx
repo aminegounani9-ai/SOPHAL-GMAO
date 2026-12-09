@@ -864,13 +864,13 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     }
     const partRows = woPieces.filter(x => !x.existing && (x.piece_id || String(x.nom || "").trim())).map(x => {
       const ref = partRefs.find(p => String(p.id) === String(x.piece_id)) ||
-        createdPartRefs.find(p =>
-          (x.reference && normalizePartText(p.reference) === normalizePartText(x.reference)) ||
-          normalizePartText(p.nom) === normalizePartText(x.nom)
+        createdPartRefs.find(p => x.reference
+          ? normalizePartText(p.reference) === normalizePartText(x.reference)
+          : normalizePartText(p.nom) === normalizePartText(x.nom)
         ) ||
-        partRefs.find(p =>
-          (x.reference && normalizePartText(p.reference) === normalizePartText(x.reference)) ||
-          normalizePartText(p.nom) === normalizePartText(x.nom)
+        partRefs.find(p => x.reference
+          ? normalizePartText(p.reference) === normalizePartText(x.reference)
+          : normalizePartText(p.nom) === normalizePartText(x.nom)
         );
       return {
         company_id: COMPANY_ID, panne_id: panneId, piece_id: ref?.id || null, machine: machine.tag, wo, source_type: x.source_type || "team_available",
@@ -1290,7 +1290,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         </form></section>}</>}
 
         {requestModalOpen && (()=>{const selected=machineByTag.get(woForm.machine);return <div className="eng-original-request-host"><SpareParts companyId={COMPANY_ID} products={parts} categories={stockCategories} warehouses={stockWarehouses} myScopes={myScopes} role={currentRole||membershipRole||"technician"} access={requestAccess||{isAdmin:false,canView:true,canCreate:true,canEdit:false,canDelete:false,canApprove:false,canIssue:false,canReceive:false,canTransfer:false,canInventory:false}} lang={stockLang} view="requests" initialEquipmentId={selected?.org_equipment_id||null} initialWorkOrderReference={woForm.wo} requestModalOnly onSaved={async()=>{await load();}} onRequestCreated={request=>{setPendingStoreRequest(request);setNotice("Demande "+request.requestNumber+" envoyée. Les pièces et le code de traçabilité sont repris dans la saisie de panne.");setRequestModalOpen(false);}} onRequestModalClose={()=>setRequestModalOpen(false)} /></div>;})()}
-        {tab==="breakdowns"&&<section className="eng-panel"><PanelTitle title={editingBreakdownId?"Modifier l'ordre de travail":"Déclaration complète d'une panne"} meta="Identification · Description · Intervention · Pièces consommées" action={editingBreakdownId?<button className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([])}}><Tx value={"Nouvelle panne"}/></button>:null}/>
+        {tab==="breakdowns"&&<section className="eng-panel"><PanelTitle title={editingBreakdownId?"Modifier l'ordre de travail":"Déclaration complète d'une panne"} meta="Identification · Description · Intervention · Pièces consommées" action={editingBreakdownId?<button className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([]);setPieceDraft({piece_id:"",quantity:"1"});setNewPieceDraft({reference:"",nom:"",quantity:"1"})}}><Tx value={"Nouvelle panne"}/></button>:null}/>
           {editingBreakdownId && links.some(x=>String(x.panne_id)===String(editingBreakdownId)) && <div className="eng-help" role="status"><Tx value={"Cet OT possède une demande magasin liée : l’équipement et la référence WO sont verrouillés pour conserver la traçabilité Engineering ↔ Magasin."}/></div>}
           <form className="eng-form" onSubmit={saveBreakdown}>
             <Field label="N° WO / Référence"><input disabled={Boolean(editingBreakdownId && links.some(x=>String(x.panne_id)===String(editingBreakdownId)))} value={woForm.wo} onChange={e=>setWoForm({...woForm,wo:e.target.value})} placeholder={translateEngineeringUi("Saisir le numéro Work Order",stockLang)}/></Field>
@@ -1343,7 +1343,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
                     </div>
                   </div>
                   {woPieces.length>0 && <div className="eng-selected-parts">
-                    {woPieces.map((x,i)=><div key={i}><span>{x.reference||"—"} · {x.nom||"Pièce"} × {x.quantity} · Équipe{x.newPiece?" · Nouvelle référence":""}</span><button type="button" className="eng-icon-btn" aria-label="Retirer la pièce" onClick={()=>setWoPieces(v=>v.filter((_,j)=>j!==i))}><X size={14}/></button></div>)}
+                    {woPieces.map((x,i)=><div key={i}><span>{x.reference||"—"} · {x.nom||"Pièce"} × {x.quantity} · Équipe{x.newPiece?< > · <Tx value={"Nouvelle référence"}/></>:""}</span><button type="button" className="eng-icon-btn" aria-label={translateEngineeringUi("Retirer la pièce",stockLang)} onClick={()=>setWoPieces(v=>v.filter((_,j)=>j!==i))}><X size={14}/></button></div>)}
                   </div>}
                 </div>
               ) : (
