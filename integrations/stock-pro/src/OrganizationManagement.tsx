@@ -213,7 +213,7 @@ export default function OrganizationManagement({ companyId, members, currentUser
     }catch(e:any){onNotice("error",e.message)}finally{setBusy(false)}
   }
   async function removeAssignment(id:string){
-    if(!supabase||!window.confirm("Retirer cette affectation ?"))return;
+    if(!supabase||!window.confirm(tx("Retirer cette affectation ?","Remove this assignment?","هل تريد إزالة هذا التعيين؟")))return;
     const {error}=await supabase.from("user_scope_assignments").delete().eq("id",id).eq("company_id",companyId);
     if(error){onNotice("error",error.message);return;}await refresh();onNotice("success",lang==="ar"?"تم حذف التعيين.":lang==="en"?"Assignment removed.":"Affectation retirée.");
   }
