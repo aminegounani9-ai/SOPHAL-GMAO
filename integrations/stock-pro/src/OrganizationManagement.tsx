@@ -190,7 +190,7 @@ export default function OrganizationManagement({ companyId, members, currentUser
   }
   async function toggleActive(type:ScopeType,row:Row){
     if(!supabase)return;
-    const {error}=await supabase.from(tables[type]).update(type==="equipment"?{status:row.is_active?"inactive":"active"}:{is_active:!row.is_active}).eq("id",row.id).eq("company_id",companyId);
+    const {error}=await supabase.from(tables[type]).update(type==="equipment"?{status:row.is_active?"inactive":"active",is_active:!row.is_active}:{is_active:!row.is_active}).eq("id",row.id).eq("company_id",companyId);
     if(error){onNotice("error",error.message);return;}await refresh();onNotice("success",row.is_active?"Élément désactivé.":"Élément réactivé.");
   }
   async function saveAssignment(event:FormEvent){
