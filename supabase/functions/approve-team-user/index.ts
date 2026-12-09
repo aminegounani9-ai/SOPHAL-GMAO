@@ -60,6 +60,14 @@ Deno.serve(async (req: Request) => {
       if (employeeError) throw employeeError;
       if (!employee || employee.actif !== true) return json({ error: "Cet effectif SOPHAL n'est plus actif." }, 403);
     }
+    const { error: demoteRolesError } = await admin.from("user_role_assignments")
+      .update({ is_primary: false }).eq("company_id", companyId).eq("user_id", userId).neq("role_key", target.role);
+    if (demoteRolesError) throw demoteRolesError;
+    const { error: roleSyncError } = await admin.from("user_role_assignments").upsert({
+      company_id: companyId, user_id: userId, role_key: target.role,
+      is_primary: true, assigned_by: caller.id,
+    }, { onConflict: "company_id,user_id,role_key" });
+    if (roleSyncError) throw roleSyncError;
     const { error: activateError } = await admin.from("company_members").update({ is_active: true })
       .eq("company_id", companyId).eq("user_id", userId).eq("is_active", false);
     if (activateError) throw activateError;
