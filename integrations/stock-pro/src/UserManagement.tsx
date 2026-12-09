@@ -21,7 +21,7 @@ const hierarchyRank:Record<string,number>={owner:7,admin:7,director:6,manager:5,
 const roleLabel=(l:Lang,k:string)=>({owner:tr(l,"Propriétaire","Owner","المالك"),admin:tr(l,"Administrateur","Administrator","مدير النظام"),director:tr(l,"Directeur","Director","مدير"),manager:tr(l,"Manager","Manager","مسير"),supervisor:tr(l,"Superviseur","Supervisor","مشرف"),shift_leader:tr(l,"Chef d’équipe","Shift Leader","رئيس فريق"),project_responsible:tr(l,"Responsable projet","Project lead","مسؤول مشروع"),warehouse:tr(l,"Magasinier","Warehouse clerk","أمين مخزن"),technician:tr(l,"Technicien","Technician","تقني"),viewer:tr(l,"Consultation","Viewer","مشاهدة"),staff:tr(l,"Employé","Staff","موظف")} as Record<string,string>)[k]||k;
 export default function UserManagement({companyId,currentRole,onlineUsers,members,myScopes,sites,units,services,warehouses,equipment,onRefresh,onNotice,lang}:Props){
  const admin=["owner","admin"].includes(currentRole);
- const canDelegateScopes=admin||["director","manager","supervisor"].includes(currentRole);
+ const canDelegateScopes=admin||["director","manager","supervisor","shift_leader"].includes(currentRole);
  const initialScope=myScopes[0]?.scope_type||"unit";
  const [selectedId,setSelectedId]=useState("");const [bulkUserIds,setBulkUserIds]=useState<string[]>([]);const [permissionScopeType,setPermissionScopeType]=useState("unit");const [permissionScopeId,setPermissionScopeId]=useState("");const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [fullName,setFullName]=useState("");const [jobTitle,setJobTitle]=useState("");const [role,setRole]=useState(currentRole==="manager"?"technician":"technician");const [scopeType,setScopeType]=useState(initialScope);const [scopeId,setScopeId]=useState("");const [busy,setBusy]=useState(false);const [search,setSearch]=useState("");const [perms,setPerms]=useState<Record<string,Perm>>({});const [saving,setSaving]=useState(false);const [showCreateModal,setShowCreateModal]=useState(false);const [editingMember,setEditingMember]=useState<any|null>(null);const [editName,setEditName]=useState("");const [editJobTitle,setEditJobTitle]=useState("");const [editRole,setEditRole]=useState("technician");const [editPassword,setEditPassword]=useState("");const [editReportsTo,setEditReportsTo]=useState("");const [reportingMap,setReportingMap]=useState<Record<string,string|null>>({});
  const [effectifs,setEffectifs]=useState<any[]>([]);
@@ -91,7 +91,7 @@ export default function UserManagement({companyId,currentRole,onlineUsers,member
   () => members.filter((m) => {
    if (String(m.email || "").toLowerCase() === "gnnamine@gmail.com") return false;
    if (admin) return true;
-   return m.can_manage === true;
+   return m.can_manage === true && (admin || ["director","manager","supervisor","shift_leader"].includes(currentRole) || Boolean(engineeringUserIds?.has(m.user_id)));
   }),
   [members, admin, engineeringUserIds]
  );
