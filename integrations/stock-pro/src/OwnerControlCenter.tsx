@@ -170,6 +170,7 @@ function saveBlob(blob: Blob, filename: string) {
 
 export default function OwnerControlCenter({ userId, lang = "fr" }: { userId: string; lang?: Lang }) {
   const t = labels[lang];
+  const token=(value:string)=>{const map:Record<string,[string,string,string]>={active:["Actif","Active","نشط"],inactive:["Inactif","Inactive","غير نشط"],disabled:["Désactivé","Disabled","معطل"],success:["Réussi","Success","ناجح"],failed:["Échec","Failed","فشل"],error:["Erreur","Error","خطأ"],warning:["Avertissement","Warning","تحذير"],critical:["Critique","Critical","حرج"],pending:["En attente","Pending","قيد الانتظار"],queued:["En file","Queued","في قائمة الانتظار"],building:["Build en cours","Building","جارٍ البناء"],deploying:["Déploiement en cours","Deploying","جارٍ النشر"],deployed:["Déployé","Deployed","تم النشر"],production:["Production","Production","الإنتاج"],preview:["Prévisualisation","Preview","معاينة"]};const key=String(value||"").toLowerCase();const found=map[key];return found?(lang==="ar"?found[2]:lang==="en"?found[1]:found[0]):value;};
   const isOwner = userId === OWNER_ID;
   const [rows, setRows] = useState<AuditLog[]>([]);
   const [securityEvents, setSecurityEvents] = useState<SecurityEvent[]>([]);
@@ -476,7 +477,7 @@ export default function OwnerControlCenter({ userId, lang = "fr" }: { userId: st
           <article><span><HardDrive size={15}/>{t.storageUsed}</span><strong>{formatBytes(platformMetrics.storage_size_bytes)}</strong><small>{platformMetrics.storage_object_count.toLocaleString()} {t.storageFiles} · {platformMetrics.storage_bucket_count} {t.bucketCount}</small></article>
         </div>
         <div className="owner-infra-columns">
-          <div><h3><PackageOpen size={15}/> {t.storageTitle}</h3><div className="owner-table-wrap"><table className="owner-table owner-mini-table"><thead><tr><th>{t.bucketName}</th><th>{t.storageFiles}</th><th>{t.storageUsed}</th><th>Access</th></tr></thead><tbody>
+          <div><h3><PackageOpen size={15}/> {t.storageTitle}</h3><div className="owner-table-wrap"><table className="owner-table owner-mini-table"><thead><tr><th>{t.bucketName}</th><th>{t.storageFiles}</th><th>{t.storageUsed}</th><th>{lang==="ar"?"الوصول":lang==="en"?"Access":"Accès"}</th></tr></thead><tbody>
             {platformMetrics.storage_by_bucket?.length ? platformMetrics.storage_by_bucket.map(b=><tr key={b.bucket_id}><td>{b.bucket_name}</td><td>{b.file_count}</td><td>{formatBytes(b.size_bytes)}</td><td>{b.public ? t.publicBucket : t.privateBucket}</td></tr>) : <tr><td colSpan={4} className="owner-empty">—</td></tr>}
           </tbody></table></div></div>
           <div><h3><Database size={15}/> {t.largestTables}</h3><div className="owner-table-wrap"><table className="owner-table owner-mini-table"><thead><tr><th>{t.module}</th><th>{t.dbSize}</th><th>{t.estimatedRows}</th></tr></thead><tbody>
@@ -526,7 +527,7 @@ export default function OwnerControlCenter({ userId, lang = "fr" }: { userId: st
             <td>{new Date(row.created_at).toLocaleString(lang === "ar" ? "ar-DZ" : lang === "en" ? "en-GB" : "fr-FR")}</td>
             <td className="owner-id">{row.company_id || "—"}</td><td className="owner-id">{row.actor_user_id}</td>
             <td><b>{row.module}</b></td><td><span className={"owner-action " + row.action}>{row.action}</span></td>
-            <td>{row.description}</td><td><span className="owner-severity">{row.severity}</span></td>
+            <td>{row.description}</td><td><span className="owner-severity">{token(row.severity)}</span></td>
           </tr>) : <tr><td colSpan={7} className="owner-empty">{t.noLogs}</td></tr>}</tbody>
         </table>
       </div>
@@ -553,7 +554,7 @@ export default function OwnerControlCenter({ userId, lang = "fr" }: { userId: st
     <section className="owner-card">
       <div className="owner-card-head"><div><h2><Rocket size={17}/> {t.deploymentsTitle}</h2><p>{t.deploymentsDesc}</p></div><span className="owner-count">{deployments.length}</span></div>
       <div className="owner-table-wrap"><table className="owner-table"><thead><tr><th>{t.date}</th><th>{t.provider}</th><th>{t.deploymentLabel}</th><th>{t.commitLabel}</th><th>{t.statusLabel}</th><th>URL</th></tr></thead><tbody>
-        {deployments.length ? deployments.map(row=><tr key={row.id}><td>{new Date(row.created_at).toLocaleString(lang==="ar"?"ar-DZ":lang==="en"?"en-GB":"fr-FR")}</td><td>{row.provider} · {row.environment}</td><td className="owner-id">{row.id}</td><td title={row.commit_message || ""} className="owner-id">{row.commit_sha?.slice(0,12) || "—"}</td><td><span className={"owner-severity " + row.status}>{row.status}</span></td><td>{row.deployment_url ? <a href={row.deployment_url} target="_blank" rel="noreferrer">Open</a> : "—"}</td></tr>) : <tr><td colSpan={6} className="owner-empty">{t.noTelemetry}</td></tr>}
+        {deployments.length ? deployments.map(row=><tr key={row.id}><td>{new Date(row.created_at).toLocaleString(lang==="ar"?"ar-DZ":lang==="en"?"en-GB":"fr-FR")}</td><td>{row.provider} · {row.environment}</td><td className="owner-id">{row.id}</td><td title={row.commit_message || ""} className="owner-id">{row.commit_sha?.slice(0,12) || "—"}</td><td><span className={"owner-severity " + row.status}>{token(row.status)}</span></td><td>{row.deployment_url ? <a href={row.deployment_url} target="_blank" rel="noreferrer">{lang==="ar"?"فتح":lang==="en"?"Open":"Ouvrir"}</a> : "—"}</td></tr>) : <tr><td colSpan={6} className="owner-empty">{t.noTelemetry}</td></tr>}
       </tbody></table></div>
       <p className="owner-setup-note">{t.deploymentSetup}</p>
     </section>
