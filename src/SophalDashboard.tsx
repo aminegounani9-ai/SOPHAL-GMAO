@@ -7,11 +7,11 @@ import "./sophal-dashboard.css";
 
 type Row = Record<string, any>;
 type Props = { companyId: string; currency?: string; lang?: "fr" | "en" | "ar"; onNavigate: (page: any) => void; visibleModuleIds?: string[] };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const d = new Date(); const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return local.toISOString().slice(0, 10); };
 const isClosed = isClosedGmaoStatus;
 
 export default function SophalDashboard({ companyId, currency = "DZD", lang = "fr", onNavigate, visibleModuleIds }: Props) {
-  const [data, setData] = useState({ equipment: [] as Row[], breakdowns: [] as Row[], pm: [] as Row[], requests: [] as Row[], products: [] as Row[], balances: [] as Row[], movements: [] as Row[], requestItems: [] as Row[] });
+  const [data, setData] = useState({ equipment: [] as Row[], breakdowns: [] as Row[], pm: [] as Row[], pmRealizedIds: [] as string[], requests: [] as Row[], products: [] as Row[], balances: [] as Row[], movements: [] as Row[], requestItems: [] as Row[] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -22,7 +22,7 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
   async function load() {
     setLoading(true); setError("");
     if (!companyId) {
-      setData({ equipment: [], breakdowns: [], pm: [], requests: [], products: [], balances: [], movements: [], requestItems: [] });
+      setData({ equipment: [], breakdowns: [], pm: [], pmRealizedIds: [], requests: [], products: [], balances: [], movements: [], requestItems: [] });
       setLoading(false);
       return;
     }
@@ -35,7 +35,7 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
       const results = await Promise.all([
         fetchAllRows(() => supabase!.from("org_equipment").select("id,status,is_active").eq("company_id", companyId).order("id")),
         fetchAllRows(() => supabase!.from("pannes").select("id,wo,statut,date_panne,downtime,machine,unite").eq("company_id", companyId).order("date_panne", { ascending: false }).order("id", { ascending: false })),
-        fetchAllRows(() => supabase!.from("pm_programmees").select("id,machine_tag,date_prevue,statut,frequence,unite").eq("company_id", companyId).order("date_prevue").order("id")),
+        fetchAllRows(() => supabase!.from("pm_programmees").select("id,machine_tag,date_prevue,statut,frequence,tolerance_jours,unite").eq("company_id", companyId).order("date_prevue").order("id")),\n        fetchAllRows(() => supabase!.from("pm_realisees").select("id_pm_prog").eq("company_id", companyId).not("id_pm_prog", "is", null).order("id_pm_prog")),
         fetchAllRows(() => supabase!.from("spare_part_requests").select("id,request_number,status,priority,created_at,required_date").eq("company_id", companyId).order("created_at", { ascending: false }).order("id", { ascending: false })),
         fetchAllRows(() => supabase!.from("products").select("id,name,sku,min_stock,purchase_price,is_active").eq("company_id", companyId).order("id")),
         fetchAllRows(() => supabase!.from("stock_balances").select("product_id,quantity_on_hand").eq("company_id", companyId).order("product_id")),
@@ -44,7 +44,7 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
       ]);
       const failure = results.find(x => x.error);
       if (failure?.error) throw failure.error;
-      setData({ equipment: results[0].data ?? [], breakdowns: results[1].data ?? [], pm: results[2].data ?? [], requests: results[3].data ?? [], products: results[4].data ?? [], balances: results[5].data ?? [], movements: results[6].data ?? [], requestItems: results[7].data ?? [] });
+      setData({ equipment: results[0].data ?? [], breakdowns: results[1].data ?? [], pm: results[2].data ?? [], pmRealizedIds: (results[3].data ?? []).map((x: Row) => String(x.id_pm_prog)), requests: results[4].data ?? [], products: results[5].data ?? [], balances: results[6].data ?? [], movements: results[7].data ?? [], requestItems: results[8].data ?? [] });
       setUpdatedAt(new Date());
     } catch (e: any) { setError(e?.message || t("Impossible de charger les indicateurs.", "Unable to load dashboard metrics.", "تعذر تحميل مؤشرات لوحة القيادة.")); }
     finally { setLoading(false); }
@@ -53,7 +53,7 @@ export default function SophalDashboard({ companyId, currency = "DZD", lang = "f
 
   const metrics = useMemo(() => {
     const openBreakdowns = data.breakdowns.filter(x => !isClosed(x.statut));
-    const overduePM = data.pm.filter(x => !isClosed(x.statut) && String(x.date_prevue ?? "") < today());
+    const realizedPmIds = new Set(data.pmRealizedIds);\n    const overduePM = data.pm.filter(x => {\n      if (isClosed(x.statut) || realizedPmIds.has(String(x.id))) return false;\n      const due = String(x.date_prevue ?? "").slice(0, 10);\n      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(due)) return false;\n      const tolerance = Math.max(0, Number(x.tolerance_jours) || 0);\n      const deadline = new Date(`${due}T00:00:00`);\n      deadline.setDate(deadline.getDate() + tolerance);\n      const deadlineLocal = new Date(deadline.getTime() - deadline.getTimezoneOffset() * 60000).toISOString().slice(0, 10);\n      return deadlineLocal < today();\n    });
     const pendingRequests = data.requests.filter(x => !isClosed(x.status) && !["rejected", "refused", "cancelled", "annulée", "annulee"].includes(String(x.status ?? "").toLowerCase()));
     const qtyByProduct = new Map<string, number>();
     data.balances.forEach(x => qtyByProduct.set(x.product_id, (qtyByProduct.get(x.product_id) ?? 0) + Number(x.quantity_on_hand || 0)));
