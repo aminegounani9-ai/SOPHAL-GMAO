@@ -460,3 +460,45 @@
  .pc-form .pc-form-row{grid-template-columns:1fr}
  .pc-record-list article{align-items:flex-start;flex-direction:column}
 }
+
+
+/* Central governance polish: Personnel stays inside User Management, never as a separate app destination. */
+.users-central-personnel-panel{
+  border:1px solid var(--um-line,rgba(120,130,150,.2));
+  border-radius:16px;
+  background:var(--um-surface,#fff);
+  box-shadow:0 8px 28px rgba(25,40,65,.055);
+}
+.users-central-personnel-panel>.panel-head{
+  padding:20px 22px 16px;
+  background:linear-gradient(110deg,var(--um-soft,rgba(120,130,150,.05)),transparent 72%);
+}
+.users-central-personnel-panel>.panel-head h3{font-size:15px;font-weight:800;letter-spacing:-.02em}
+.users-central-personnel-panel>.panel-head p{max-width:780px;font-size:11px;line-height:1.6}
+.users-central-personnel-panel .pc-workspace{border-top:1px solid var(--um-line,rgba(120,130,150,.18))}
+.users-central-personnel-panel .pc-card{box-shadow:0 3px 12px rgba(25,40,65,.025);transition:border-color .18s ease,box-shadow .18s ease}
+.users-central-personnel-panel .pc-card:focus-within{border-color:var(--accent,#4778bd);box-shadow:0 0 0 3px var(--accent-soft,rgba(71,120,189,.1))}
+.users-central-personnel-panel .pc-table tbody tr:hover{background:var(--surface-soft,rgba(100,120,150,.04))}
+.users-effectif-row{transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.users-effectif-row:hover{transform:translateY(-1px)}
+.users-effectif-link-status{display:inline-flex;align-items:center;gap:5px;color:var(--um-muted,#718096);font-size:9px;font-weight:700}
+.users-effectif-link-status.is-linked{color:#21865b}
+.users-effectif-link-status.is-unlinked{color:#a97720}
+.users-effectif-link-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.users-workspace .users-toolbar button,.users-workspace .users-toolbar label,
+.users-central-personnel-panel button{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.users-workspace .users-toolbar button:hover:not(:disabled),
+.users-central-personnel-panel button:hover:not(:disabled){transform:translateY(-1px)}
+.users-workspace button:focus-visible,.users-central-personnel-panel button:focus-visible,
+.users-central-personnel-panel input:focus-visible,.users-central-personnel-panel select:focus-visible{
+  outline:2px solid var(--accent,#4778bd);outline-offset:2px
+}
+@media(max-width:680px){
+ .users-central-personnel-panel>.panel-head{padding:15px}
+ .users-central-personnel-panel .pc-workspace{padding:12px}
+ .users-central-personnel-panel .pc-card{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .users-effectif-row,.users-central-personnel-panel button,.users-central-personnel-panel .pc-card{transition:none}
+ .users-effectif-row:hover,.users-central-personnel-panel button:hover:not(:disabled){transform:none}
+}
