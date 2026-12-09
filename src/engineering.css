@@ -711,3 +711,41 @@
 
 /* Central, audible error notification */
 .eng-error-center{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:20px;background:rgba(12,20,35,.62);backdrop-filter:blur(5px);animation:eng-error-fade .16s ease-out}.eng-error-center-card{width:min(560px,calc(100vw - 32px));display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;padding:24px;border:1px solid #f0b9b4;border-radius:18px;background:#fff;box-shadow:0 24px 90px rgba(0,0,0,.32);color:#263044;animation:eng-error-pop .2s ease-out}.eng-error-center-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#fff0ee;color:#c0392b}.eng-error-center-copy strong{font-size:16px;color:#a52f28}.eng-error-center-copy p{margin:7px 0 0;font-size:14px;line-height:1.55;overflow-wrap:anywhere}.eng-error-center-close{grid-column:1/-1;justify-self:end;min-width:112px;border:0;border-radius:10px;padding:11px 18px;background:#a9342c;color:#fff;font-weight:700;cursor:pointer}@keyframes eng-error-fade{from{opacity:0}to{opacity:1}}@keyframes eng-error-pop{from{transform:translateY(10px) scale(.98);opacity:.7}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){.eng-error-center,.eng-error-center-card{animation:none}}
+
+/* Breakdown part-source selector: compact, distinct actions with clear selected states. */
+.engineering-app .eng-piece-source-buttons{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:2px 0 14px
+}
+.engineering-app .eng-piece-source-btn{
+  min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:9px;
+  padding:9px 13px;border:1px solid #d8e4e8;border-radius:11px;background:#f5f8fa;
+  color:#506879;font-size:11px;font-weight:800;line-height:1.35;text-align:center;
+  cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,background .16s ease
+}
+.engineering-app .eng-piece-source-btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(30,70,90,.09)}
+.engineering-app .eng-piece-source-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.engineering-app .eng-piece-source-btn.is-team.is-active{border-color:#168777;background:linear-gradient(125deg,#168f7e,#116f70);color:#fff;box-shadow:0 5px 14px rgba(18,125,112,.18)}
+.engineering-app .eng-piece-source-btn.is-store.is-active{border-color:#3578b8;background:linear-gradient(125deg,#397fbd,#285e96);color:#fff;box-shadow:0 5px 14px rgba(45,105,166,.18)}
+.engineering-app .eng-piece-entry-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(100px,.55fr) auto;gap:10px;align-items:end}
+.engineering-app .eng-piece-entry-action{display:flex;align-items:flex-end;min-width:0}
+.engineering-app .eng-piece-entry-action button{min-height:40px;white-space:normal}
+.engineering-app .eng-piece-new-box{margin-top:13px;padding:13px;border:1px solid #dbe8e8;border-radius:12px;background:linear-gradient(135deg,#f8fbfa,#f0f6f7)}
+.engineering-app .eng-piece-new-heading{display:flex;flex-direction:column;gap:3px;margin-bottom:10px;color:#355e67}
+.engineering-app .eng-piece-new-heading b{font-size:12px;font-weight:850}
+.engineering-app .eng-piece-new-heading small{font-size:10px;font-weight:500;color:#718991;line-height:1.5}
+.engineering-app .eng-piece-new-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(90px,.5fr) auto}
+.engineering-app .eng-team-parts-entry{min-width:0}
+.engineering-app .eng-selected-parts>div{min-height:36px}
+.engineering-app.theme-dark .eng-piece-source-btn{border-color:#3b5662;background:#203945;color:#c3d8df}
+.engineering-app.theme-dark .eng-piece-source-btn.is-team.is-active{border-color:#329d8e;background:linear-gradient(125deg,#237e75,#1b665f);color:#f1fffb}
+.engineering-app.theme-dark .eng-piece-source-btn.is-store.is-active{border-color:#4d91ca;background:linear-gradient(125deg,#326fa6,#264f7b);color:#f2f8ff}
+.engineering-app.theme-dark .eng-piece-new-box{border-color:#36545d;background:linear-gradient(135deg,#203b43,#1c3440)}
+.engineering-app.theme-dark .eng-piece-new-heading{color:#c7e0df}
+.engineering-app.theme-dark .eng-piece-new-heading small{color:#91aeb4}
+@media(max-width:760px){
+  .engineering-app .eng-piece-source-buttons{grid-template-columns:1fr;gap:8px}
+  .engineering-app .eng-piece-source-btn{min-height:42px;padding:9px 11px;font-size:11px}
+  .engineering-app .eng-piece-entry-grid,.engineering-app .eng-piece-new-grid{grid-template-columns:1fr 96px}
+  .engineering-app .eng-piece-entry-grid .eng-piece-entry-action,.engineering-app .eng-piece-new-grid .eng-piece-entry-action{grid-column:1/-1}
+  .engineering-app .eng-piece-entry-action button{width:100%}
+}
