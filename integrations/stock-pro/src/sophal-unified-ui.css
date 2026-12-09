@@ -473,3 +473,42 @@ html[data-theme="dark"] [role="dialog"] label,html[data-theme="dark"] [role="dia
 html[data-theme="light"] [role="dialog"]{background:#fffdf8;color:#203a38;border-color:#dce3d8}
 html[data-theme="light"] [role="dialog"] input:not([type=checkbox]):not([type=radio]),html[data-theme="light"] [role="dialog"] select,
 html[data-theme="light"] [role="dialog"] textarea{background:#fffefa;color:#203a38;border-color:#d8e2d8}
+
+
+/* Global SOPHAL GMAO header: keep navigation and quick actions reachable
+   while every Stock, Engineering, User and reporting module is scrolled. */
+#root .app-shell.gmao-v2 > .main-area > .topbar{
+  position:sticky!important;
+  top:0!important;
+  z-index:1200!important;
+  flex:0 0 auto!important;
+  align-self:stretch;
+  isolation:isolate;
+  background:color-mix(in srgb,var(--sg-surface,#fff) 94%,transparent)!important;
+  border-bottom:1px solid var(--sg-line,#dce7e3)!important;
+  box-shadow:0 5px 18px rgba(15,35,48,.09)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.25);
+  backdrop-filter:blur(16px) saturate(1.25);
+}
+#root .app-shell.gmao-v2 > .main-area > .topbar .top-actions{
+  position:relative;
+  z-index:1;
+}
+#root .app-shell.gmao-v2 > .main-area > .topbar :is(button,a,input,select){
+  scroll-margin-top:90px;
+}
+#root .app-shell.gmao-v2.theme-dark > .main-area > .topbar{
+  background:color-mix(in srgb,var(--sg-surface,#172a34) 94%,transparent)!important;
+  border-bottom-color:var(--sg-line,#2d4750)!important;
+  box-shadow:0 6px 22px rgba(0,0,0,.28)!important;
+}
+@media(max-width:760px){
+  #root .app-shell.gmao-v2 > .main-area > .topbar{
+    top:0!important;
+    min-height:58px!important;
+    padding-top:max(8px,env(safe-area-inset-top))!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #root .app-shell.gmao-v2 > .main-area > .topbar{scroll-behavior:auto}
+}
