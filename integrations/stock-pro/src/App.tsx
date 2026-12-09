@@ -1121,7 +1121,7 @@ export default function App() {
   };
   const assignedContext = useMemo(()=>resolveAssignedContext(myScopeAssignments,{sites:orgSites,services:orgServices,units:orgUnits,equipment:orgEquipment,warehouses}),[myScopeAssignments,orgSites,orgServices,orgUnits,orgEquipment,warehouses]);
   const defaultWarehouseId=assignedContext.values.warehouse_id||(warehouses.length===1?warehouses[0].id:"");
-  const canManageUsers = ["owner","admin","director","manager","supervisor","warehouse_manager","production_supervisor","shift_leader"].includes(currentRole);
+  const canManageUsers = ["owner","admin"].includes(currentRole);
   const isDemoSession = session?.user?.is_anonymous === true;
   const isFieldMobileUser=isMobileViewport&&["technician","shift_leader","shiftleader","shift leader","warehouse_manager","storekeeper","helper","civil_work_technician"].includes(String(currentRole||"").toLowerCase().replace(/-/g,"_"));
   const canViewEngineeringPage=(key:string)=>accessFor(key).canView;
