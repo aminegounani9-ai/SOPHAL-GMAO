@@ -331,14 +331,14 @@
 .users-workspace .primary-btn{box-shadow:0 3px 9px rgba(35,85,145,.12)}
 .users-workspace .primary-btn:hover:not(:disabled),.users-workspace .secondary-btn:hover:not(:disabled){transform:translateY(-1px)}
 .users-workspace button:disabled{cursor:not-allowed;opacity:.55;transform:none;box-shadow:none}
-.users-workspace .users-create-modal{max-width:760px;border-radius:18px}
-.users-workspace .users-create-modal .modal-head{padding:20px 22px;border-bottom:1px solid var(--um-line)}
-.users-workspace .users-create-form{gap:13px;padding:18px 22px}
-.users-workspace .users-create-form>label{gap:6px;color:var(--um-muted);font-size:11px;font-weight:700}
-.users-workspace .users-create-form input,.users-workspace .users-create-form select{
+.users-create-modal{max-width:760px;border-radius:18px}
+.users-create-modal .modal-head{padding:20px 22px;border-bottom:1px solid var(--um-line)}
+.users-create-modal .users-create-form{gap:13px;padding:18px 22px}
+.users-create-modal .users-create-form>label{gap:6px;color:var(--um-muted);font-size:11px;font-weight:700}
+.users-create-modal .users-create-form input,.users-create-modal .users-create-form select{
   min-height:42px;border:1px solid var(--um-line);border-radius:10px;background:var(--um-surface);color:var(--um-text);font-size:12px
 }
-.users-workspace .modal-actions{padding:14px 22px;border-top:1px solid var(--um-line)}
+.users-create-modal .modal-actions{padding:14px 22px;border-top:1px solid var(--um-line)}
 @media(max-width:900px){
   .users-workspace .users-hero{padding:20px}
   .users-workspace .users-effectif-layout{grid-template-columns:1fr}
@@ -374,9 +374,9 @@
   .users-workspace .users-permission-cards{display:grid;grid-template-columns:1fr;gap:8px;margin:0 12px 14px}
   .users-workspace .users-permission-card .users-permission-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
   .users-workspace .users-org-grid{grid-template-columns:1fr;padding:0 12px}
-  .users-workspace .users-create-modal .modal-head{padding:16px}
-  .users-workspace .users-create-form{padding:14px 16px}
-  .users-workspace .modal-actions{padding:12px 16px}
+  .users-create-modal .modal-head{padding:16px}
+  .users-create-modal .users-create-form{padding:14px 16px}
+  .users-create-modal .modal-actions{padding:12px 16px}
 }
 @media(prefers-reduced-motion:reduce){
   .users-workspace *{scroll-behavior:auto!important;transition:none!important}
