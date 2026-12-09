@@ -91,3 +91,16 @@
 .users-legacy-map-row select{height:36px;min-width:0;width:100%;padding:0 9px;border:1px solid var(--line,#dce5df);border-radius:8px;background:var(--surface,#fff);color:var(--text,#243a35);font:inherit;font-size:11px}
 .users-legacy-map-row .status-pill{white-space:nowrap}
 @media(max-width:760px){.users-legacy-map-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.users-legacy-map-source{grid-column:1/-1}.users-legacy-map-row select{grid-column:1/-1}.users-legacy-map-row button{justify-self:start}}
+
+
+.users-delegated-rights{display:grid;gap:12px;margin:14px 0;padding:14px;border:1px solid var(--border-color,rgba(120,130,150,.22));border-radius:12px;background:var(--surface-soft,rgba(120,130,150,.05))}
+.users-delegated-rights>div:first-child{display:grid;gap:4px}
+.users-delegated-rights>div:first-child b{font-size:13px;color:var(--text-primary,#283344)}
+.users-delegated-rights>div:first-child small{font-size:11px;line-height:1.5;color:var(--text-muted,#77808e)}
+.users-delegated-rights .users-permission-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.users-delegated-rights .users-permission-actions label{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 10px;border:1px solid var(--border-color,rgba(120,130,150,.22));border-radius:9px;background:var(--surface,#fff);color:var(--text-primary,#283344);font-size:12px;cursor:pointer}
+.users-delegated-rights .users-permission-actions label.is-enabled{border-color:var(--accent,#4778bd);background:var(--accent-soft,rgba(71,120,189,.1))}
+.users-delegated-rights .users-permission-actions input{width:17px;height:17px;margin:0;flex:0 0 17px;accent-color:var(--accent,#4778bd)}
+.users-delegated-rights .users-permission-actions input:disabled{cursor:not-allowed;opacity:.55}
+.users-delegated-rights .users-permission-actions label:has(input:disabled){opacity:.65;cursor:not-allowed}
+@media(max-width:520px){.users-delegated-rights{padding:10px}.users-delegated-rights .users-permission-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.users-delegated-rights .users-permission-actions label{min-height:44px;padding:7px;font-size:11px}}
