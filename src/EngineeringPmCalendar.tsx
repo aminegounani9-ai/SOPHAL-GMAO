@@ -48,6 +48,19 @@ function statusClass(status: string) {
   return "is-upcoming";
 }
 
+function statusLabel(status: string, lang: Language) {
+  const labels: Record<string, [string, string, string]> = {
+    "À venir": ["À venir", "Upcoming", "قادمة"],
+    "Dans la tolérance": ["Dans la tolérance", "Within tolerance", "ضمن فترة السماح"],
+    "Fin tolérance proche": ["Fin tolérance proche", "Tolerance ending soon", "اقتراب نهاية السماح"],
+    "Hors tolérance": ["Hors tolérance", "Overdue", "خارج فترة السماح"],
+    "Réalisée": ["Réalisée", "Completed", "منفذة"],
+    "Annulée": ["Annulée", "Cancelled", "ملغاة"]
+  };
+  const value = labels[status];
+  return value ? value[lang === "ar" ? 2 : lang === "en" ? 1 : 0] : status;
+}
+
 export default function EngineeringPmCalendar({ rows, historyRows, units, lang, canEdit, onEdit }: Props) {
   const [view, setView] = useState<ViewMode>("month");
   const [anchor, setAnchor] = useState(isoToday);
@@ -107,7 +120,7 @@ export default function EngineeringPmCalendar({ rows, historyRows, units, lang, 
         <small>{dateLabel(start, lang)} – {dateLabel(end, lang)} · ±{tolerance} {text(lang, "j", "d", "ي")}</small>
       </div>
       <div className="eng-pmcal-event-side">
-        <span className={`eng-pmcal-status ${statusClass(rowStatus)}`}>{rowStatus}</span>
+        <span className={`eng-pmcal-status ${statusClass(rowStatus)}`}>{statusLabel(rowStatus, lang)}</span>
         {row.responsable && <small>{row.responsable}</small>}
         {canEdit && <button type="button" onClick={() => onEdit(row)}>{text(lang, "Modifier", "Edit", "تعديل")}</button>}
       </div>
@@ -119,7 +132,7 @@ export default function EngineeringPmCalendar({ rows, historyRows, units, lang, 
     return value || "—";
   };
 
-  return <section className="eng-panel eng-pmcal">
+  return <section className="eng-panel eng-pmcal" dir={lang === "ar" ? "rtl" : "ltr"}>
     <div className="eng-pmcal-heading">
       <div>
         <h2><CalendarDays size={17}/> {text(lang, "Calendrier de maintenance préventive", "Preventive maintenance calendar", "تقويم الصيانة الوقائية")}</h2>
@@ -149,7 +162,7 @@ export default function EngineeringPmCalendar({ rows, historyRows, units, lang, 
       <label><span>{text(lang, "Suivi calculé", "Calculated status", "الحالة المحسوبة")}</span>
         <select value={status} onChange={e => setStatus(e.target.value)}>
           <option value="">{text(lang, "Tous les statuts", "All statuses", "كل الحالات")}</option>
-          {["À venir", "Dans la tolérance", "Fin tolérance proche", "Hors tolérance", "Réalisée", "Annulée"].map(value => <option key={value}>{value}</option>)}
+          {["À venir", "Dans la tolérance", "Fin tolérance proche", "Hors tolérance", "Réalisée", "Annulée"].map(value => <option key={value} value={value}>{statusLabel(value, lang)}</option>)}
         </select>
       </label>
     </div>
@@ -200,7 +213,7 @@ export default function EngineeringPmCalendar({ rows, historyRows, units, lang, 
       {historyRows.length ? <div className="eng-pmcal-history-scroll"><table>
         <thead><tr>
           <th>{text(lang, "Date du changement", "Changed at", "تاريخ التغيير")}</th>
-          <th>PM / Equipment</th>
+          <th>{text(lang, "PM / Équipement", "PM / Equipment", "خطة الصيانة / المعدة")}</th>
           <th>{text(lang, "Ancienne date", "Old date", "التاريخ السابق")}</th>
           <th>{text(lang, "Nouvelle date", "New date", "التاريخ الجديد")}</th>
           <th>{text(lang, "Ancienne tolérance", "Old tolerance", "فترة السماح السابقة")}</th>
@@ -216,7 +229,7 @@ export default function EngineeringPmCalendar({ rows, historyRows, units, lang, 
           <td>{historyValue(item.old_values?.tolerance_jours, "tolerance_jours")}</td>
           <td>{historyValue(item.new_values?.tolerance_jours, "tolerance_jours")}</td>
           <td>{item.reason || "—"}</td>
-          <td>{item.changed_by ? String(item.changed_by).slice(0, 8) : "Système"}</td>
+          <td>{item.changed_by ? String(item.changed_by).slice(0, 8) : text(lang, "Système", "System", "النظام")}</td>
         </tr>)}</tbody>
       </table></div> : <p className="eng-pmcal-empty">{text(lang, "Aucun changement de planning enregistré.", "No schedule changes recorded.", "لا توجد تغييرات مسجلة في التخطيط.")}</p>}
     </details>
