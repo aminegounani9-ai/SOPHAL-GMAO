@@ -310,3 +310,29 @@ Interface :
 - L'interface de saisie des compétences et habilitations reste à intégrer dans le module Personnel.
 - Cette étape est une modification backend uniquement : elle n'est pas présentée comme une livraison frontend ou un déploiement Cloudflare.
 - Migration appliquée en base et enregistrée dans le dépôt : `20261211000000_delegate_competency_and_qualification_permissions.sql`.
+
+
+## 15. Audit organisation et intégrité des affectations utilisateurs (11 décembre 2026)
+
+### Contrôles de cohérence exécutés
+- 11 sites, 8 directions/managements, 17 services, 4 départements et 17 unités.
+- 124 affectations de rôles, 182 affectations de périmètre et 289 permissions de modules.
+- Aucun doublon détecté pour les combinaisons utilisateur/rôle, utilisateur/périmètre ou utilisateur/module.
+- Aucun utilisateur avec un nombre de rôles primaires différent de 1.
+- Les 182 affectations de périmètre pointent vers une entité existante de la bonne société : 160 unités, 10 services et 12 magasins.
+- Aucun écart site/unité/service détecté dans les relations actuelles.
+- Les 4 départements historiques sont inactifs. Ils sont conservés tels quels ; aucune réactivation ou suppression automatique n'a été faite.
+
+### Durcissement backend
+- Ajout d'une validation polymorphique sur `user_scope_assignments`.
+- Les nouveaux périmètres et les modifications doivent pointer vers le bon type d'entité et le même `company_id`.
+- Types contrôlés : management, site, service, department, unit, warehouse et equipment.
+- Un identifiant d'une autre société ou d'un type incorrect est rejeté par la base.
+- Migration appliquée en base et enregistrée dans le dépôt : `20261211010000_validate_user_scope_assignment_targets.sql`.
+
+### Tests et limites
+- Test négatif exécuté : un UUID inexistant pour un périmètre `unit` est rejeté par le trigger.
+- Réconciliation après test : les 182 affectations réelles sont toujours présentes.
+- Les quatre départements inactifs nécessitent une décision métier avant toute réactivation ; ils ne sont pas considérés comme des erreurs techniques.
+- Les tests authentifiés par profil et le parcours complet de modification/suppression depuis l'interface restent à effectuer.
+- Cette étape est backend uniquement ; aucun nouveau build frontend ou déploiement Cloudflare n'est déclaré.
