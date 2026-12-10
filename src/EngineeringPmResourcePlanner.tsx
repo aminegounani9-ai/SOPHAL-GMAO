@@ -3,7 +3,7 @@ import { CalendarClock, CheckCircle2, Clock3, RefreshCw, Users, XCircle } from "
 import { supabase } from "../integrations/stock-pro/src/lib/supabase";
 type Row = Record<string, any>;
 type Language = "fr" | "en" | "ar";
-type Props = { companyId: string; rows: Row[]; personnel: Row[]; lang: Language; canEdit: boolean };
+type Props = { companyId: string; rows: Row[]; personnel: Row[]; lang: Language; canCreate: boolean; canEdit: boolean };
 const W = {
  fr:{title:"Planning des ressources maintenance",sub:"Affectations nominatives reliées aux PM et contrôlées en base.",new:"Nouvelle affectation",pm:"Maintenance préventive",employee:"Collaborateur",role:"Rôle",start:"Début planifié",end:"Fin planifiée",notes:"Consignes / notes",save:"Enregistrer",update:"Mettre à jour",cancel:"Annuler",refresh:"Actualiser",day:"Journée à consulter",assignments:"Affectations",active:"Planifiées / en cours",running:"En cours",completed:"Terminées",empty:"Aucune affectation enregistrée pour cette journée.",choosePm:"Sélectionner une PM",chooseEmployee:"Sélectionner un collaborateur",technician:"Technicien",supervisor:"Superviseur",planner:"Planificateur",planned:"Planifiée",done:"Terminée",cancelled:"Annulée",startWork:"Démarrer",finish:"Terminer",cancelAssignment:"Annuler l'affectation",edit:"Modifier",loading:"Chargement…",noPeople:"Aucun collaborateur actif accessible.",noPm:"Aucune PM planifiable accessible.",error:"Erreur",hint:"Les chevauchements horaires d'un même collaborateur sont bloqués côté base de données.",limits:"Horaires, congés et habilitations ne sont pas encore renseignés : ils ne sont donc pas considérés comme disponibles ou validés.",invalid:"La fin doit être postérieure au début."},
  en:{title:"Maintenance resource planning",sub:"Named assignments linked to PM records and validated in the database.",new:"New assignment",pm:"Preventive maintenance",employee:"Employee",role:"Role",start:"Planned start",end:"Planned end",notes:"Instructions / notes",save:"Save",update:"Update",cancel:"Cancel",refresh:"Refresh",day:"Day to display",assignments:"Assignments",active:"Planned / in progress",running:"In progress",completed:"Completed",empty:"No assignment recorded for this day.",choosePm:"Select a PM",chooseEmployee:"Select an employee",technician:"Technician",supervisor:"Supervisor",planner:"Planner",planned:"Planned",done:"Completed",cancelled:"Cancelled",startWork:"Start",finish:"Complete",cancelAssignment:"Cancel assignment",edit:"Edit",loading:"Loading…",noPeople:"No active employee is accessible.",noPm:"No accessible PM can be scheduled.",error:"Error",hint:"Overlapping time slots for the same employee are blocked at database level.",limits:"Working hours, leave and qualifications are not yet recorded, so they are not assumed available or validated.",invalid:"End must be later than start."},
@@ -12,7 +12,7 @@ const W = {
 const localValue=(d:Date)=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 const defaults=(date?:string)=>{const d=date&&/^\\d{4}-\\d{2}-\\d{2}/.test(date)?date.slice(0,10):new Date().toISOString().slice(0,10);return {start:d+"T08:00",end:d+"T10:00"};};
 const personName=(p:Row)=>[p.prenom,p.nom].filter(Boolean).join(" ")||p.matricule||"—";
-export default function EngineeringPmResourcePlanner({companyId,rows,personnel,lang,canEdit}:Props){
+export default function EngineeringPmResourcePlanner({companyId,rows,personnel,lang,canCreate,canEdit}:Props){
  const t=W[lang]||W.fr;
  const [items,setItems]=useState<Row[]>([]),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState("");
  const [day,setDay]=useState(()=>new Date().toISOString().slice(0,10)),[editId,setEditId]=useState<string|null>(null);
@@ -38,7 +38,7 @@ export default function EngineeringPmResourcePlanner({companyId,rows,personnel,l
   <div className="eng-resource-kpis"><div><Users size={16}/><b>{items.length}</b><span>{t.assignments}</span></div><div><Clock3 size={16}/><b>{active}</b><span>{t.active}</span></div><div><CalendarClock size={16}/><b>{items.filter(x=>x.status==="in_progress").length}</b><span>{t.running}</span></div><div><CheckCircle2 size={16}/><b>{items.filter(x=>x.status==="completed").length}</b><span>{t.completed}</span></div></div>
   {error&&<div className="eng-resource-error"><XCircle size={15}/><span>{t.error} — {error}</span></div>}
   <div className="eng-resource-hint">{t.hint}</div><div className="eng-resource-hint is-muted">{t.limits}</div>
-  {canEdit&&<form className="eng-resource-form" onSubmit={save}>
+  {(canCreate||canEdit)&&<form className="eng-resource-form" onSubmit={save}>
    <div className="eng-resource-form-title"><Users size={16}/><strong>{editId?t.update:t.new}</strong></div>
    <label><span>{t.pm} *</span><select required value={form.pm_id} onChange={e=>choosePm(e.target.value)}><option value="">{t.choosePm}</option>{pms.map(p=><option key={p.id} value={p.id}>{p.machine_tag} · {p.unite} · {p.date_prevue} · {p.frequence}</option>)}</select></label>
    <label><span>{t.employee} *</span><select required value={form.employee_id} onChange={e=>setForm(v=>({...v,employee_id:e.target.value}))}><option value="">{t.chooseEmployee}</option>{people.map(p=><option key={p.id} value={p.id}>{personName(p)} · {p.matricule||"—"} · {p.fonction||p.role||""}</option>)}</select></label>
@@ -46,7 +46,7 @@ export default function EngineeringPmResourcePlanner({companyId,rows,personnel,l
    <label><span>{t.start} *</span><input type="datetime-local" required value={form.start} onChange={e=>setForm(v=>({...v,start:e.target.value}))}/></label>
    <label><span>{t.end} *</span><input type="datetime-local" required value={form.end} onChange={e=>setForm(v=>({...v,end:e.target.value}))}/></label>
    <label className="is-wide"><span>{t.notes}</span><input value={form.notes} onChange={e=>setForm(v=>({...v,notes:e.target.value}))}/></label>
-   <div className="eng-resource-form-actions"><button type="submit" className="eng-primary" disabled={saving||!pms.length||!people.length}>{saving?"…":editId?t.update:t.save}</button>{editId&&<button type="button" className="eng-secondary" onClick={reset}>{t.cancel}</button>}</div>
+   <div className="eng-resource-form-actions"><button type="submit" className="eng-primary" disabled={saving||!pms.length||!people.length||(!editId&&!canCreate)}>{saving?"…":editId?t.update:t.save}</button>{editId&&<button type="button" className="eng-secondary" onClick={reset}>{t.cancel}</button>}</div>
    {!pms.length&&<small>{t.noPm}</small>}{!people.length&&<small>{t.noPeople}</small>}
   </form>}
   <div className="eng-resource-day-filter"><label><span>{t.day}</span><input type="date" value={day} onChange={e=>setDay(e.target.value)}/></label><strong>{dateLabel(day)}</strong></div>
