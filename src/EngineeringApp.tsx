@@ -40,6 +40,7 @@ async function fetchEngineeringRows<T = any>(queryFactory: () => any, pageSize =
 }
 import { calculateReliabilityKpis, isClosedGmaoStatus } from "./gmao-domain";
 import "./engineering.css";
+import EngineeringPmCalendar from "./EngineeringPmCalendar";
 
 type Tab = "dashboard" | "equipment" | "people" | "breakdowns" | "breakdownList" | "pm" | "operating" | "parts" | "requests" | "sop" | "settings" | "stats";
 type Row = Record<string, any>;
@@ -310,15 +311,16 @@ const addDaysIso = (date: string, days: number) => {
 const getPmTiming = (row: Row, referenceDate = today()) => {
   const plannedDate = String(row.date_prevue || "").slice(0, 10);
   const tolerance = Math.max(0, Number(row.tolerance_jours ?? 0));
+  const toleranceStart = addDaysIso(plannedDate, -tolerance);
   const toleranceEnd = addDaysIso(plannedDate, tolerance);
   const reminderDate = addDaysIso(toleranceEnd, -2);
   const savedStatus = String(row.statut || "").toLowerCase();
   if (savedStatus.includes("réalis") || savedStatus.includes("annul")) return { status: savedStatus.includes("annul") ? "Annulée" : "Réalisée", toleranceEnd, reminderDate };
-  if (!plannedDate || !toleranceEnd) return { status: "Date à vérifier", toleranceEnd, reminderDate };
-  if (referenceDate > toleranceEnd) return { status: "Hors tolérance", toleranceEnd, reminderDate };
-  if (referenceDate >= reminderDate) return { status: "Fin tolérance proche", toleranceEnd, reminderDate };
-  if (referenceDate >= plannedDate) return { status: "Dans la tolérance", toleranceEnd, reminderDate };
-  return { status: "À venir", toleranceEnd, reminderDate };
+  if (!plannedDate || !toleranceStart || !toleranceEnd) return { status: "Date à vérifier", toleranceStart, toleranceEnd, reminderDate };
+  if (referenceDate > toleranceEnd) return { status: "Hors tolérance", toleranceStart, toleranceEnd, reminderDate };
+  if (referenceDate >= reminderDate) return { status: "Fin tolérance proche", toleranceStart, toleranceEnd, reminderDate };
+  if (referenceDate >= toleranceStart) return { status: "Dans la tolérance", toleranceStart, toleranceEnd, reminderDate };
+  return { status: "À venir", toleranceStart, toleranceEnd, reminderDate };
 };
 
 const normalizeUnitCode = (v: any) => String(v || "").replace(/^U3\/1$/, "U3-1").replace(/^U3\/2$/, "U3-2");
@@ -447,6 +449,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [pendingStoreRequest, setPendingStoreRequest] = useState<Row | null>(null);
   const [pmForm, setPmForm] = useState(blankPM());
   const [editingPmId, setEditingPmId] = useState<number | null>(null);
+  const [pmScheduleHistory, setPmScheduleHistory] = useState<Row[]>([]);
   const [completeForm, setCompleteForm] = useState({ pmId: "", technicien: "", date_debut: localDateTime(), date_fin: localDateTime(), downtime: "0", commentaire: "" });
   const [timeForm, setTimeForm] = useState(blankTime());
   const [partFormOpen, setPartFormOpen] = useState(false);
@@ -573,6 +576,21 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   }, [db, user, COMPANY_ID, stockCompatibilityVisible]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!db || !user || tab !== "pm") return;
+    let active = true;
+    const loadScheduleHistory = async () => {
+      const { data, error } = await db.from("engineering_pm_schedule_history")
+        .select("id,company_id,pm_id,machine_tag,old_values,new_values,reason,changed_by,changed_at")
+        .eq("company_id", COMPANY_ID).order("changed_at", { ascending: false }).limit(100);
+      if (!active) return;
+      if (error) setError("Historique du calendrier PM — " + error.message);
+      else setPmScheduleHistory(data || []);
+    };
+    void loadScheduleHistory();
+    return () => { active = false; };
+  }, [db, user, tab, COMPANY_ID, planned]);
 
   // Load the small set of lookup data used by the breakdown form independently.
   // The form no longer waits for the full maintenance history, PM, stock and reports queries.
@@ -964,21 +982,31 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       frequence: row.frequence || "Mensuelle", date_prevue: row.date_prevue || today(),
       tolerance_jours: String(row.tolerance_jours ?? defaultPmTolerance(row.frequence || "Mensuelle", "7")), responsable: row.responsable || "",
       service_intervenant: row.service_intervenant || "", statut: row.statut || "Planifiée", commentaire: row.commentaire || "",
-      motif_report: row.motif_report || "", id_sop: row.id_sop ? String(row.id_sop) : ""
+      motif_report: "", id_sop: row.id_sop ? String(row.id_sop) : ""
     });
   }
   async function savePM(e: FormEvent) {
     e.preventDefault(); if (!db) return;
     const machine = machineByTag.get(pmForm.machine_tag);
     if (!machine) { setError("Sélectionnez une machine valide."); return; }
+    const existingPm = editingPmId ? planned.find(row => Number(row.id) === Number(editingPmId)) : undefined;
+    const nextTolerance = Math.max(0, Number(pmForm.tolerance_jours || defaultPmTolerance(pmForm.frequence, "7")));
+    const scheduleChanged = !!existingPm && (
+      String(existingPm.date_prevue || "").slice(0, 10) !== String(pmForm.date_prevue || "").slice(0, 10)
+      || Number(existingPm.tolerance_jours || 0) !== nextTolerance
+    );
+    if (scheduleChanged && !pmForm.motif_report.trim()) {
+      setError("Une justification est obligatoire pour modifier la date ou la tolérance de cette PM.");
+      return;
+    }
     const payload: Row = {
       company_id: COMPANY_ID, equipment_id: machine.org_equipment_id, machine_tag: machine.tag,
       machine_designation: machine.designation, unite: pmForm.unite || machine.unite || "",
       groupe: pmForm.groupe || machine.groupe || null, frequence: pmForm.frequence,
-      tolerance_jours: Math.max(0, Number(pmForm.tolerance_jours || defaultPmTolerance(pmForm.frequence, "7"))), date_prevue: pmForm.date_prevue,
+      tolerance_jours: nextTolerance, date_prevue: pmForm.date_prevue,
       mois: pmForm.date_prevue.slice(0, 7), annee: Number(pmForm.date_prevue.slice(0, 4)),
       id_sop: pmForm.id_sop ? Number(pmForm.id_sop) : null, statut: pmForm.statut,
-      commentaire: pmForm.commentaire || null, motif_report: pmForm.motif_report || null,
+      commentaire: pmForm.commentaire || null, motif_report: scheduleChanged ? pmForm.motif_report.trim() : (pmForm.motif_report.trim() || existingPm?.motif_report || null),
       responsable: pmForm.responsable || user?.email || null,
       service_intervenant: pmForm.service_intervenant || null,
       date_modification: stamp(), source: "sophal-gmao"
@@ -1395,7 +1423,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["WO","Date","Unité","Machine","Area","Problème","Service","Technicien","Pièces consommées","Demande magasin · suivi","Downtime","Statut","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredBreakdowns.slice(0,breakdownDisplayLimit).map(x=><tr key={x.id}><td><strong>{x.wo}</strong></td><td>{x.date_panne} {x.heure_panne}</td><td>{x.unite}</td><td>{x.machine}</td><td>{x.area||"—"}</td><td className="eng-cell-long">{x.probleme}</td><td>{x.service||"—"}</td><td>{x.technicien||"—"}</td><td className="eng-cell-long">{x.pieces_consommees||"—"}</td><td className="eng-cell-long">{linkedRequestSummary(x.id)}</td><td>{(x.downtime||0)+" min"}</td><td><StatusPill value={x.statut}/></td><td><button className="eng-icon-btn" onClick={()=>openBreakdown(x)} title={translateEngineeringUi("Modifier",stockLang)}><Pencil size={14}/></button></td></tr>)}</tbody></table>{!filteredBreakdowns.length&&<Empty text="Aucune panne ne correspond aux filtres."/ >}</div>{filteredBreakdowns.length>breakdownDisplayLimit&&<div className="eng-history-more"><span>{Math.min(breakdownDisplayLimit,filteredBreakdowns.length)} / {filteredBreakdowns.length}</span><button type="button" className="eng-secondary" onClick={()=>setBreakdownDisplayLimit(v=>Math.min(v+100,filteredBreakdowns.length))}><Tx value={"Afficher les 100 suivantes"}/></button><button type="button" className="eng-secondary" onClick={()=>setBreakdownDisplayLimit(filteredBreakdowns.length)}><Tx value={"Tout afficher"}/></button></div>}
         </section></details>}
 
-        {tab==="pm"&&<><section className="eng-kpis"><Kpi icon={<CalendarDays/>} label="PM à venir" value={pmUpcoming.toLocaleString("fr-FR")}/><Kpi icon={<Clock3/>} label="Dans la tolérance" value={pmWithinTolerance.toLocaleString("fr-FR")}/><Kpi icon={<AlertTriangle/>} label="Fin de tolérance proche" value={pmDueSoon.toLocaleString("fr-FR")}/><Kpi icon={<AlertTriangle/>} label="Hors tolérance" value={pmOverdue.toLocaleString("fr-FR")}/></section><section className="eng-panel"><PanelTitle title={editingPmId?"Modifier le planning PM":"Planifier une maintenance préventive"} meta="Machine · fréquence · tolérance · responsable · service · SOP"/>
+        {tab==="pm"&&<><section className="eng-kpis"><Kpi icon={<CalendarDays/>} label="PM à venir" value={pmUpcoming.toLocaleString("fr-FR")}/><Kpi icon={<Clock3/>} label="Dans la tolérance" value={pmWithinTolerance.toLocaleString("fr-FR")}/><Kpi icon={<AlertTriangle/>} label="Fin de tolérance proche" value={pmDueSoon.toLocaleString("fr-FR")}/><Kpi icon={<AlertTriangle/>} label="Hors tolérance" value={pmOverdue.toLocaleString("fr-FR")}/></section><EngineeringPmCalendar rows={pmMonitoring} historyRows={pmScheduleHistory} units={engineeringUnits} lang={stockLang} canEdit={canPlanPM} onEdit={openPM}/><section className="eng-panel"><PanelTitle title={editingPmId?"Modifier le planning PM":"Planifier une maintenance préventive"} meta="Machine · fréquence · tolérance · responsable · service · SOP"/>
           <form className="eng-form" onSubmit={savePM}>
             <Field label="Unité"><select value={pmForm.unite} onChange={e=>setPmForm({...pmForm,unite:e.target.value,machine_tag:""})}><option value=""><Tx value={"Sélectionner..."}/></option>{engineeringUnits.map(x=><option key={x} value={x}>{x}</option>)}</select></Field>
             <Field label="Machine *"><select required value={pmForm.machine_tag} onChange={e=>{const m=machineByTag.get(e.target.value);setPmForm(v=>({...v,machine_tag:e.target.value,unite:m?.unite||v.unite,groupe:m?.groupe||v.groupe}));}}><option value=""><Tx value={"Sélectionner..."}/></option>{machines.filter(x=>!pmForm.unite||x.unite===pmForm.unite).map(x=><option key={x.org_equipment_id} value={x.tag}>{x.tag} · {x.designation}</option>)}</select></Field>
@@ -1408,7 +1436,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <Field label="Statut"><select value={pmForm.statut} onChange={e=>setPmForm({...pmForm,statut:e.target.value})}><option value="Planifiée"><Tx value={"Planifiée"}/></option><option value="Reportée"><Tx value={"Reportée"}/></option><option value="Annulée"><Tx value={"Annulée"}/></option></select></Field>
             <Field label="SOP associée"><select value={pmForm.id_sop} onChange={e=>setPmForm({...pmForm,id_sop:e.target.value})}><option value=""><Tx value={"Aucune"}/></option>{sops.map(x=><option key={x.id} value={x.id}>{x.code} · {x.titre}</option>)}</select></Field>
             <Field label="Commentaire" wide><textarea rows={2} value={pmForm.commentaire} onChange={e=>setPmForm({...pmForm,commentaire:e.target.value})}/></Field>
-            <Field label="Motif de report" wide><textarea rows={2} value={pmForm.motif_report} onChange={e=>setPmForm({...pmForm,motif_report:e.target.value})}/></Field>
+            <Field label={editingPmId ? "Justification obligatoire si date / tolérance modifiée" : "Motif de report"} wide><textarea rows={2} value={pmForm.motif_report} onChange={e=>setPmForm({...pmForm,motif_report:e.target.value})}/></Field>
             <div className="eng-form-actions">{editingPmId&&<button type="button" className="eng-secondary" onClick={()=>openPM()}><Tx value={"Annuler modification"}/></button>}<button type="submit" className="eng-primary" disabled={busy||!canPlanPM}><Save size={15}/> {editingPmId?"Mettre à jour la PM":"Planifier PM"}</button></div>
           </form>
         </section><section className="eng-panel"><PanelTitle title={translateEngineeringUi("Enregistrer une exécution PM",stockLang)} meta="Technicien · dates · downtime · commentaire"/>
@@ -1422,7 +1450,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <div className="eng-form-actions"><button type="submit" className="eng-primary" disabled={busy||!completeForm.pmId||!completeForm.technicien.trim()}><CheckCircle2 size={15}/> Valider l'exécution</button></div>
           </form>
         </section><details className="eng-history-collapse"><summary><span>{translateEngineeringUi("Planning PM",stockLang)} · {filteredPM.length}</span><span className="eng-collapse-action"><Tx value={"Afficher / Réduire"}/></span></summary><section className="eng-panel"><PanelTitle title={translateEngineeringUi("Planning PM",stockLang)} meta={Math.min(filteredPM.length,pmDisplayLimit)+" affichées / "+filteredPM.length+" programmées · suivi calculé sans modifier les statuts enregistrés"}/>
-          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Tag","Désignation","Unité","Fréquence","Date prévue","Fin tolérance","Rappel J-2","SOP associée","Responsable","Service","Suivi calculé","Statut enregistré","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredPM.slice(0,pmDisplayLimit).map(x=><tr key={x.id}><td><strong>{x.machine_tag}</strong></td><td>{x.machine_designation||"—"}</td><td>{x.unite}</td><td>{x.frequence}</td><td>{x.date_prevue}</td><td>{x.timing.toleranceEnd||"—"}</td><td>{x.timing.reminderDate||"—"}</td><td>{sops.find(s=>String(s.id)===String(x.id_sop))?.code||"—"}</td><td>{x.responsable||"—"}</td><td>{x.service_intervenant||"—"}</td><td><StatusPill value={x.timing.status}/></td><td><StatusPill value={x.statut}/></td><td>{canPlanPM&&<button className="eng-icon-btn" onClick={()=>openPM(x)} title={translateEngineeringUi("Modifier",stockLang)}><Pencil size={14}/></button>}</td></tr>)}</tbody></table></div>{filteredPM.length>pmDisplayLimit&&<div className="eng-history-more"><span>{Math.min(pmDisplayLimit,filteredPM.length)} / {filteredPM.length}</span><button type="button" className="eng-secondary" onClick={()=>setPmDisplayLimit(v=>Math.min(v+100,filteredPM.length))}><Tx value={"Afficher les 100 suivantes"}/></button><button type="button" className="eng-secondary" onClick={()=>setPmDisplayLimit(filteredPM.length)}><Tx value={"Tout afficher"}/></button></div>}<p className="eng-help">Le suivi est calculé à partir de la date prévue et de la tolérance déjà enregistrée sur chaque PM. Le rappel J-2 correspond à deux jours avant la fin de tolérance. Aucun statut historique ni aucune date ne sont automatiquement modifiés. Les règles spécifiques U3/1 restent à traiter selon le planner de campagne.</p>
+          <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Tag","Désignation","Unité","Fréquence","Date prévue","Début tolérance","Fin tolérance","Rappel J-2","SOP associée","Responsable","Service","Suivi calculé","Statut enregistré","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredPM.slice(0,pmDisplayLimit).map(x=><tr key={x.id}><td><strong>{x.machine_tag}</strong></td><td>{x.machine_designation||"—"}</td><td>{x.unite}</td><td>{x.frequence}</td><td>{x.date_prevue}</td><td>{x.timing.toleranceStart||"—"}</td><td>{x.timing.toleranceEnd||"—"}</td><td>{x.timing.reminderDate||"—"}</td><td>{sops.find(s=>String(s.id)===String(x.id_sop))?.code||"—"}</td><td>{x.responsable||"—"}</td><td>{x.service_intervenant||"—"}</td><td><StatusPill value={x.timing.status}/></td><td><StatusPill value={x.statut}/></td><td>{canPlanPM&&<button className="eng-icon-btn" onClick={()=>openPM(x)} title={translateEngineeringUi("Modifier",stockLang)}><Pencil size={14}/></button>}</td></tr>)}</tbody></table></div>{filteredPM.length>pmDisplayLimit&&<div className="eng-history-more"><span>{Math.min(pmDisplayLimit,filteredPM.length)} / {filteredPM.length}</span><button type="button" className="eng-secondary" onClick={()=>setPmDisplayLimit(v=>Math.min(v+100,filteredPM.length))}><Tx value={"Afficher les 100 suivantes"}/></button><button type="button" className="eng-secondary" onClick={()=>setPmDisplayLimit(filteredPM.length)}><Tx value={"Tout afficher"}/></button></div>}<p className="eng-help">Le suivi utilise la fenêtre date prévue ± tolérance enregistrée. Le rappel J-2 est calculé deux jours avant la fin de cette fenêtre. Aucun statut historique ni aucune date ne sont automatiquement modifiés. Les règles spécifiques U3/1 restent à traiter selon le planner de campagne.</p>
         </section></details><details className="eng-history-collapse"><summary><span>{translateEngineeringUi("Historique des PM réalisées",stockLang)} · {completed.length}</span><span className="eng-collapse-action"><Tx value={"Afficher / Réduire"}/></span></summary><section className="eng-panel"><PanelTitle title={translateEngineeringUi("Historique des PM réalisées",stockLang)} meta={Math.min(completed.length,completedPmDisplayLimit)+" affichées / "+completed.length+" exécutions"}/><DataTable headers={["Machine","Unité","Date prévue","Début","Fin","Technicien","Downtime","Ponctualité","SOP associée","Commentaire"]} rows={completed.slice(0,completedPmDisplayLimit).map(x=>{const parentPm=planned.find(p=>String(p.id)===String(x.id_pm_prog));const linkedSop=sops.find(s=>String(s.id)===String(parentPm?.id_sop));return [x.machine_tag,x.unite,x.date_prevue,x.date_debut,x.date_fin,x.technicien,(x.downtime||0)+" min",x.ponctualite,linkedSop?.code||"—",x.commentaire];})}/>{completed.length>completedPmDisplayLimit&&<div className='eng-history-more'><span>{Math.min(completedPmDisplayLimit,completed.length)} / {completed.length}</span><button type='button' className='eng-secondary' onClick={()=>setCompletedPmDisplayLimit(v=>Math.min(v+100,completed.length))}><Tx value={'Afficher les 100 suivantes'}/></button><button type='button' className='eng-secondary' onClick={()=>setCompletedPmDisplayLimit(completed.length)}><Tx value={'Tout afficher'}/></button></div>}</section></details></>}
 
         {tab==="operating"&&<><section className="eng-panel"><PanelTitle title={translateEngineeringUi("Saisie Operating Time",stockLang)} meta="Temps planifié · marche · arrêt · commentaire"/>
