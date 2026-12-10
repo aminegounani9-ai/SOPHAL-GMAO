@@ -1,7 +1,8 @@
-const CACHE_NAME = "sophal-gmao-shell-v1";
+const CACHE_NAME = "sophal-gmao-shell-v3";
 const APP_SHELL = [
   "/",
-  "/stock-pro/manifest.webmanifest",
+  "/stock-pro/manifest.webmanifest?v=3",
+  "/stock-pro/pwa-icon.svg?v=3",
   "/stock-pro/sophal-mark.svg",
   "/stock-pro/icon-192.svg",
   "/stock-pro/icon-512.svg"
