@@ -120,8 +120,8 @@ export default function OrganizationManagement({ companyId, members, currentUser
       const selectedServiceIds=selectedChildIds;
       const movedIn=selectedServiceIds.filter(id=>!currentServiceIds.includes(id));
       const detached=currentServiceIds.filter(id=>!selectedServiceIds.includes(id));
-      const affectedUnitIds=units.filter(x=>movedIn.includes(x.service_id)||detached.includes(x.service_id)).map(x=>x.id);
-      if(equipment.some(x=>x.source_system==="engineering"&&affectedUnitIds.includes(x.unit_id))){
+      const affectedUnitIds=units.filter(x=>!!x.service_id&&(movedIn.includes(x.service_id)||detached.includes(x.service_id))).map(x=>x.id);
+      if(equipment.some(x=>x.source_system==="engineering"&&!!x.unit_id&&affectedUnitIds.includes(x.unit_id))){
         onNotice("error",tx("Modification bloquée : des équipements Engineering dépendent des services déplacés ou détachés. Réaffectez-les d’abord depuis le module Équipements.","Change blocked: Engineering-managed equipment depends on services being moved or detached. Reassign it first in the Equipment module.","تم إيقاف التعديل: توجد معدات Engineering مرتبطة بالمصالح المراد نقلها أو فصلها. أعد تعيينها أولاً من وحدة المعدات."));return;
       }
     }
@@ -130,7 +130,7 @@ export default function OrganizationManagement({ companyId, members, currentUser
       const changed=[...currentUnitIds.filter(id=>!selectedChildIds.includes(id)),...selectedChildIds.filter(id=>!currentUnitIds.includes(id))];
       const targetSiteId=form.site_id;
       const oldSiteId=services.find(x=>x.id===editingId)?.site_id;
-      if((changed.length||oldSiteId!==targetSiteId)&&equipment.some(x=>x.source_system==="engineering"&&currentUnitIds.concat(selectedChildIds).includes(x.unit_id))){
+      if((changed.length||oldSiteId!==targetSiteId)&&equipment.some(x=>x.source_system==="engineering"&&!!x.unit_id&&currentUnitIds.concat(selectedChildIds).includes(x.unit_id))){
         onNotice("error",tx("Modification bloquée : des équipements Engineering sont liés aux unités de ce service. Réaffectez-les depuis Engineering avant de changer leur rattachement.","Change blocked: Engineering-managed equipment is linked to units in this service. Reassign it in Engineering before changing these relationships.","تم إيقاف التعديل: توجد معدات Engineering مرتبطة بوحدات هذه المصلحة. أعد تعيينها من Engineering قبل تغيير الارتباطات."));return;
       }
     }
