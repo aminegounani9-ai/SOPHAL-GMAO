@@ -3,7 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Clock3, History, ListFilter } 
 
 type PmRow = Record<string, any>;
 type Language = "fr" | "en" | "ar";
-type ViewMode = "month" | "week" | "day" | "list";
+type ViewMode = "month" | "quarter" | "year" | "week" | "day" | "list";
 
 type Props = {
   rows: PmRow[];
@@ -34,6 +34,7 @@ const mondayOf = (value: string) => {
   return toIso(d);
 };
 const monthStart = (value: string) => value.slice(0, 7) + "-01";
+const monthEnd = (value: string) => { const d = parseIso(monthStart(value)); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); return toIso(d); };
 const localeFor = (lang: Language) => lang === "ar" ? "ar-DZ" : lang === "en" ? "en-GB" : "fr-FR";
 const dateLabel = (value: string, lang: Language, options: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short" }) =>
   new Intl.DateTimeFormat(localeFor(lang), { timeZone: "UTC", ...options }).format(parseIso(value));
@@ -65,20 +66,27 @@ export default function EngineeringPmCalendar({ rows, historyRows, units, lang, 
   const [view, setView] = useState<ViewMode>("month");
   const [anchor, setAnchor] = useState(isoToday);
   const [unit, setUnit] = useState("");
+  const [equipment, setEquipment] = useState("");
   const [responsible, setResponsible] = useState("");
+  const [service, setService] = useState("");
   const [status, setStatus] = useState("");
   const today = isoToday();
 
   const responsibles = useMemo(() => Array.from(new Set(rows.map(row => String(row.responsable || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [rows]);
+  const equipmentTags = useMemo(() => Array.from(new Set(rows.map(row => String(row.machine_tag || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [rows]);
+  const services = useMemo(() => Array.from(new Set(rows.map(row => String(row.service_intervenant || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [rows]);
   const filtered = useMemo(() => rows.filter(row =>
     (!unit || String(row.unite || "") === unit) &&
+    (!equipment || String(row.machine_tag || "") === equipment) &&
     (!responsible || String(row.responsable || "") === responsible) &&
+    (!service || String(row.service_intervenant || "") === service) &&
     (!status || String(row.timing?.status || "") === status)
   ), [rows, unit, responsible, status]);
 
   const days = useMemo(() => {
     if (view === "day") return [anchor];
     if (view === "week") return Array.from({ length: 7 }, (_, i) => shiftIso(mondayOf(anchor), i));
+    if (view === "quarter" || view === "year" || view === "list") return [];
     const first = mondayOf(monthStart(anchor));
     return Array.from({ length: 42 }, (_, i) => shiftIso(first, i));
   }, [anchor, view]);
@@ -87,14 +95,17 @@ export default function EngineeringPmCalendar({ rows, historyRows, units, lang, 
     ? dateLabel(anchor, lang, { weekday: "long", day: "2-digit", month: "long", year: "numeric" })
     : view === "week"
       ? dateLabel(days[0], lang) + " – " + dateLabel(days[6], lang, { day: "2-digit", month: "short", year: "numeric" })
-      : new Intl.DateTimeFormat(localeFor(lang), { month: "long", year: "numeric", timeZone: "UTC" }).format(parseIso(anchor));
+      : view === "quarter"
+        ? text(lang, "Trimestre ", "Quarter ", "الثلاثي ") + (Math.floor(parseIso(anchor).getUTCMonth() / 3) + 1) + " · " + parseIso(anchor).getUTCFullYear()
+        : view === "year" ? String(parseIso(anchor).getUTCFullYear())
+          : new Intl.DateTimeFormat(localeFor(lang), { month: "long", year: "numeric", timeZone: "UTC" }).format(parseIso(anchor));
 
   const move = (direction: number) => {
     if (view === "day") setAnchor(shiftIso(anchor, direction));
     else if (view === "week") setAnchor(shiftIso(anchor, direction * 7));
     else {
       const d = parseIso(monthStart(anchor));
-      d.setUTCMonth(d.getUTCMonth() + direction);
+      d.setUTCMonth(d.getUTCMonth() + direction * (view === "quarter" ? 3 : view === "year" ? 12 : 1));
       setAnchor(toIso(d));
     }
   };
@@ -127,6 +138,27 @@ export default function EngineeringPmCalendar({ rows, historyRows, units, lang, 
     </article>;
   };
 
+  const renderMiniMonth = (monthValue: string) => {
+    const start = monthStart(monthValue);
+    const firstDay = parseIso(start);
+    const offset = (firstDay.getUTCDay() + 6) % 7;
+    const dayCount = Number(monthEnd(start).slice(8, 10));
+    const cellCount = Math.ceil((offset + dayCount) / 7) * 7;
+    const cells = Array.from({ length: cellCount }, (_, index) => shiftIso(mondayOf(start), index));
+    const title = new Intl.DateTimeFormat(localeFor(lang), { month: "long", year: "numeric", timeZone: "UTC" }).format(firstDay);
+    return <section className="eng-pmcal-mini-month" key={start}>
+      <button type="button" className="eng-pmcal-mini-title" onClick={() => { setAnchor(start); setView("month"); }}>{title}</button>
+      <div className="eng-pmcal-mini-weekdays">{(lang === "en" ? ["M","T","W","T","F","S","S"] : lang === "ar" ? ["ن","ث","ر","خ","ج","س","ح"] : ["L","M","M","J","V","S","D"]).map((label, index) => <span key={index}>{label}</span>)}</div>
+      <div className="eng-pmcal-mini-days">{cells.map(day => {
+        const count = eventsFor(day).length;
+        const outside = day.slice(0, 7) !== start.slice(0, 7);
+        return <button type="button" key={day} className={[day === today ? "is-today" : "", outside ? "is-outside" : "", count ? "has-events" : ""].filter(Boolean).join(" ")} onClick={() => { setAnchor(day); setView("day"); }} title={count + " PM"}>
+          <span>{parseIso(day).getUTCDate()}</span>{count > 0 && <i>{count > 9 ? "9+" : count}</i>}
+        </button>;
+      })}</div>
+    </section>;
+  };
+
   const historyValue = (value: any, key: string) => {
     if (key === "tolerance_jours") return value == null ? "—" : "±" + value + " " + text(lang, "jours", "days", "أيام");
     return value || "—";
@@ -153,10 +185,22 @@ export default function EngineeringPmCalendar({ rows, historyRows, units, lang, 
           {units.map(value => <option key={value} value={value}>{value}</option>)}
         </select>
       </label>
-      <label><span>{text(lang, "Responsable", "Responsible", "المسؤول")}</span>
+      <label><span>{text(lang, "Équipement", "Equipment", "المعدة")}</span>
+        <select value={equipment} onChange={e => setEquipment(e.target.value)}>
+          <option value="">{text(lang, "Tous les équipements", "All equipment", "كل المعدات")}</option>
+          {equipmentTags.map(value => <option key={value} value={value}>{value}</option>)}
+        </select>
+      </label>
+      <label><span>{text(lang, "Responsable / technicien", "Responsible / technician", "المسؤول / التقني")}</span>
         <select value={responsible} onChange={e => setResponsible(e.target.value)}>
           <option value="">{text(lang, "Tous les responsables", "All responsible", "كل المسؤولين")}</option>
           {responsibles.map(value => <option key={value} value={value}>{value}</option>)}
+        </select>
+      </label>
+      <label><span>{text(lang, "Service", "Service", "المصلحة")}</span>
+        <select value={service} onChange={e => setService(e.target.value)}>
+          <option value="">{text(lang, "Tous les services", "All services", "كل المصالح")}</option>
+          {services.map(value => <option key={value} value={value}>{value}</option>)}
         </select>
       </label>
       <label><span>{text(lang, "Suivi calculé", "Calculated status", "الحالة المحسوبة")}</span>
@@ -175,8 +219,8 @@ export default function EngineeringPmCalendar({ rows, historyRows, units, lang, 
         <strong>{rangeLabel}</strong>
       </div>
       <div className="eng-pmcal-views">
-        {(["month", "week", "day", "list"] as ViewMode[]).map(mode => <button type="button" key={mode} className={view === mode ? "is-active" : ""} onClick={() => setView(mode)}>
-          {mode === "month" ? text(lang, "Mois", "Month", "شهر") : mode === "week" ? text(lang, "Semaine", "Week", "أسبوع") : mode === "day" ? text(lang, "Jour", "Day", "يوم") : text(lang, "Liste", "List", "قائمة")}
+        {(["month", "quarter", "year", "week", "day", "list"] as ViewMode[]).map(mode => <button type="button" key={mode} className={view === mode ? "is-active" : ""} onClick={() => setView(mode)}>
+          {mode === "month" ? text(lang, "Mois", "Month", "شهر") : mode === "quarter" ? text(lang, "Trimestre", "Quarter", "ثلاثي") : mode === "year" ? text(lang, "Année", "Year", "سنة") : mode === "week" ? text(lang, "Semaine", "Week", "أسبوع") : mode === "day" ? text(lang, "Jour", "Day", "يوم") : text(lang, "Liste", "List", "قائمة")}
         </button>)}
       </div>
     </div>
@@ -184,6 +228,16 @@ export default function EngineeringPmCalendar({ rows, historyRows, units, lang, 
     {view === "list" ? <div className="eng-pmcal-list">
       {filtered.length ? [...filtered].sort((a, b) => String(a.date_prevue).localeCompare(String(b.date_prevue))).map(eventCard) :
         <p className="eng-pmcal-empty">{text(lang, "Aucune PM ne correspond aux filtres.", "No PM matches these filters.", "لا توجد خطط مطابقة للتصفية.")}</p>}
+    </div> : (view === "quarter" || view === "year") ? <div className={`eng-pmcal-mini-grid is-${view}`}>
+      {(() => {
+        const base = parseIso(anchor);
+        const startMonth = view === "quarter" ? Math.floor(base.getUTCMonth() / 3) * 3 : 0;
+        const count = view === "quarter" ? 3 : 12;
+        return Array.from({ length: count }, (_, index) => {
+          const d = new Date(Date.UTC(base.getUTCFullYear(), startMonth + index, 1));
+          return renderMiniMonth(toIso(d));
+        });
+      })()}
     </div> : <div className={`eng-pmcal-grid is-${view}`}>
       {view !== "day" && ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((day, index) =>
         <div className="eng-pmcal-weekday" key={day}>{lang === "en" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][index] : lang === "ar" ? ["اثن", "ثلا", "أرب", "خمي", "جمع", "سبت", "أحد"][index] : day}</div>
