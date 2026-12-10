@@ -8,7 +8,6 @@ import { supabase } from "./lib/supabase";
 import { fetchAllRows } from "./lib/fetchAllRows";
 import "./OwnerControlCenter.css";
 
-const OWNER_ID = "710901a9-7967-45ab-8e5a-038da8081ce2";
 const PAGE_SIZE = 100;
 
 type Lang = "fr" | "en" | "ar";
@@ -168,10 +167,10 @@ function saveBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-export default function OwnerControlCenter({ userId, lang = "fr" }: { userId: string; lang?: Lang }) {
+export default function OwnerControlCenter({ userId, isPlatformOwner, lang = "fr" }: { userId: string; isPlatformOwner: boolean; lang?: Lang }) {
   const t = labels[lang];
   const token=(value:string)=>{const map:Record<string,[string,string,string]>={active:["Actif","Active","نشط"],inactive:["Inactif","Inactive","غير نشط"],disabled:["Désactivé","Disabled","معطل"],success:["Réussi","Success","ناجح"],failed:["Échec","Failed","فشل"],error:["Erreur","Error","خطأ"],warning:["Avertissement","Warning","تحذير"],critical:["Critique","Critical","حرج"],pending:["En attente","Pending","قيد الانتظار"],queued:["En file","Queued","في قائمة الانتظار"],building:["Build en cours","Building","جارٍ البناء"],deploying:["Déploiement en cours","Deploying","جارٍ النشر"],deployed:["Déployé","Deployed","تم النشر"],production:["Production","Production","الإنتاج"],preview:["Prévisualisation","Preview","معاينة"]};const key=String(value||"").toLowerCase();const found=map[key];return found?(lang==="ar"?found[2]:lang==="en"?found[1]:found[0]):value;};
-  const isOwner = userId === OWNER_ID;
+  const isOwner = isPlatformOwner;
   const [rows, setRows] = useState<AuditLog[]>([]);
   const [securityEvents, setSecurityEvents] = useState<SecurityEvent[]>([]);
   const [appErrors, setAppErrors] = useState<AppError[]>([]);
@@ -206,21 +205,17 @@ export default function OwnerControlCenter({ userId, lang = "fr" }: { userId: st
     finally { setUsersLoading(false); }
   },[isOwner,t.error]);
 
-  async function manageUser(user:ManagedAuthUser,action:"disable"|"enable"|"delete") {
-    if(!supabase||!isOwner||user.id===OWNER_ID)return;
+  async function manageUser(user:ManagedAuthUser,action:"disable"|"enable") {
+    if(!supabase||!isOwner||user.id===userId||user.memberships.some(m=>m.role==="owner"))return;
     if(action==="disable"&&!window.confirm(t.confirmDisable))return;
     if(action==="enable"&&!window.confirm(t.confirmEnable))return;
-    if(action==="delete") {
-      const typed=window.prompt(t.deletePrompt);
-      if(typed!=="DELETE USER")return;
-    }
     setUserActionBusy(user.id);
     setError("");setMessage("");
     try {
       const {data,error}=await supabase.functions.invoke("owner-user-admin",{body:{action,user_id:user.id}});
       if(error) throw error;
       if(data?.error) throw new Error(data.error);
-      setMessage(action==="disable"?t.userDisabled:action==="enable"?t.userEnabled:t.userDeleted);
+      setMessage(action==="disable"?t.userDisabled:t.userEnabled);
       await loadManagedUsers();
     } catch(e:any) { setError(t.error+(e?.message||"User action failed")); }
     finally { setUserActionBusy(""); }
@@ -492,7 +487,7 @@ export default function OwnerControlCenter({ userId, lang = "fr" }: { userId: st
       <div className="owner-card-head"><div><h2><Users size={18}/> {t.usersTitle}</h2><p>{t.usersDesc}</p></div><button className="owner-refresh" type="button" onClick={()=>void loadManagedUsers()} disabled={usersLoading||!!userActionBusy}><RefreshCw size={15}/>{t.refresh}</button></div>
       <div className="owner-user-toolbar"><input value={userSearch} onChange={e=>setUserSearch(e.target.value)} placeholder={t.usersSearch}/><span>{filteredManagedUsers.length} / {managedUsers.length}</span></div>
       <div className="owner-table-wrap"><table className="owner-table"><thead><tr><th>{t.userEmail}</th><th>{t.userCompanies}</th><th>{t.userLastLogin}</th><th>{t.userStatus}</th><th>{t.userActions}</th></tr></thead><tbody>
-       {usersLoading&&!managedUsers.length?<tr><td colSpan={5} className="owner-empty">{t.loading}</td></tr>:filteredManagedUsers.length?filteredManagedUsers.map(u=>{const protectedUser=u.id===OWNER_ID||u.memberships.some(m=>m.role==="owner");return <tr key={u.id}><td><b>{u.full_name||u.email||"—"}</b><small className="owner-user-email">{u.email}</small><small className="owner-id">{u.id}</small></td><td>{u.memberships.length?u.memberships.map(m=><div className="owner-user-membership" key={m.company_id}><b>{m.company_name}</b><small>{m.role} · {m.is_active?t.active:t.disabled}</small></div>):"—"}</td><td>{u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString(lang==="ar"?"ar-DZ":lang==="en"?"en-GB":"fr-FR"):"—"}</td><td><span className={"owner-user-state "+(u.is_disabled?"is-disabled":"is-active")}>{u.is_disabled?t.disabled:t.active}</span></td><td><div className="owner-user-actions">{!protectedUser&&(u.is_disabled?<button type="button" onClick={()=>void manageUser(u,"enable")} disabled={!!userActionBusy}><UserCheck size={14}/>{t.enable}</button>:<button type="button" onClick={()=>void manageUser(u,"disable")} disabled={!!userActionBusy}><UserX size={14}/>{t.disable}</button>)}{!protectedUser&&<button type="button" className="is-danger" onClick={()=>void manageUser(u,"delete")} disabled={!!userActionBusy}><Trash2 size={14}/>{t.deleteUser}</button>}{userActionBusy===u.id&&<small>{t.loading}</small>}</div></td></tr>}):<tr><td colSpan={5} className="owner-empty">{t.noUsers}</td></tr>}
+       {usersLoading&&!managedUsers.length?<tr><td colSpan={5} className="owner-empty">{t.loading}</td></tr>:filteredManagedUsers.length?filteredManagedUsers.map(u=>{const protectedUser=u.id===userId||u.memberships.some(m=>m.role==="owner");return <tr key={u.id}><td><b>{u.full_name||u.email||"—"}</b><small className="owner-user-email">{u.email}</small><small className="owner-id">{u.id}</small></td><td>{u.memberships.length?u.memberships.map(m=><div className="owner-user-membership" key={m.company_id}><b>{m.company_name}</b><small>{m.role} · {m.is_active?t.active:t.disabled}</small></div>):"—"}</td><td>{u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString(lang==="ar"?"ar-DZ":lang==="en"?"en-GB":"fr-FR"):"—"}</td><td><span className={"owner-user-state "+(u.is_disabled?"is-disabled":"is-active")}>{u.is_disabled?t.disabled:t.active}</span></td><td><div className="owner-user-actions">{!protectedUser&&(u.is_disabled?<button type="button" onClick={()=>void manageUser(u,"enable")} disabled={!!userActionBusy}><UserCheck size={14}/>{t.enable}</button>:<button type="button" onClick={()=>void manageUser(u,"disable")} disabled={!!userActionBusy}><UserX size={14}/>{t.disable}</button>)}{userActionBusy===u.id&&<small>{t.loading}</small>}</div></td></tr>}):<tr><td colSpan={5} className="owner-empty">{t.noUsers}</td></tr>}
       </tbody></table></div>
       <p className="owner-setup-note">{t.protectedOwner}</p>
     </section>
