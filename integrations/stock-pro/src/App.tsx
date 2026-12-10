@@ -239,6 +239,7 @@ export default function App() {
   },[session?.user?.id,session?.user?.email,company?.id]);
 
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isPlatformOwner, setIsPlatformOwner] = useState(false);
   const [inviteFlow] = useState(() => new URLSearchParams(window.location.search).get("invite") === "1");
   const [search, setSearch] = useState("");
   const [spareFocusId,setSpareFocusId]=useState<string|null>(null);
@@ -572,7 +573,7 @@ export default function App() {
     if (!(memberships ?? []).length) {
       const {data: pendingMemberships,error: pendingError}=await supabase!.from("company_members").select("company_id").eq("user_id",userId).eq("company_id",SOPHAL_COMPANY_ID).eq("is_active",false).limit(1);
       setAccessPending(!pendingError&&Boolean(pendingMemberships?.length));
-      setCompany(null); setCurrentRole("viewer"); setIsAdmin(false); setModulePermissions({}); return;
+      setCompany(null); setCurrentRole("viewer"); setIsAdmin(false); setIsPlatformOwner(false); setModulePermissions({}); return;
     }
     setAccessPending(false);
     const {data,error: companyError} = await fetchAllRows(() => supabase!.from("companies").select("id,name,currency_code,legal_name,tax_number,phone,email,address,city,country,brand_display_name,brand_logo_url,brand_primary_color,brand_secondary_color,brand_accent_color,custom_domain,custom_domain_status").eq("id",SOPHAL_COMPANY_ID));
@@ -583,6 +584,7 @@ export default function App() {
     setBrandLogoFile(null);
     setSettingsForm({name:chosen?.name||"",legal_name:chosen?.legal_name||"",tax_number:chosen?.tax_number||"",phone:chosen?.phone||"",email:chosen?.email||"",address:chosen?.address||"",city:chosen?.city||"",country:chosen?.country||"Algeria",currency_code:chosen?.currency_code||"DZD",brand_display_name:chosen?.brand_display_name||"",brand_logo_url:chosen?.brand_logo_url||"",brand_primary_color:chosen?.brand_primary_color||"#315FAE",brand_secondary_color:chosen?.brand_secondary_color||"#1E3A5F",brand_accent_color:chosen?.brand_accent_color||"#38A6A0",custom_domain:chosen?.custom_domain||"",custom_domain_status:chosen?.custom_domain_status||"not_configured"});
     const baseRole = chosen ? ((memberships ?? [])[0]?.role || "viewer") : "viewer";
+    setIsPlatformOwner(baseRole === "owner");
     const {data:assignedRoleRows,error:assignedRoleError}=await supabase!.from("user_role_assignments").select("role_key").eq("company_id",SOPHAL_COMPANY_ID).eq("user_id",userId);
     if(assignedRoleError)throw assignedRoleError;
     const roleRank:Record<string,number>={owner:100,admin:100,director:90,manager:80,supervisor:70,warehouse_manager:65,production_supervisor:65,shift_leader:60,maintenance_planner:45,reliability_engineer:45,technician:40,warehouse:40,storekeeper:35,stock_controller:35,procurement_officer:35,quality_officer:35,project_responsible:35,civil_work_technician:30,helper:20,viewer_auditor:10,viewer:10,staff:10,sales:10,document_controller:10};
@@ -631,7 +633,7 @@ export default function App() {
     const {data:{subscription}} = supabase.auth.onAuthStateChange((event,next) => {
       if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
       setSession(next);
-      if (!next) { setCompany(null); setProducts([]); setModulePermissions({});setHasProjectAccess(false); }
+      if (!next) { setCompany(null); setProducts([]); setModulePermissions({});setHasProjectAccess(false);setIsPlatformOwner(false);setIsAdmin(false);setCurrentRole("viewer"); }
     });
     return () => subscription.unsubscribe();
   }, [loadSophalAccess]);
@@ -1086,7 +1088,7 @@ export default function App() {
   const canViewEngineeringPage=(key:string)=>accessFor(key).canView;
   const canViewNavigationItem=(item:(typeof nav)[number])=>{
     if(ENGINEERING_MODULE_KEYS.includes(item.id as (typeof ENGINEERING_MODULE_KEYS)[number]))return canViewEngineeringPage(item.id);
-    if(item.id==="ownerCenter")return session?.user?.id==="710901a9-7967-45ab-8e5a-038da8081ce2";
+    if(item.id==="ownerCenter")return isPlatformOwner;
     if(isDemoSession&&["users","organization","settings","ownerCenter"].includes(item.id))return false;
     if(isDemoSession&&item.id==="projects")return true;
     if(item.id==="dashboard")return true;
@@ -1153,7 +1155,7 @@ export default function App() {
         <Suspense fallback={<ModuleLoading/>}>
         <ModuleErrorBoundary resetKey={page} lang={lang}>
         {page.startsWith("eng")&&<EngineeringApp companyId={company.id} sharedUser={session.user} brandPrimary={company.brand_primary_color} brandAccent={company.brand_accent_color} embedded hideNavigation initialTab={({engDashboard:"dashboard",engSettings:"settings",engPeople:"people",engBreakdowns:"breakdowns",engBreakdownList:"breakdownList",engStats:"stats",engPm:"pm",engOperating:"operating",engParts:"parts",engRequests:"requests",engSop:"sop"} as Record<string,any>)[page]} moduleAccess={ENGINEERING_MODULE_KEYS.includes(page as any) ? accessFor(page) : undefined} stockCompatibilityVisible={accessFor("spareParts").canView || accessFor("equipment").canView} initialEquipmentId={page==="engBreakdowns"?breakdownEquipmentId:null} stockWarehouses={warehouses} stockCategories={categories} myScopes={myScopeAssignments} currentRole={currentRole} stockLang={lang} requestAccess={accessFor("requests")} currency={company.currency_code||"DZD"} theme={theme}/>}
-        {page==="ownerCenter"&&session.user.id==="710901a9-7967-45ab-8e5a-038da8081ce2"&&<OwnerControlCenter userId={session.user.id} lang={lang}/>}
+        {page==="ownerCenter"&&isPlatformOwner&&<OwnerControlCenter userId={session.user.id} isPlatformOwner={isPlatformOwner} lang={lang}/>}
         {page==="dashboard"&&<SophalDashboard companyId={company.id} currency={company.currency_code||"DZD"} lang={lang} onNavigate={setPage} visibleModuleIds={visibleNav.map(item=>item.id)}/> }
         {page==="warehouseMap"&&<WarehouseMap companyId={company.id} warehouses={warehouses} lang={lang} access={accessFor("locations")}/>}
          {page==="controlCenter"&&<ControlCenter companyId={company.id} lang={lang} onNavigate={setPage}/>}
