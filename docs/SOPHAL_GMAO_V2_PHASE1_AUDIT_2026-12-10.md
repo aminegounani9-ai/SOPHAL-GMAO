@@ -252,4 +252,4 @@ Interface :
 - La vue Gantt et la suggestion automatique de créneaux restent à réaliser.
 - Le test de l'interface avec une session utilisateur réelle et plusieurs profils d'accès reste obligatoire avant de déclarer cette sous-phase achevée.
 
-**État :** schéma et contrôles transactionnels backend implémentés ; interface intégrée ; validation CI et déploiement production à confirmer.
+**État :** schéma et contrôles transactionnels backend implémentés ; interface intégrée ; TypeScript validé ; build GitHub Actions réussi ; build et déploiement Cloudflare Pages Production réussis le 10/12/2026 (commit `752da2fea5651dc66c7d8c47dc866519b28274fe`, preview `https://48294330.sophal-gmao.pages.dev`). Les tests E2E avec session authentifiée et profils réels restent à effectuer.
