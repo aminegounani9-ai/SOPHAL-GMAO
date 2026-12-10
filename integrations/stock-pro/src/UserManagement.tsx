@@ -118,7 +118,6 @@ const selected=manageableMembers.find(m=>m.user_id===selectedId);const filtered=
  const allowedEquipment=admin?engineeringEquipment:engineeringEquipment.filter(x=>assignedEquipment.includes(x.id)||allowedUnits.some(u=>u.id===x.unit_id));
  const allowedWarehouses=admin?engineeringWarehouses:engineeringWarehouses.filter(x=>assignedWarehouses.includes(x.id));
  const scopeTypes=(admin?Object.keys(scopeLabels):Array.from(new Set([...myScopes.filter(s=>s.can_view&&s.scope_type!=="department"&&s.scope_type!=="management").map(s=>s.scope_type),...(allowedSites.length?["site"]:[]),...(allowedServices.length?["service"]:[]),...(allowedUnits.length?["unit"]:[]),...(allowedEquipment.length?["equipment"]:[]),...(allowedWarehouses.length?["warehouse"]:[])]))).filter(k=>(sourceByType[k]||[]).length>0);
- const optionsByType:Record<string,any[]>={site:allowedSites,service:allowedServices,unit:allowedUnits,equipment:allowedEquipment,warehouse:allowedWarehouses};
  const permissionScopeTypes=["site","service","unit","equipment","warehouse"].filter(k=>
    admin ? (sourceByType[k]||[]).length>0 : myScopes.some(s=>s.can_view&&s.scope_type===k&&(sourceByType[k]||[]).some((x:any)=>x.id===s.scope_id))
  );
