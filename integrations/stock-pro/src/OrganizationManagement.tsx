@@ -137,7 +137,9 @@ export default function OrganizationManagement({ companyId, members, currentUser
     if(editingId && kind==="unit"){
       const currentEquipmentIds=equipment.filter(x=>x.unit_id===editingId).map(x=>x.id);
       const changed=currentEquipmentIds.length!==selectedChildIds.length||currentEquipmentIds.some(id=>!selectedChildIds.includes(id));
-      if(changed&&equipment.some(x=>x.source_system==="engineering"&&(currentEquipmentIds.includes(x.id)||selectedChildIds.includes(x.id)))){
+      const currentUnit=units.find(x=>x.id===editingId);
+      const parentChanged=currentUnit?.site_id!==form.site_id||currentUnit?.service_id!==(form.service_id||null);
+      if((changed||parentChanged)&&equipment.some(x=>x.source_system==="engineering"&&(currentEquipmentIds.includes(x.id)||selectedChildIds.includes(x.id)))){
         onNotice("error",tx("Modification bloquée : des équipements Engineering sont liés à cette unité. Modifiez leur rattachement depuis le module Équipements.","Change blocked: Engineering-managed equipment is linked to this unit. Change its assignment in the Equipment module.","تم إيقاف التعديل: توجد معدات Engineering مرتبطة بهذه الوحدة. غيّر ارتباطها من وحدة المعدات."));return;
       }
     }
