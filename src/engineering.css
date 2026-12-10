@@ -884,3 +884,16 @@
  .engineering-app .eng-pmcal-event-main span,.engineering-app .eng-pmcal-event-main small{display:none}
  .engineering-app .eng-pmcal-event-main strong{font-size:7px}
 }
+
+
+/* Arabic RTL adjustments for the PM calendar */
+.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-event{border-left:1px solid var(--eng-line);border-right:3px solid #80939a}
+.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-event.is-upcoming{border-right-color:#6489b7}
+.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-event.is-window{border-right-color:#219783}
+.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-event.is-due{border-right-color:#d89a28}
+.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-event.is-overdue{border-right-color:#c94b43}
+.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-event.is-done{border-right-color:#4a9a65}
+.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-event.is-cancelled{border-right-color:#8d9297}
+.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-event-side{align-items:flex-start}
+.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-history th,.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-history td{text-align:right}
+.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-summary{justify-content:flex-start}
