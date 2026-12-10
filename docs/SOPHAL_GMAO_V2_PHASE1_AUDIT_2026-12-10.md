@@ -281,3 +281,32 @@ Interface :
 - Le code est poussé sur `main` (commit `8840b69d6ca1336bab5f5b4df8ec673434bbd38a`).
 - Le contrôle Vercel associé au commit est en échec à cause de la limite de build du compte (URL de statut indique `build-rate-limit`). La dernière version Cloudflare connue est encore liée au commit `752da2fea5651dc66c7d8c47dc866519b28274fe`; cette livraison frontend n'est donc pas déclarée déployée en production.
 - La matrice des compétences/habilitations reste à relier aux tâches PM : le catalogue et les évaluations sont actuellement vides. Aucune qualification n'est présumée.
+
+
+## 14. Gouvernance des compétences et habilitations — accès sécurisé (10 décembre 2026)
+
+### État réel avant modification
+- Effectif total : 140 collaborateurs ; actifs sans date de départ : 106.
+- Catalogue des compétences : 0 ligne.
+- Évaluations de compétences : 0 ligne.
+- Formations / habilitations / certifications : 0 ligne.
+- Les trois tables existaient déjà et disposaient de RLS, mais leurs policies limitaient les opérations à Owner/Admin.
+
+### Modification appliquée
+- Les tables `employee_competency_catalog`, `effectif_competency_assessments` et `effectif_development_records` utilisent désormais les permissions granulaires du module `engPeople`.
+- Opérations séparées : view, create, edit, delete.
+- Owner/Admin conservent l'accès via `private.has_module_permission`.
+- Aucun rôle général n'a reçu de privilège supplémentaire : l'accès dépend des droits déjà affectés dans `user_module_permissions`.
+- RLS reste activée ; aucune donnée de compétence, évaluation ou habilitation n'a été créée artificiellement.
+
+### Vérification
+- Les 12 policies attendues (4 par table) sont présentes.
+- Effectif conservé : 140.
+- Catalogue / évaluations / dossiers de développement : toujours 0 / 0 / 0.
+- Security Advisor : avertissement Auth « leaked password protection disabled » toujours présent ; trois tables RLS sans policy sont également signalées (`account_login_aliases`, `engineering_equipment_sync_nonces`, `platform_user_account_controls`). Ces tables n'ont pas été modifiées, leur accès doit être vérifié séparément avant toute policy.
+
+### Limites et suite
+- Aucun lien entre une compétence requise et une tâche PM n'existe encore dans le schéma observé ; le contrôle de qualification ne doit donc pas bloquer une affectation PM tant qu'un référentiel de compétences requises par tâche / équipement n'a pas été défini et validé.
+- L'interface de saisie des compétences et habilitations reste à intégrer dans le module Personnel.
+- Cette étape est une modification backend uniquement : elle n'est pas présentée comme une livraison frontend ou un déploiement Cloudflare.
+- Migration appliquée en base et enregistrée dans le dépôt : `20261211000000_delegate_competency_and_qualification_permissions.sql`.
