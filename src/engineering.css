@@ -897,3 +897,30 @@
 .engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-event-side{align-items:flex-start}
 .engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-history th,.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-history td{text-align:right}
 .engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-summary{justify-content:flex-start}
+
+
+/* Quarterly and annual mini-calendar layouts, plus equipment/service filters */
+.engineering-app .eng-pmcal-filters{grid-template-columns:repeat(5,minmax(0,1fr))}
+.engineering-app .eng-pmcal-mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:0}
+.engineering-app .eng-pmcal-mini-grid.is-year{grid-template-columns:repeat(4,minmax(0,1fr))}
+.engineering-app .eng-pmcal-mini-month{min-width:0;padding:10px;border:1px solid var(--eng-line);border-radius:11px;background:var(--eng-surface)}
+.engineering-app .eng-pmcal-mini-title{display:block;width:100%;margin-bottom:8px;padding:5px;border:0;border-radius:6px;background:var(--eng-surface-soft);color:var(--eng-ink);font-size:11px;font-weight:850;text-align:center;text-transform:capitalize;cursor:pointer}
+.engineering-app .eng-pmcal-mini-weekdays,.engineering-app .eng-pmcal-mini-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.engineering-app .eng-pmcal-mini-weekdays span{padding:4px 0;color:var(--eng-muted);font-size:8px;font-weight:850;text-align:center}
+.engineering-app .eng-pmcal-mini-days button{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:25px;padding:2px;border:0;border-radius:5px;background:transparent;color:var(--eng-ink);font-size:9px;cursor:pointer}
+.engineering-app .eng-pmcal-mini-days button.is-outside{opacity:.28}
+.engineering-app .eng-pmcal-mini-days button.is-today{outline:1px solid var(--eng-accent);font-weight:900}
+.engineering-app .eng-pmcal-mini-days button.has-events{background:var(--eng-surface-soft);color:var(--eng-accent);font-weight:850}
+.engineering-app .eng-pmcal-mini-days button i{position:absolute;right:1px;top:0;min-width:10px;height:10px;padding:0 2px;border-radius:7px;background:var(--eng-accent);color:#fff;font-size:6px;font-style:normal;line-height:10px}
+.engineering-app .eng-pmcal[dir="rtl"] .eng-pmcal-mini-days button i{right:auto;left:1px}
+@media(max-width:1100px){.engineering-app .eng-pmcal-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.engineering-app .eng-pmcal-mini-grid.is-year{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){
+ .engineering-app .eng-pmcal-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .engineering-app .eng-pmcal-mini-grid,.engineering-app .eng-pmcal-mini-grid.is-year{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .engineering-app .eng-pmcal-mini-month{padding:6px}
+ .engineering-app .eng-pmcal-mini-days button{min-height:22px;font-size:8px}
+}
+@media(max-width:390px){
+ .engineering-app .eng-pmcal-filters{grid-template-columns:1fr}
+ .engineering-app .eng-pmcal-mini-grid,.engineering-app .eng-pmcal-mini-grid.is-year{grid-template-columns:1fr}
+}
