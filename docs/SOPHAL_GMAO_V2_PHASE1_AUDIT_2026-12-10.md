@@ -358,3 +358,24 @@ Interface :
 - Tentative transactionnelle de rattacher U2 à un site incompatible rejetée.
 - Après test, U2 conserve son site et son service initiaux ; les 17 unités restent présentes.
 - Cette correction est backend uniquement. Aucun nouveau déploiement frontend n'est déclaré.
+
+
+## 17. Protection des équipements Engineering dans Organisation (11 décembre 2026)
+
+### Constat
+- `org_equipment` contient 446 équipements pour la société auditée : 443 avec `source_system='engineering'` et 3 sans source Engineering.
+- Les politiques RLS de la table interdisent volontairement les opérations de modification/suppression sur les équipements synchronisés depuis Engineering. Le module Organisation ne doit donc pas tenter de les modifier directement.
+- L'ancienne logique de changement de Site tentait aussi de mettre `org_equipment.site_id` à NULL, alors que cette colonne est NOT NULL. Cette opération pouvait faire échouer la séquence après des écritures précédentes.
+
+### Correctifs frontend
+- Les équipements dont `source_system='engineering'` sont désormais en lecture seule dans Organisation : modification, archivage/réactivation et suppression sont désactivés dans cette vue.
+- Les synchronisations de rattachement depuis Organisation ciblent uniquement les équipements non gérés par Engineering.
+- Suppression de l'écriture invalide `site_id = NULL`.
+- Des contrôles préalables bloquent le déplacement ou détachement d'un Service, d'une Unité ou d'un groupe de services lorsqu'il existe des équipements Engineering concernés. L'utilisateur est invité à effectuer d'abord la réaffectation dans le module Équipements.
+- Les équipements Engineering ne sont ni modifiés ni supprimés par ces correctifs.
+
+### Limites et validation
+- Correctif frontend versionné dans `integrations/stock-pro/src/OrganizationManagement.tsx`.
+- Les workflows GitHub de build et de vérification sont en cours pour le commit courant ; aucun déploiement Cloudflare n'est déclaré à ce stade.
+- Les scénarios de déplacement restent à valider sur un environnement de test avec authentification Owner/Admin avant activation en production.
+- Le prototype RPC transactionnel non validé a été retiré immédiatement ; aucune application frontend ne l'appelle.
