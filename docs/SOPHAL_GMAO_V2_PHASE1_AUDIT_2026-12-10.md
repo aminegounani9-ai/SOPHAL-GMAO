@@ -336,3 +336,25 @@ Interface :
 - Les quatre départements inactifs nécessitent une décision métier avant toute réactivation ; ils ne sont pas considérés comme des erreurs techniques.
 - Les tests authentifiés par profil et le parcours complet de modification/suppression depuis l'interface restent à effectuer.
 - Cette étape est backend uniquement ; aucun nouveau build frontend ou déploiement Cloudflare n'est déclaré.
+
+
+## 16. Validation de la hiérarchie des unités (11 décembre 2026)
+
+### Constat
+- Les 17 unités n'avaient pas de trigger de validation hiérarchique dédié, contrairement aux services, départements, équipements et entrepôts.
+- Les services liés aux unités observées correspondent au site de l'unité.
+- Trois relations unité/département existantes présentent un écart de site (U1, U4 et U5). Elles sont conservées sans correction automatique ; une validation métier est nécessaire.
+- Les écarts Service affichés sur certains équipements ne sont pas automatiquement considérés comme des erreurs : les services d'équipe (ex. U2-OSD-TEAM / U3-OSD-TEAM) peuvent être distincts du service de rattachement général de l'unité. Aucun équipement n'a été modifié.
+
+### Durcissement appliqué
+- Ajout d'un trigger sur `org_units` à la création et lors d'une modification des champs de rattachement (site, service, département).
+- Le trigger vérifie que le service et le département sont cohérents avec le site et les rattachements de l'unité.
+- Les mises à jour des autres champs de l'unité ne déclenchent pas ce contrôle.
+- Les données historiques ne sont ni réécrites ni supprimées.
+- Migration appliquée et versionnée : `20261211020000_validate_org_unit_hierarchy.sql`.
+
+### Test
+- Mise à jour neutre de l'unité U2 acceptée.
+- Tentative transactionnelle de rattacher U2 à un site incompatible rejetée.
+- Après test, U2 conserve son site et son service initiaux ; les 17 unités restent présentes.
+- Cette correction est backend uniquement. Aucun nouveau déploiement frontend n'est déclaré.
