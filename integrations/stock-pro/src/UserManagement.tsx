@@ -188,15 +188,24 @@ const selected=manageableMembers.find(m=>m.user_id===selectedId);const filtered=
  const effectifAccount=selectedEffectif?members.find((m:any)=>String(m.user_id||"")===String(effectifUserLinks[selectedEffectif.id]||"")):undefined;
  const personnelByUser=useMemo(()=>{const map=new Map<string,any>();effectifs.forEach((person:any)=>{const userId=effectifUserLinks[person.id];if(userId)map.set(userId,person);});return map;},[effectifs,effectifUserLinks]);
  async function linkSelectedEffectifAccount(){
-  if(!admin||!supabase||!selectedEffectifId||!linkingUserId)return;
+  if(!admin||!supabase||!selectedEffectifId||!linkingUserId||effectifUserLinks[selectedEffectifId])return;
+  const personId=selectedEffectifId;
+  const userId=linkingUserId;
   setEffectifSaving(true);
   try{
-   const {error}=await supabase.from("effectif_user_links").insert({company_id:companyId,effectif_id:selectedEffectifId,user_id:linkingUserId,link_method:"manual"});
-   if(error)throw error;
-   const {error:syncError}=await supabase.rpc("sync_effectif_user_scopes",{p_company_id:companyId,p_effectif_id:selectedEffectifId,p_legacy_labels:effectifUnits,p_replace:false});
-   if(syncError)throw syncError;
-   setEffectifUserLinks(old=>({...old,[selectedEffectifId]:linkingUserId}));
-   setSelectedId(linkingUserId);
+   const {error:linkError}=await supabase.from("effectif_user_links").insert({company_id:companyId,effectif_id:personId,user_id:userId,link_method:"manual"});
+   if(linkError){
+    if((linkError as any).code==="23505")throw new Error(tr(lang,"Ce compte ou ce dossier Personnel est déjà lié à un autre enregistrement. Actualisez la liste avant de réessayer.","This account or Personnel record is already linked to another record. Refresh the list before trying again.","هذا الحساب أو ملف الموظف مرتبط مسبقاً بسجل آخر. حدّث القائمة قبل إعادة المحاولة."));
+    throw linkError;
+   }
+   const {error:syncError}=await supabase.rpc("sync_effectif_user_scopes",{p_company_id:companyId,p_effectif_id:personId,p_legacy_labels:effectifUnits,p_replace:false});
+   if(syncError){
+    const {error:rollbackError}=await supabase.from("effectif_user_links").delete().eq("company_id",companyId).eq("effectif_id",personId).eq("user_id",userId);
+    if(rollbackError)throw new Error(tr(lang,"Échec de synchronisation des affectations et annulation automatique du lien impossible. Vérifiez le dossier avant toute nouvelle tentative : ","Assignment synchronization failed and automatic link rollback also failed. Review the record before retrying: ","فشلت مزامنة التعيينات وتعذر التراجع التلقائي عن الربط. راجع السجل قبل إعادة المحاولة: ")+syncError.message+" / "+rollbackError.message);
+    throw syncError;
+   }
+   setEffectifUserLinks(old=>({...old,[personId]:userId}));
+   setSelectedId(userId);
    setLinkingUserId("");
    onNotice("success",tr(lang,"Dossier Personnel relié au compte central. Le statut du compte n’a pas été modifié.","Personnel record linked to the central account. The account status was not changed.","تم ربط ملف الموظف بالحساب المركزي دون تغيير حالة الحساب."));
    await onRefresh();
