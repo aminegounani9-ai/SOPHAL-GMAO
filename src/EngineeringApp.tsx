@@ -315,7 +315,7 @@ const getPmTiming = (row: Row, referenceDate = today()) => {
   const toleranceEnd = addDaysIso(plannedDate, tolerance);
   const reminderDate = addDaysIso(toleranceEnd, -2);
   const savedStatus = String(row.statut || "").toLowerCase();
-  if (savedStatus.includes("réalis") || savedStatus.includes("annul")) return { status: savedStatus.includes("annul") ? "Annulée" : "Réalisée", toleranceEnd, reminderDate };
+  if (savedStatus.includes("réalis") || savedStatus.includes("annul")) return { status: savedStatus.includes("annul") ? "Annulée" : "Réalisée", toleranceStart, toleranceEnd, reminderDate };
   if (!plannedDate || !toleranceStart || !toleranceEnd) return { status: "Date à vérifier", toleranceStart, toleranceEnd, reminderDate };
   if (referenceDate > toleranceEnd) return { status: "Hors tolérance", toleranceStart, toleranceEnd, reminderDate };
   if (referenceDate >= reminderDate) return { status: "Fin tolérance proche", toleranceStart, toleranceEnd, reminderDate };
