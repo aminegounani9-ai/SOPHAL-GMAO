@@ -1,26 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<title>SOPHAL — Stock &amp; Project Management</title>
+<title>SOPHAL GMAO</title>
 <defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071b3d"/><stop offset=".55" stop-color="#0b3975"/><stop offset="1" stop-color="#03142f"/></linearGradient>
- <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#b9d7ef"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#7198bc"/></linearGradient>
- <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#20b9f2"/><stop offset="1" stop-color="#0878c5"/></linearGradient>
- <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="8"/><feComponentTransfer><feFuncA type="linear" slope=".4"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#092a45"/><stop offset=".58" stop-color="#061b32"/><stop offset="1" stop-color="#031322"/></linearGradient>
+  <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6ee59a"/><stop offset="1" stop-color="#08a94f"/></linearGradient>
+  <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff6872"/><stop offset="1" stop-color="#d71932"/></linearGradient>
+  <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#c9e4ee"/></linearGradient>
+  <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="12"/></filter>
 </defs>
-<rect width="512" height="512" rx="104" fill="url(#bg)"/>
-<path d="M0 380Q120 330 240 385T512 365V512H0Z" fill="#06152e" opacity=".7"/>
-<g opacity=".17" stroke="#78c8f2" stroke-width="3" fill="none"><path d="M30 95h452M30 110h452M30 125h452M30 140h452"/><path d="M60 45v420M452 45v420"/></g>
-<g filter="url(#shadow)">
- <rect x="67" y="52" width="378" height="408" rx="54" fill="url(#silver)"/>
- <rect x="78" y="63" width="356" height="386" rx="45" fill="#082c5b"/>
- <rect x="88" y="73" width="336" height="285" rx="35" fill="url(#bg)"/>
- <path d="M160 188c28-57 85-91 147-78 37 8 68 31 88 65-37-12-72-8-104 7-27 13-47 31-66 53-24-13-45-29-65-47Z" fill="#08b84e"/>
- <path d="M160 188c43 33 96 63 158 87-40 29-92 31-137 9-34-17-56-45-65-78 14-8 29-14 44-18Z" fill="#08b84e"/>
- <path d="M213 179c29-24 68-36 106-27 25 6 47 20 63 41-31-5-61 0-88 15-13 8-25 18-36 30-15-19-30-39-45-59Z" fill="#ed1c2e"/>
- <path d="M286 213v65" stroke="#ed1c2e" stroke-width="22" stroke-linecap="round"/>
- <path d="M89 229h86m-14 0 45 28" stroke="url(#blue)" stroke-width="11" stroke-linecap="round" fill="none"/>
- <path d="M89 358h334" stroke="#fff" stroke-width="8"/>
- <path d="M89 366h334v47a27 27 0 0 1-27 27H116a27 27 0 0 1-27-27Z" fill="url(#blue)"/>
- <text x="256" y="420" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="61" font-weight="800" letter-spacing="2" fill="#fff">SOPHAL</text>
-</g>
-<path d="M95 470h322" stroke="#35b8ed" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="256" cy="224" r="154" fill="#0d4961" opacity=".22"/>
+<circle cx="256" cy="224" r="152" fill="none" stroke="#8dd5e4" stroke-opacity=".13" stroke-width="2"/>
+<path d="M125 229c31-76 102-125 177-119 44 4 83 25 113 60-52-13-99-5-139 20-30 19-51 43-73 71-30-8-57-19-78-32Z" fill="#08b84e" opacity=".22" filter="url(#glow)"/>
+<path d="M132 226c34-72 100-111 169-103 42 5 79 25 109 59-45-9-87-2-124 19-32 18-56 44-79 75-29-10-54-26-75-50Z" fill="url(#green)"/>
+<path d="M132 226c44 35 103 66 174 91-46 34-104 38-154 13-38-19-64-51-75-91 17-6 35-11 55-13Z" fill="#079b4c"/>
+<path d="M218 213c31-27 72-42 113-34 29 6 55 22 74 46-37-6-71 1-102 20-15 10-29 22-42 37-16-23-30-46-43-69Z" fill="url(#red)"/>
+<path d="M291 251v72" fill="none" stroke="url(#red)" stroke-width="23" stroke-linecap="round"/>
+<path d="M107 289h82m-21 0 39 25" fill="none" stroke="#31b8e8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M104 353h304" stroke="#ffffff" stroke-opacity=".22" stroke-width="2"/>
+<text x="256" y="421" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="67" font-weight="800" letter-spacing="3" fill="url(#silver)">SOPHAL</text>
+<text x="256" y="454" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="700" letter-spacing="5" fill="#8cc8d7">GMAO</text>
 </svg>
