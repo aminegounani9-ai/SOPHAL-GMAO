@@ -18,6 +18,30 @@ function json(body: Record<string, unknown>, status = 200) {
   });
 }
 
+async function writeAudit(
+  admin: ReturnType<typeof createClient>,
+  actorId: string,
+  targetId: string,
+  action: "disable" | "enable",
+  companyCount: number,
+) {
+  const { error } = await admin.from("platform_audit_logs").insert({
+    company_id: SOPHAL_COMPANY_ID,
+    actor_user_id: actorId,
+    event_type: "account_management",
+    action,
+    module: "users",
+    entity_id: targetId,
+    description: action === "disable"
+      ? "Account access disabled by the SOPHAL Owner."
+      : "Account access re-enabled by the SOPHAL Owner.",
+    severity: action === "disable" ? "warning" : "info",
+    source: "owner-user-admin",
+    metadata: { target_user_id: targetId, affected_company_count: companyCount },
+  });
+  if (error) throw new Error("Account audit event could not be recorded.");
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
@@ -118,21 +142,105 @@ Deno.serve(async (request: Request) => {
 
       const { data: targetMemberships, error: targetMembershipError } = await admin
         .from("company_members")
-        .select("role")
+        .select("company_id,role,is_active")
         .eq("user_id", targetId);
       if (targetMembershipError) return json({ error: "Unable to verify target account protection." }, 503);
       if ((targetMemberships || []).some((row: any) => row.role === "owner")) {
         return json({ error: "Owner accounts are protected and cannot be disabled here." }, 403);
       }
 
-      const { error: updateError } = await admin.auth.admin.updateUserById(targetId, {
-        ban_duration: action === "disable" ? "876000h" : "none",
-      });
-      if (updateError) {
-        console.error("owner-user-admin account update failed", updateError.message);
-        return json({ error: "Unable to update account status." }, 503);
+      const { data: existingControl, error: controlReadError } = await admin
+        .from("platform_user_account_controls")
+        .select("previous_active_company_ids")
+        .eq("user_id", targetId)
+        .maybeSingle();
+      if (controlReadError) return json({ error: "Unable to load the account restoration snapshot." }, 503);
+
+      if (action === "disable") {
+        const previousActiveCompanyIds: string[] = existingControl?.previous_active_company_ids ||
+          (targetMemberships || []).filter((row: any) => row.is_active).map((row: any) => row.company_id);
+
+        const { error: snapshotError } = await admin
+          .from("platform_user_account_controls")
+          .upsert({
+            user_id: targetId,
+            disabled_by: caller.id,
+            disabled_at: new Date().toISOString(),
+            previous_active_company_ids: previousActiveCompanyIds,
+            updated_at: new Date().toISOString(),
+          }, { onConflict: "user_id" });
+        if (snapshotError) return json({ error: "Unable to save the account restoration snapshot." }, 503);
+
+        const { error: banError } = await admin.auth.admin.updateUserById(targetId, { ban_duration: "876000h" });
+        if (banError) {
+          console.error("owner-user-admin account ban failed", banError.message);
+          if (!existingControl) await admin.from("platform_user_account_controls").delete().eq("user_id", targetId);
+          return json({ error: "Unable to disable the authentication account." }, 503);
+        }
+
+        const { error: membershipUpdateError } = await admin
+          .from("company_members")
+          .update({ is_active: false })
+          .eq("user_id", targetId)
+          .eq("is_active", true);
+        if (membershipUpdateError) {
+          await admin.auth.admin.updateUserById(targetId, { ban_duration: "none" });
+          if (!existingControl) await admin.from("platform_user_account_controls").delete().eq("user_id", targetId);
+          return json({ error: "Account was not fully disabled; membership access update failed." }, 503);
+        }
+
+        try {
+          await writeAudit(admin, caller.id, targetId, "disable", previousActiveCompanyIds.length);
+        } catch {
+          for (const companyId of previousActiveCompanyIds) {
+            await admin.from("company_members").update({ is_active: true }).eq("user_id", targetId).eq("company_id", companyId);
+          }
+          await admin.auth.admin.updateUserById(targetId, { ban_duration: "none" });
+          if (!existingControl) await admin.from("platform_user_account_controls").delete().eq("user_id", targetId);
+          return json({ error: "Disable action was rolled back because the audit event could not be recorded." }, 503);
+        }
+
+        return json({ success: true, action, user_id: targetId, affected_company_count: previousActiveCompanyIds.length });
       }
-      return json({ success: true, action, user_id: targetId });
+
+      const previousActiveCompanyIds: string[] = existingControl?.previous_active_company_ids || [];
+      for (const companyId of previousActiveCompanyIds) {
+        const { error: restoreError } = await admin
+          .from("company_members")
+          .update({ is_active: true })
+          .eq("user_id", targetId)
+          .eq("company_id", companyId);
+        if (restoreError) return json({ error: "Membership restoration failed; authentication remains disabled." }, 503);
+      }
+
+      const { error: unbanError } = await admin.auth.admin.updateUserById(targetId, { ban_duration: "none" });
+      if (unbanError) {
+        for (const companyId of previousActiveCompanyIds) {
+          await admin.from("company_members").update({ is_active: false }).eq("user_id", targetId).eq("company_id", companyId);
+        }
+        console.error("owner-user-admin account unban failed", unbanError.message);
+        return json({ error: "Unable to re-enable the authentication account." }, 503);
+      }
+
+      try {
+        await writeAudit(admin, caller.id, targetId, "enable", previousActiveCompanyIds.length);
+      } catch {
+        for (const companyId of previousActiveCompanyIds) {
+          await admin.from("company_members").update({ is_active: false }).eq("user_id", targetId).eq("company_id", companyId);
+        }
+        await admin.auth.admin.updateUserById(targetId, { ban_duration: "876000h" });
+        return json({ error: "Enable action was rolled back because the audit event could not be recorded." }, 503);
+      }
+
+      if (existingControl) {
+        const { error: cleanupError } = await admin
+          .from("platform_user_account_controls")
+          .delete()
+          .eq("user_id", targetId);
+        if (cleanupError) return json({ error: "Account was re-enabled but the restoration snapshot remains; notify the Owner." }, 503);
+      }
+
+      return json({ success: true, action, user_id: targetId, restored_company_count: previousActiveCompanyIds.length });
     }
 
     if (action === "delete") {
