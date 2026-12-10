@@ -81,7 +81,7 @@ export default function EngineeringPmCalendar({ rows, historyRows, units, lang, 
     (!responsible || String(row.responsable || "") === responsible) &&
     (!service || String(row.service_intervenant || "") === service) &&
     (!status || String(row.timing?.status || "") === status)
-  ), [rows, unit, responsible, status]);
+  ), [rows, unit, equipment, responsible, service, status]);
 
   const days = useMemo(() => {
     if (view === "day") return [anchor];
