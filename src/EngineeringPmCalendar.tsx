@@ -34,12 +34,6 @@ const mondayOf = (value: string) => {
   return toIso(d);
 };
 const monthStart = (value: string) => value.slice(0, 7) + "-01";
-const monthEnd = (value: string) => {
-  const d = parseIso(monthStart(value));
-  d.setUTCMonth(d.getUTCMonth() + 1);
-  d.setUTCDate(0);
-  return toIso(d);
-};
 const localeFor = (lang: Language) => lang === "ar" ? "ar-DZ" : lang === "en" ? "en-GB" : "fr-FR";
 const dateLabel = (value: string, lang: Language, options: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short" }) =>
   new Intl.DateTimeFormat(localeFor(lang), { timeZone: "UTC", ...options }).format(parseIso(value));
