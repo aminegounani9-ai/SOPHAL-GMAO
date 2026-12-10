@@ -967,3 +967,10 @@
 @media(max-width:1050px){.engineering-app .eng-resource-item{grid-template-columns:70px minmax(0,1fr)}.engineering-app .eng-resource-actions{grid-column:1/-1;justify-content:flex-start}}
 @media(max-width:680px){.engineering-app .eng-resource-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.engineering-app .eng-resource-form{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}.engineering-app .eng-resource-item{grid-template-columns:60px minmax(0,1fr);gap:8px;padding:9px}.engineering-app .eng-resource-actions{grid-column:1/-1}.engineering-app .eng-resource-day-filter{align-items:flex-end}}
 @media(max-width:390px){.engineering-app .eng-resource-form{grid-template-columns:1fr}.engineering-app .eng-resource-form .is-wide{grid-column:auto}.engineering-app .eng-resource-day-filter{align-items:stretch;flex-direction:column}.engineering-app .eng-resource-day-filter label{width:100%}}
+
+/* Employee availability block management */
+.engineering-app .eng-resource-availability{margin:16px 0;padding:13px;border:1px solid var(--eng-line);border-radius:12px;background:var(--eng-surface-soft)}
+.engineering-app .eng-resource-availability>.eng-resource-form-title{margin-bottom:10px}
+.engineering-app .eng-resource-availability .eng-resource-form{margin:8px 0 12px;background:var(--eng-surface)}
+.engineering-app .eng-resource-availability .eng-resource-list{max-height:420px;overflow:auto}
+@media(max-width:680px){.engineering-app .eng-resource-availability{padding:9px}.engineering-app .eng-resource-availability .eng-resource-form{grid-template-columns:1fr}}
