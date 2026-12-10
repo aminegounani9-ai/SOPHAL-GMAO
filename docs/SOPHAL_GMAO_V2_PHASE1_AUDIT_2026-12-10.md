@@ -1,0 +1,143 @@
+# SOPHAL GMAO V2 — Rapport d'audit initial
+
+**Date :** 10 décembre 2026  
+**Périmètre :** dépôt GitHub `SOPHAL-GMAO`, branche `main`, Supabase de production, Cloudflare Pages `sophal-gmao`.  
+**Statut :** audit du noyau et sécurisation initiale réalisés ; Phase 1 non clôturée tant que l'audit détaillé de chaque interface et la restauration d'une sauvegarde complète ne sont pas validés.
+
+## 1. Architecture constatée
+
+- Frontend React + TypeScript + Vite.
+- Backend PostgreSQL, Supabase Auth, fonctions Edge et politiques RLS.
+- Déploiement Cloudflare Pages, branche de production `main`, sortie `dist`.
+- L'application est déjà fonctionnelle sur plusieurs domaines, mais certains fichiers centraux restent volumineux et monolithiques (`App.tsx`, `EngineeringApp.tsx`, `UserManagement.tsx`). Aucune migration de framework n'est justifiée à ce stade.
+
+## 2. Inventaire de la base
+
+Après les migrations V2 initiales :
+
+- **74 tables publiques**, toutes avec RLS activé.
+- **230 policies RLS**.
+- **113 migrations** enregistrées.
+- **3 tables RLS sans policy client**, réservées aux accès de service : alias de connexion, nonces de synchronisation équipement et snapshots de contrôle de comptes.
+- Aucun bucket ni objet Supabase Storage n'est présent actuellement.
+
+### Données métier observées
+
+| Domaine | Volume |
+|---|---:|
+| Équipements | 446 |
+| Pannes / enregistrements WO | 1 002 |
+| PM programmées | 1 356 |
+| PM réalisées | 1 331 |
+| Temps de fonctionnement | 2 598 |
+| Personnel | 140 |
+| Articles magasin | 42 |
+| Mouvements de stock | 24 |
+| Demandes magasin | 14 |
+| Projets | 3 |
+| Tâches projet | 5 |
+
+Les données sont réelles ; aucun chiffre de démonstration n'a été ajouté.
+
+## 3. Utilisateurs, personnel et affectations
+
+- 107 comptes Auth.
+- 124 lignes d'appartenance entreprise : 2 actives et 122 inactives.
+- 17 lignes d'appartenance ne correspondent pas actuellement à un compte Auth.
+- 124 affectations de rôle, dont 17 sans compte Auth correspondant.
+- 289 permissions de module, dont 210 sans compte Auth correspondant.
+- 182 affectations de périmètre, dont 11 sans compte Auth correspondant.
+- 140 fiches personnel, dont 106 reliées à un compte.
+- 254 anciennes affectations personnel/unité.
+- 34 mappings historiques de périmètre ; 58 anciennes affectations ne sont pas couvertes par le mapping actuel.
+
+**Décision de conservation :** ces lignes non reliées sont traitées comme des données en attente de réconciliation, pas comme des déchets. Aucune affectation, aucun utilisateur, aucun rôle ni aucune permission n'a été supprimé ou réinitialisé.
+
+## 4. Intégrité des données de maintenance
+
+- Aucun WO sans numéro ni équipement n'a été détecté dans le contrôle effectué.
+- Aucun numéro WO dupliqué n'a été détecté.
+- Aucune PM sans date planifiée ni machine_tag n'a été détectée.
+- Une PM réalisée possède deux enregistrements historiques identiques liés au même plan. Ce doublon historique est conservé ; aucune suppression n'a été faite.
+- Trois PM planifiées et trois PM réalisées n'ont pas de `equipment_id`, même si le repère machine est renseigné. Une réconciliation par repère équipement doit être validée avant toute mise à jour.
+- Les statuts de panne mélangent notamment `Close` et `Clos`. Le code normalise plusieurs variantes, mais les valeurs historiques devront être harmonisées par migration contrôlée.
+
+## 5. Modules et données encore absents ou incomplets
+
+L'inventaire du schéma et des écrans montre des bases existantes, mais pas encore une couverture Enterprise complète :
+
+- Le suivi des compétences possède des tables, mais le catalogue, les évaluations et les dossiers de développement sont vides.
+- La bibliothèque SOP existe dans le schéma, mais ne contient aucun document ; Storage ne contient aucun fichier.
+- Le flux WO repose principalement sur la table historique des pannes ; le cycle avancé et son journal de transitions restent à construire.
+- Le calendrier PM avancé, les checklists obligatoires, le Gantt maintenance et l'optimisation des ressources doivent être approfondis.
+- Les demandes magasin existent, mais les achats, fournisseurs et bons de commande ne forment pas encore un cycle complet.
+- Les domaines CAPA/audits, coûts de maintenance et demandes d'intervention DA ne disposent pas encore d'une couverture métier complète dans le schéma actuel.
+- Le dashboard global présente des indicateurs réels, mais ne regroupe pas encore tous les KPI demandés. Les calculs de fiabilité existent dans le domaine Engineering et doivent être réconciliés avec le dashboard global.
+
+## 6. Sécurité et corrections appliquées
+
+### Corrections réalisées
+
+1. Suppression de l'autocomplétion publique des noms d'employés dans l'écran de connexion.
+2. Endpoint `employee-suggest` remplacé par une réponse 410, JWT obligatoire ; le flux de connexion direct reste disponible.
+3. Accès Owner dans le frontend basé sur l'appartenance active et le rôle `owner`, sans UUID codé en dur.
+4. Policies des journaux et du centre d'administration basées sur le contrôle Owner dynamique.
+5. Protection SQL des lignes Owner et de leurs affectations de rôle : modification, désactivation et suppression bloquées.
+6. Centre Owner : fonction `owner-user-admin` déployée avec JWT et vérification du rôle côté serveur. Les actions de désactivation/réactivation conservent un snapshot des appartenances actives et journalisent l'action ; la suppression définitive de comptes est bloquée.
+7. RPC `owner_platform_metrics` conservé en façade publique SECURITY INVOKER ; son implémentation privilégiée est dans le schéma privé.
+8. Les 18 RPC SECURITY DEFINER destinés aux utilisateurs authentifiés ont été déplacés dans le schéma privé ; les noms RPC publics sont conservés via des wrappers SECURITY INVOKER. Les quatre autres fonctions SECURITY DEFINER publiques restantes sont réservées au rôle service_role.
+
+### Résultat des contrôles
+
+- Le contrôle SQL reconnaît le propriétaire actif et rejette un utilisateur non Owner.
+- Les tests de garde empêchent la modification et la suppression de l'appartenance Owner.
+- L'Advisor Supabase ne remonte plus de fonction SECURITY DEFINER publique exécutable par les utilisateurs ; l'avertissement restant est **Leaked Password Protection Disabled**.
+- L'Advisor Performance ne remonte actuellement aucun problème de niveau warning.
+- La protection contre les mots de passe compromis doit être activée dans Supabase Auth > Password Security ; le connecteur utilisé ne propose pas de commande de modification de ce paramètre.
+
+## 7. Sauvegarde
+
+Un snapshot SQL privé a été créé et vérifié avant toute restructuration des affectations :
+
+- **20 tables organisationnelles et d'accès sauvegardées**.
+- **1 361 lignes copiées et comptabilisées**.
+- Les tables incluent les comptes d'entreprise, rôles, permissions, périmètres, personnel, liens personnel/compte, anciennes affectations, mappings et structures organisationnelles.
+
+Ce snapshot est une sauvegarde ciblée du périmètre organisationnel ; il ne remplace pas une sauvegarde complète point-in-time Supabase ni un test de restauration complet. Aucun nettoyage destructif ne sera autorisé avant cette validation. Aucun fichier Storage n'est à sauvegarder actuellement, car les buckets et objets sont absents.
+
+## 8. Tests et déploiement
+
+- GitHub Actions : vérification TypeScript et build exécutés sur les commits de correction ; le run du dernier commit est encore en cours au moment de ce rapport.
+- Cloudflare Pages : le build de production du commit contenant les corrections frontend Owner/login a réussi.
+- L'URL de production configurée reste `https://sophal-gmao.pages.dev`, branche `main`.
+- Aucun test unitaire, test d'intégration ou test E2E automatisé n'est encore défini dans les scripts du dépôt.
+- La validation réelle de l'écran Owner avec une session utilisateur n'a pas été effectuée ici ; les contrôles SQL et le déploiement de la fonction ont été vérifiés sans modifier de compte réel.
+
+## 9. Fichiers et migrations V2 ajoutés ou modifiés
+
+### Frontend / Edge Functions
+
+- `integrations/stock-pro/src/App.tsx`
+- `integrations/stock-pro/src/OwnerControlCenter.tsx`
+- `supabase/functions/employee-suggest/index.ts`
+- `supabase/functions/owner-user-admin/index.ts`
+- `supabase/config.toml`
+
+### Migrations
+
+- `20261210195000_sophal_v2_assignment_snapshot.sql`
+- `20261210195500_owner_control_center_dynamic_guardrails.sql`
+- `20261210200500_move_owner_metrics_to_private.sql`
+- `20261210202000_owner_account_control_snapshots.sql`
+- `20261210203500_move_authenticated_definers_to_private.sql`
+
+## 10. Travaux restants avant clôture de la Phase 1
+
+1. Terminer l'audit écran par écran et tester chaque module.
+2. Obtenir/valider une sauvegarde complète Supabase et effectuer un test de restauration.
+3. Activer la protection des mots de passe compromis dans Supabase Auth.
+4. Réconcilier les 58 anciennes affectations non mappées et les comptes/permissions/périmètres en attente, sans suppression automatique.
+5. Vérifier les trois liens PM sans equipment_id et documenter le doublon historique conservé.
+6. Finaliser les tests d'accès Owner/Admin/technicien et les tests de non-régression sur les workflows métier.
+
+**Règle de migration maintenue :** aucun compte, UUID Auth, email, mot de passe, historique WO/PM, équipement ou stock n'a été supprimé ou réinitialisé pendant cette phase.
