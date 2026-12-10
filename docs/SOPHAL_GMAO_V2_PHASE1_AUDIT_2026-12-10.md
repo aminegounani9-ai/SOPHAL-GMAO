@@ -196,3 +196,60 @@ Migration ajoutée et appliquée : `20261210210000_engineering_pm_schedule_audit
 - `supabase/migrations/20261210210000_engineering_pm_schedule_audit.sql` — table, RLS, index et trigger d'audit.
 
 **État :** calendrier et journal backend implémentés ; tests SQL réussis ; build de prévisualisation réussi. Sous-phase non déclarée terminée avant la confirmation du build de production et les tests réels d'interface.
+
+
+## 12. Planning des ressources PM — première livraison (10 décembre 2026)
+
+### Inventaire préalable
+
+- `effectif` : 140 collaborateurs pour SOPHAL.
+- `pm_programmees` : 1 356 planifications PM.
+- `employee_competency_catalog` : 0 compétence définie.
+- `effectif_competency_assessments` : 0 évaluation de compétence.
+- La table PM contient un responsable textuel, mais aucune relation nominative exploitable vers `effectif.id`.
+- Les dates/heures de disponibilité, congés et horaires d'équipe ne sont pas encore structurés.
+
+### Réalisation
+
+Migration appliquée : `20261210220000_engineering_pm_resource_planning.sql`.
+
+Nouvelles tables :
+- `engineering_pm_resource_assignments` : affectations nominatives PM ↔ collaborateur, créneau début/fin, rôle, statut et notes.
+- `engineering_pm_resource_assignment_history` : journal append-only des créations, modifications et annulations/suppressions.
+
+Règles backend :
+- Les références PM et personnel sont contrôlées dans la même société.
+- Le collaborateur doit être actif à la date de l'intervention et sa date de recrutement doit être cohérente.
+- L'équipement et son tag sont repris de la PM source, non fournis librement par le client.
+- Les chevauchements horaires d'un même collaborateur sont rejetés dans un trigger transactionnel avec verrouillage consultatif par collaborateur.
+- Les statuts actifs concernés par le conflit sont `planned` et `in_progress`.
+- RLS activée sur les deux tables ; 4 policies d'affectation (lecture, création, modification, suppression) et 1 policy de lecture d'historique.
+- Les écritures et lectures sont filtrées par permission `engPm` et périmètre équipement.
+- Les fonctions trigger sont dans le schéma privé, SECURITY DEFINER avec search_path vide, et leur exécution directe est révoquée aux rôles clients.
+
+Interface :
+- Nouveau composant `src/EngineeringPmResourcePlanner.tsx`, intégré sous le calendrier PM.
+- Affectation d'une PM à un collaborateur réel, sélection d'un créneau date/heure, rôle et notes.
+- Consultation journalière, indicateurs de charge des affectations, changement de statut et modification contrôlée.
+- Traductions FR/EN/AR et RTL arabe.
+- Les permissions de création et de modification sont séparées dans le frontend ; RLS demeure la protection effective.
+- Styles responsives dans `src/engineering.css`.
+
+### Tests
+
+- Test SQL transactionnel : création d'une affectation temporaire acceptée.
+- Test SQL transactionnel : deuxième affectation du même collaborateur sur un créneau chevauchant rejetée avec SQLSTATE `23P01`.
+- Test SQL transactionnel : journalisation INSERT exactement une fois.
+- Transaction de test annulée ; aucune affectation de démonstration n'est conservée.
+- Contrôle RLS : RLS active sur les deux tables ; 4 policies sur les affectations et 1 sur l'historique.
+- Réconciliation après test : 140 collaborateurs et 1 356 PM conservés ; 0 affectation de test et 0 ligne d'historique de test persistantes.
+
+### Limites / prochaine itération
+
+- La planification vérifie les chevauchements entre affectations déjà enregistrées, mais ne peut pas encore calculer la disponibilité réelle en dehors des créneaux saisis.
+- Le calendrier des congés, absences, rotations/équipes et horaires de travail reste à structurer.
+- Les compétences et habilitations ne sont pas évaluées : le système ne les considère pas comme validées et ne bloque pas encore une affectation selon une compétence requise.
+- La vue Gantt et la suggestion automatique de créneaux restent à réaliser.
+- Le test de l'interface avec une session utilisateur réelle et plusieurs profils d'accès reste obligatoire avant de déclarer cette sous-phase achevée.
+
+**État :** schéma et contrôles transactionnels backend implémentés ; interface intégrée ; validation CI et déploiement production à confirmer.
