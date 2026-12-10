@@ -143,8 +143,8 @@
   align-items:center;justify-content:center;gap:0;padding:30px 20px;
   color:#eaf2ed;background:radial-gradient(ellipse at 50% 42%,#1d4640 0%,#102e32 32%,#0b1d27 72%,#08151e 100%);
 }
-.sophal-loading .loading-brand-mark{width:78px;height:78px;display:grid;place-items:center;margin-bottom:23px;border:1px solid #7c9e7a66;border-radius:24px;background:linear-gradient(145deg,#d3e99f,#70bd98);box-shadow:0 18px 60px #6fbc9538}
-.sophal-loading .loading-brand-mark img{width:54px;height:54px;object-fit:contain}
+.sophal-loading .loading-brand-mark{width:100px;height:100px;display:grid;place-items:center;overflow:hidden;margin-bottom:23px;padding:5px;border:1px solid #8fc7d44d;border-radius:29px;background:#071b32;box-shadow:0 18px 60px #0005}
+.sophal-loading .loading-brand-mark img{display:block;width:100%;height:100%;object-fit:contain;border-radius:23px}
 .sophal-loading .loading-kicker{color:#b8d0bd;font-size:9px;font-weight:800;letter-spacing:2.4px;text-align:center}
 .sophal-loading h1{margin:12px 0 8px;color:#f1f6f1;font:800 clamp(26px,5vw,38px) Manrope,sans-serif;letter-spacing:1.2px}
 .sophal-loading h1 em{color:#c8df92;font-style:normal}
