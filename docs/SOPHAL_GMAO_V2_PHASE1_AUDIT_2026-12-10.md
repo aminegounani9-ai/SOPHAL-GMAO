@@ -379,3 +379,35 @@ Interface :
 - Les workflows GitHub de build et de vérification sont en cours pour le commit courant ; aucun déploiement Cloudflare n'est déclaré à ce stade.
 - Les scénarios de déplacement restent à valider sur un environnement de test avec authentification Owner/Admin avant activation en production.
 - Le prototype RPC transactionnel non validé a été retiré immédiatement ; aucune application frontend ne l'appelle.
+
+## 18. Audit Utilisateurs & Personnel — rapprochement des comptes
+
+### Référentiel et volumes observés
+- `effectif` : 140 dossiers Personnel.
+- `effectif_user_links` : 106 liens explicites entre dossier Personnel et compte de connexion.
+- `company_members` : 124 adhésions de comptes à l’entreprise.
+- `user_role_assignments` : 124 affectations de rôles.
+- `user_scope_assignments` : 182 affectations de périmètre.
+- 34 dossiers Personnel ne disposent pas encore d’un compte lié.
+- 18 comptes d’entreprise ne disposent pas encore d’un dossier Personnel lié.
+- Aucun lien orphelin et aucun lien sans adhésion d’entreprise n’a été détecté.
+- Aucun employé actif avec date de départ n’a été détecté.
+- Deux dossiers inactifs n’ont pas de date de départ ; aucune correction automatique n’a été appliquée.
+
+### Modèle de liaison et contrôles
+- La relation est centralisée dans `effectif_user_links` avec unicité par entreprise/employé et entreprise/utilisateur.
+- Les clés étrangères vérifient que le dossier et le compte appartiennent à la même entreprise.
+- La liaison manuelle ne change pas le statut du compte.
+- Après liaison, `sync_effectif_user_scopes` synchronise les affectations historiques vers le périmètre central sans remplacer les permissions déjà accordées (`p_replace=false`).
+- En cas d’échec de synchronisation, l’interface tente de supprimer le lien qui vient d’être créé ; si cette compensation échoue, un message explicite demande une vérification manuelle.
+- L’interface actuelle permet le rapprochement et la gestion des affectations d’unités ; elle ne constitue pas encore un formulaire complet de modification des données RH (matricule, identité, fonction, contrat, dates).
+- La désactivation d’un compte agit sur `company_members.is_active` et conserve les données/historiques. Le dernier Owner/Admin actif ne peut pas être désactivé ; l’auto-désactivation est bloquée. La réactivation passe par l’approbation après contrôle des permissions.
+- Les politiques RLS de `effectif` et `effectif_user_links` sont réservées à Owner/Admin. Les rôles de délégation ne reçoivent donc pas automatiquement accès au dossier RH.
+- Attention : les clés étrangères de `effectif_user_links` comportent `ON DELETE CASCADE` vers le dossier Personnel et l’adhésion. Une suppression physique du dossier ou de l’adhésion supprimerait le lien. Préférer l’archivage/désactivation et préserver les historiques ; aucune suppression n’a été exécutée.
+
+### Protection des données et suite
+- Aucun compte Auth, mot de passe, rôle, périmètre ou dossier Personnel n’a été modifié pendant cet audit.
+- Aucun lien n’a été créé automatiquement pour les 34 dossiers non liés : les correspondances doivent être validées explicitement pour éviter les associations erronées.
+- Les deux dossiers inactifs sans date de départ doivent être vérifiés avec les RH avant correction.
+- Prochaine étape : compléter le cycle de vie RH avec modification contrôlée, archivage/réactivation du dossier, historique des changements et règles explicites de synchronisation compte ↔ employé, sans suppression physique.
+- Les permissions `engPeople` restent à attribuer explicitement aux utilisateurs concernés ; l’existence des politiques RLS ne donne pas automatiquement des droits aux membres dont les indicateurs sont à `false`.
