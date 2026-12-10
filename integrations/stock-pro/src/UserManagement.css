@@ -503,3 +503,11 @@
  .users-effectif-row,.users-central-personnel-panel button,.users-central-personnel-panel .pc-card{transition:none}
  .users-effectif-row:hover,.users-central-personnel-panel button:hover:not(:disabled){transform:none}
 }
+
+
+/* Account lifecycle filters */
+.users-account-filterbar{display:flex;gap:7px;flex-wrap:wrap;margin:0 18px 12px;padding:4px;border:1px solid var(--um-line);border-radius:11px;background:var(--um-soft)}
+.users-account-filterbar button{min-height:31px;padding:0 11px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--um-muted);font-size:10px;font-weight:750}
+.users-account-filterbar button.active{border-color:var(--um-line);background:var(--um-surface);color:var(--accent,#4778bd);box-shadow:0 1px 3px rgba(20,35,55,.06)}
+.users-account-filterbar button:focus-visible{outline:2px solid var(--accent,#4778bd);outline-offset:2px}
+@media(max-width:680px){.users-account-filterbar{margin:0 12px 11px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.users-account-filterbar button{padding:0 5px;font-size:9px}}
