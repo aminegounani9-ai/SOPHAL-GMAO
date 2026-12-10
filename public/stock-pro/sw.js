@@ -1,5 +1,5 @@
-const CACHE_NAME = "sophal-gmao-shell-v13";
-const APP_SHELL = ["/", "/manifest.webmanifest"];
+const CACHE_NAME = "sophal-gmao-shell-v14";
+const APP_SHELL = ["/", "/manifest.webmanifest", "/pwa-icon.svg?v=3", "/sophal-mark.svg", "/icon-192.svg", "/icon-512.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
