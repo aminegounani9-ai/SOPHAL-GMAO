@@ -145,7 +145,7 @@ export default function App() {
   const [expandedNavGroups, setExpandedNavGroups] = useState<Set<string>>(() => new Set(["overview","maintenance"]));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [brandLogo,setBrandLogo]=useState<string>("");
-  useEffect(()=>{for(const [rel,type] of [["icon","image/svg+xml"],["apple-touch-icon","image/svg+xml"]] as const){let link=document.querySelector("link[rel="+JSON.stringify(rel)+"]") as HTMLLinkElement|null;if(!link){link=document.createElement("link");link.rel=rel;document.head.appendChild(link);}if(rel==="icon")link.type=type;link.href="/stock-pro/pwa-icon.svg?v=3";}},[]);
+  useEffect(()=>{for(const [rel,type] of [["icon","image/svg+xml"],["apple-touch-icon","image/svg+xml"]] as const){let link=document.querySelector("link[rel="+JSON.stringify(rel)+"]") as HTMLLinkElement|null;if(!link){link=document.createElement("link");link.rel=rel;document.head.appendChild(link);}if(rel==="icon")link.type=type;link.href="/stock-pro/pwa-icon.svg?v=4";}},[]);
   useEffect(()=>{
     if(!mobileNavOpen)return;
     const previous=document.body.style.overflow;
@@ -1154,7 +1154,7 @@ export default function App() {
   if (!isSupabaseConfigured) return <div className={"config-screen theme-"+theme}><div className="auth-card"><div className="brand-mark"><Boxes size={26}/></div><h1>SOPHAL GMAO</h1><p>{t.configError}</p><code>VITE_SUPABASE_URL<br/>VITE_SUPABASE_PUBLISHABLE_KEY</code></div></div>;
   if (loading) return <div className={"loading-screen sophal-loading theme-"+theme} dir={rtl?"rtl":"ltr"}>
     <div className="loading-orbit loading-orbit-one"/><div className="loading-orbit loading-orbit-two"/>
-    <div className="loading-brand-mark"><img src="/stock-pro/pwa-icon.svg?v=3" alt="SOPHAL GMAO"/></div>
+    <div className="loading-brand-mark"><img src="/stock-pro/pwa-icon.svg?v=4" alt="SOPHAL GMAO"/></div>
     <span className="loading-kicker">SOPHAL GMAO · PLATEFORME INTÉGRÉE</span>
     <h1>SOPHAL <em>GMAO</em></h1>
     <p>{lang==="ar"?"منصة موحدة لإدارة الصيانة والمخزون":lang==="en"?"Unified maintenance & stock management platform":"Plateforme unifiée de maintenance et de gestion de stock"}</p>
