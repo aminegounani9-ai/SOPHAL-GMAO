@@ -388,7 +388,8 @@ Interface :
 - `company_members` : 124 adhésions de comptes à l’entreprise.
 - `user_role_assignments` : 124 affectations de rôles.
 - `user_scope_assignments` : 182 affectations de périmètre.
-- 34 dossiers Personnel ne disposent pas encore d’un compte lié.
+- Les 106 dossiers Personnel actifs sont tous reliés à un compte ; aucun dossier actif n’est sans compte.
+- Les 34 dossiers Personnel inactifs ne sont reliés à aucun compte.
 - 18 comptes d’entreprise ne disposent pas encore d’un dossier Personnel lié.
 - Aucun lien orphelin et aucun lien sans adhésion d’entreprise n’a été détecté.
 - Aucun employé actif avec date de départ n’a été détecté.
