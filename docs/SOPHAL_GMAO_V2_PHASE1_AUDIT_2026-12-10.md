@@ -141,3 +141,58 @@ Ce snapshot est une sauvegarde ciblée du périmètre organisationnel ; il ne re
 6. Finaliser les tests d'accès Owner/Admin/technicien et les tests de non-régression sur les workflows métier.
 
 **Règle de migration maintenue :** aucun compte, UUID Auth, email, mot de passe, historique WO/PM, équipement ou stock n'a été supprimé ou réinitialisé pendant cette phase.
+
+
+## 11. Avancement — Calendrier PM et traçabilité (10 décembre 2026)
+
+### Réalisation ajoutée
+
+- Nouveau composant `src/EngineeringPmCalendar.tsx` intégré au module Maintenance préventive.
+- Vues disponibles : jour, semaine, mois, trimestre, année et liste.
+- Filtres disponibles : unité, équipement, responsable/technicien renseigné sur la PM, service et statut calculé.
+- Affichage de la date prévue, de la fenêtre de tolérance, du statut calculé et du rappel J-2.
+- Accès direct au formulaire de modification d'une PM depuis le calendrier, selon les permissions déjà fournies par le module.
+- Interface traduite en français, anglais et arabe ; direction RTL appliquée à la vue arabe.
+- Styles responsives ajoutés dans `src/engineering.css`.
+
+### Règle de tolérance
+
+Le suivi calculé prend désormais en compte la fenêtre symétrique autour de la date prévue : date prévue ± tolérance enregistrée. Les valeurs déjà enregistrées restent la source de vérité. Les valeurs initiales du formulaire restent 7 jours pour mensuel/trimestriel et 15 jours pour semestriel ; aucune tolérance historique n'a été réécrite.
+
+Le rappel J-2 est calculé deux jours avant la fin de la fenêtre. Les statuts enregistrés et les historiques d'exécution ne sont pas modifiés par le calcul.
+
+### Traçabilité backend
+
+Migration ajoutée et appliquée : `20261210210000_engineering_pm_schedule_audit.sql`.
+
+- Nouvelle table `public.engineering_pm_schedule_history`.
+- Historique des changements de date, tolérance, statut, responsable et service.
+- Une justification est exigée au niveau base de données pour chaque modification de date ou de tolérance.
+- Le trigger écrit les anciennes et nouvelles valeurs, l'utilisateur et l'horodatage.
+- RLS activée ; lecture limitée à la permission `engPm.view` et au périmètre équipement.
+- Les rôles anon et authenticated ne peuvent pas insérer, modifier ou supprimer directement les lignes d'historique ; seule la lecture authentifiée filtrée est accordée.
+- Fonction de trigger privée, non exécutable directement par les rôles client.
+
+### Contrôles réalisés
+
+- Test transactionnel : une modification sans justification est rejetée.
+- Test transactionnel : une modification avec justification produit une ligne d'historique ; la transaction de test est ensuite annulée. Aucune PM réelle n'a été modifiée.
+- Contrôle d'accès SQL : RLS activée, une policy SELECT, aucun SELECT anon, aucun INSERT authenticated, aucun EXECUTE direct de la fonction trigger par authenticated.
+- État initial de la table d'historique : 0 ligne.
+- Inventaire PM au contrôle : 1 356 planifications ; 1 331 marquées réalisées ; 12 hors tolérance ; 12 dans la fenêtre ; 1 à venir avant la fenêtre. Les statuts sont calculés à partir des dates et tolérances existantes.
+
+### Limites qui restent à traiter
+
+- La table PM actuelle ne possède pas d'identifiant de technicien affecté ni d'identifiant d'équipe ; le filtre utilise donc le champ texte `responsable` et le champ `service_intervenant`. Ne pas présenter ces champs comme une affectation RH validée.
+- La détection de conflits horaires réelle nécessite des heures planifiées, durées, indisponibilités et compétences reliées aux personnes ; ces données ne sont pas encore présentes sur les enregistrements PM.
+- La vue Gantt, les propositions automatiques de créneaux, la charge des ressources et la logique de campagne U3/1 restent à développer.
+- La validation E2E en session authentifiée et sur téléphone reste nécessaire avant de clôturer cette sous-phase.
+
+### Fichiers et objets concernés
+
+- `src/EngineeringPmCalendar.tsx` — nouveau composant.
+- `src/EngineeringApp.tsx` — intégration calendrier, fenêtre de tolérance symétrique, justification obligatoire.
+- `src/engineering.css` — styles desktop/mobile/RTL, vues trimestre et année.
+- `supabase/migrations/20261210210000_engineering_pm_schedule_audit.sql` — table, RLS, index et trigger d'audit.
+
+**État :** calendrier et journal backend implémentés ; tests SQL réussis ; build de prévisualisation réussi. Sous-phase non déclarée terminée avant la confirmation du build de production et les tests réels d'interface.
