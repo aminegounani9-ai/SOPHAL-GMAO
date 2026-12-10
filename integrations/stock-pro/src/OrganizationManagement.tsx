@@ -114,6 +114,33 @@ export default function OrganizationManagement({ companyId, members, currentUser
     if((kind==="service"||kind==="unit"||kind==="equipment")&&!form.site_id){onNotice("error","Sélectionnez un Site avant de continuer.");return;}
     if(kind==="service"&&selectedChildIds.some(id=>!units.some(u=>u.id===id))){onNotice("error","Sélection d’unités invalide.");return;}
     if(kind==="equipment"){delete payload.code;if(!payload.equipment_tag){onNotice("error","Le tag équipement est obligatoire.");return;}}
+    // Engineering-sourced assets are maintained by the Engineering module and must never be rewritten here.
+    if(editingId && kind==="site"){
+      const currentServiceIds=services.filter(x=>x.site_id===editingId).map(x=>x.id);
+      const selectedServiceIds=selectedChildIds;
+      const movedIn=selectedServiceIds.filter(id=>!currentServiceIds.includes(id));
+      const detached=currentServiceIds.filter(id=>!selectedServiceIds.includes(id));
+      const affectedUnitIds=units.filter(x=>movedIn.includes(x.service_id)||detached.includes(x.service_id)).map(x=>x.id);
+      if(equipment.some(x=>x.source_system==="engineering"&&affectedUnitIds.includes(x.unit_id))){
+        onNotice("error",tx("Modification bloquée : des équipements Engineering dépendent des services déplacés ou détachés. Réaffectez-les d’abord depuis le module Équipements.","Change blocked: Engineering-managed equipment depends on services being moved or detached. Reassign it first in the Equipment module.","تم إيقاف التعديل: توجد معدات Engineering مرتبطة بالمصالح المراد نقلها أو فصلها. أعد تعيينها أولاً من وحدة المعدات."));return;
+      }
+    }
+    if(editingId && kind==="service"){
+      const currentUnitIds=units.filter(x=>x.service_id===editingId).map(x=>x.id);
+      const changed=[...currentUnitIds.filter(id=>!selectedChildIds.includes(id)),...selectedChildIds.filter(id=>!currentUnitIds.includes(id))];
+      const targetSiteId=form.site_id;
+      const oldSiteId=services.find(x=>x.id===editingId)?.site_id;
+      if((changed.length||oldSiteId!==targetSiteId)&&equipment.some(x=>x.source_system==="engineering"&&currentUnitIds.concat(selectedChildIds).includes(x.unit_id))){
+        onNotice("error",tx("Modification bloquée : des équipements Engineering sont liés aux unités de ce service. Réaffectez-les depuis Engineering avant de changer leur rattachement.","Change blocked: Engineering-managed equipment is linked to units in this service. Reassign it in Engineering before changing these relationships.","تم إيقاف التعديل: توجد معدات Engineering مرتبطة بوحدات هذه المصلحة. أعد تعيينها من Engineering قبل تغيير الارتباطات."));return;
+      }
+    }
+    if(editingId && kind==="unit"){
+      const currentEquipmentIds=equipment.filter(x=>x.unit_id===editingId).map(x=>x.id);
+      const changed=currentEquipmentIds.length!==selectedChildIds.length||currentEquipmentIds.some(id=>!selectedChildIds.includes(id));
+      if(changed&&equipment.some(x=>x.source_system==="engineering"&&(currentEquipmentIds.includes(x.id)||selectedChildIds.includes(x.id)))){
+        onNotice("error",tx("Modification bloquée : des équipements Engineering sont liés à cette unité. Modifiez leur rattachement depuis le module Équipements.","Change blocked: Engineering-managed equipment is linked to this unit. Change its assignment in the Equipment module.","تم إيقاف التعديل: توجد معدات Engineering مرتبطة بهذه الوحدة. غيّر ارتباطها من وحدة المعدات."));return;
+      }
+    }
     setBusy(true);
     try{
       const result=editingId
@@ -134,7 +161,6 @@ export default function OrganizationManagement({ companyId, members, currentUser
         if(clear.error)throw clear.error;
         if(kind==="site"&&previousIds.length){
           // Keep org_units.site_id populated: this column is NOT NULL. Descendant site links are synchronized after attachment.
-          const clearEquipment=await supabase.from("org_equipment").update({site_id:null}).eq("company_id",companyId).in("service_id",previousIds);if(clearEquipment.error)throw clearEquipment.error;
         }
         if(kind==="service"&&previousIds.length){
           const clearEquipment=await supabase.from("org_equipment").update({service_id:null}).eq("company_id",companyId).in("unit_id",previousIds);if(clearEquipment.error)throw clearEquipment.error;
@@ -147,16 +173,16 @@ export default function OrganizationManagement({ companyId, members, currentUser
           if(attach.error)throw attach.error;
           if(kind==="site"){
             const syncUnits=await supabase.from("org_units").update({site_id:parentId}).eq("company_id",companyId).in("service_id",selectedChildIds);if(syncUnits.error)throw syncUnits.error;
-            const syncEquipment=await supabase.from("org_equipment").update({site_id:parentId}).eq("company_id",companyId).in("service_id",selectedChildIds);if(syncEquipment.error)throw syncEquipment.error;
+            const syncEquipment=await supabase.from("org_equipment").update({site_id:parentId}).eq("company_id",companyId).in("service_id",selectedChildIds).or("source_system.is.null,source_system.neq.engineering");if(syncEquipment.error)throw syncEquipment.error;
           }
           if(kind==="service"){
             const siteId=(result.data as any).site_id||form.site_id;
             if(!siteId)throw new Error("Le Service doit être rattaché à un Site.");
             const syncUnits=await supabase.from("org_units").update({site_id:siteId}).eq("company_id",companyId).in("id",selectedChildIds);if(syncUnits.error)throw syncUnits.error;
-            const syncEquipment=await supabase.from("org_equipment").update({site_id:siteId,service_id:parentId}).eq("company_id",companyId).in("unit_id",selectedChildIds);if(syncEquipment.error)throw syncEquipment.error;
+            const syncEquipment=await supabase.from("org_equipment").update({site_id:siteId,service_id:parentId}).eq("company_id",companyId).in("unit_id",selectedChildIds).or("source_system.is.null,source_system.neq.engineering");if(syncEquipment.error)throw syncEquipment.error;
           }
           if(kind==="unit"){
-            const syncEquipment=await supabase.from("org_equipment").update({site_id:form.site_id||null,service_id:form.service_id||null}).eq("company_id",companyId).in("id",selectedChildIds);if(syncEquipment.error)throw syncEquipment.error;
+            const syncEquipment=await supabase.from("org_equipment").update({site_id:form.site_id||null,service_id:form.service_id||null}).eq("company_id",companyId).in("id",selectedChildIds).or("source_system.is.null,source_system.neq.engineering");if(syncEquipment.error)throw syncEquipment.error;
           }
         }
       }
