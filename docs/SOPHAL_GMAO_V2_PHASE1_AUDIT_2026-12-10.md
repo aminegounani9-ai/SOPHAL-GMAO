@@ -253,3 +253,31 @@ Interface :
 - Le test de l'interface avec une session utilisateur réelle et plusieurs profils d'accès reste obligatoire avant de déclarer cette sous-phase achevée.
 
 **État :** schéma et contrôles transactionnels backend implémentés ; interface intégrée ; TypeScript validé ; build GitHub Actions réussi ; build et déploiement Cloudflare Pages Production réussis le 10/12/2026 (commit `752da2fea5651dc66c7d8c47dc866519b28274fe`, preview `https://48294330.sophal-gmao.pages.dev`). Les tests E2E avec session authentifiée et profils réels restent à effectuer.
+
+
+## 13. Indisponibilités du personnel — première couche de contrôle (10 décembre 2026)
+
+### Modèle de données ajouté
+- `public.engineering_employee_unavailability` : périodes nominatives d'indisponibilité avec début/fin, catégorie (absence, congé, formation, autre) et statut (en attente, approuvée, refusée, annulée).
+- `public.engineering_employee_unavailability_history` : journal des créations, modifications et suppressions.
+- Aucun détail médical ou motif sensible n'est demandé ni stocké par ce module.
+
+### Contrôles backend
+- RLS activée et policies limitées aux permissions du module Maintenance préventive.
+- Une période approuvée ne peut pas chevaucher une affectation PM planifiée ou en cours.
+- Une affectation PM planifiée/en cours est rejetée si elle chevauche une indisponibilité approuvée.
+- Verrou consultatif commun par collaborateur utilisé dans les deux contrôles pour sérialiser les opérations concurrentes.
+- Les périodes en attente, refusées ou annulées ne bloquent pas les affectations.
+
+### Interface
+- Ajout du formulaire d'indisponibilité dans le planning des ressources.
+- Sélection d'un collaborateur existant, catégorie, date/heure de début et de fin, note facultative.
+- Validation/annulation selon les permissions existantes.
+- Traductions FR/EN/AR et styles responsive.
+
+### Vérification et limites
+- Test transactionnel de chevauchement exécuté ; l'affectation conflictuelle est rejetée par la base.
+- Après rollback du test : 140 collaborateurs et 1 356 PM conservés ; 0 affectation réelle et 0 indisponibilité enregistrée.
+- Le code est poussé sur `main` (commit `8840b69d6ca1336bab5f5b4df8ec673434bbd38a`).
+- Le contrôle Vercel associé au commit est en échec à cause de la limite de build du compte (URL de statut indique `build-rate-limit`). La dernière version Cloudflare connue est encore liée au commit `752da2fea5651dc66c7d8c47dc866519b28274fe`; cette livraison frontend n'est donc pas déclarée déployée en production.
+- La matrice des compétences/habilitations reste à relier aux tâches PM : le catalogue et les évaluations sont actuellement vides. Aucune qualification n'est présumée.
