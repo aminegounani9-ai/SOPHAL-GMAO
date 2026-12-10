@@ -821,3 +821,89 @@
     border-color: var(--um-line);
   }
 }
+
+
+/* Personnel / user directory — prevent text overlap and keep every action inside its row. */
+.users-workspace .users-grid{grid-template-columns:minmax(340px,.92fr) minmax(0,1.5fr);align-items:start}
+.users-workspace .users-list-panel{min-width:0;overflow:hidden}
+.users-workspace .users-member-list{min-width:0;gap:9px}
+.users-workspace .users-member-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  padding:9px;
+}
+.users-workspace .users-member-select{
+  display:grid;
+  grid-template-columns:38px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  width:100%;
+}
+.users-workspace .users-member-info{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:4px;
+  min-width:0;
+  width:100%;
+}
+.users-workspace .users-member-info b,
+.users-workspace .users-member-info small{
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  overflow:visible;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  text-overflow:clip;
+  line-height:1.4;
+}
+.users-workspace .users-member-info b{font-size:12px}
+.users-workspace .users-member-info small{font-size:10px}
+.users-workspace .users-online{justify-self:end;font-size:9px}
+.users-workspace .users-member-select .status-pill{justify-self:end;max-width:116px;white-space:normal;text-align:center;line-height:1.25}
+.users-workspace .users-member-row>.secondary-btn,
+.users-workspace .users-member-row>.users-edit-btn{
+  min-width:0;
+  min-height:34px;
+  padding:6px 9px;
+  white-space:nowrap;
+  font-size:10px;
+}
+@media(max-width:1250px){
+  .users-workspace .users-member-select{grid-template-columns:36px minmax(0,1fr) auto}
+  .users-workspace .users-online{display:none}
+}
+@media(max-width:1099px){
+  .users-workspace .users-grid{grid-template-columns:minmax(0,1fr)}
+  .users-workspace .users-member-list{max-height:560px}
+}
+@media(max-width:680px){
+  .users-workspace .users-member-row{
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:7px;
+    padding:8px;
+  }
+  .users-workspace .users-member-select{
+    grid-column:1/-1;
+    grid-template-columns:36px minmax(0,1fr) auto;
+    min-height:0;
+    gap:9px;
+  }
+  .users-workspace .users-member-select .status-pill{max-width:104px;font-size:9px}
+  .users-workspace .users-member-row>.secondary-btn{grid-column:1;grid-row:2;justify-self:start}
+  .users-workspace .users-member-row>.users-edit-btn{grid-column:2;grid-row:2;justify-self:end}
+  .users-workspace .users-member-info b{font-size:12px}
+  .users-workspace .users-member-info small{font-size:10px}
+}
+@media(max-width:390px){
+  .users-workspace .users-member-select{grid-template-columns:32px minmax(0,1fr)}
+  .users-workspace .users-member-select .status-pill{grid-column:2;justify-self:start;max-width:100%}
+  .users-workspace .users-avatar{width:32px;height:32px;flex-basis:32px}
+}
