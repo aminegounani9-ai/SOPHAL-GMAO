@@ -4,7 +4,7 @@
   "short_name": "SOPHAL",
   "description": "Plateforme unifiée de maintenance industrielle et de gestion de stock.",
   "lang": "fr",
-  "start_url": "/?appicon=4",
+  "start_url": "/?appicon=5",
   "scope": "/",
   "display": "standalone",
   "display_override": [
@@ -16,13 +16,13 @@
   "theme_color": "#092a45",
   "icons": [
     {
-      "src": "/stock-pro/pwa-icon.svg?v=4",
+      "src": "/stock-pro/pwa-icon.svg?v=5",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/stock-pro/pwa-icon.svg?v=4",
+      "src": "/stock-pro/pwa-icon.svg?v=5",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
