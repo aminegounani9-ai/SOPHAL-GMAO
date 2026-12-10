@@ -10,7 +10,7 @@ const W = {
  ar:{title:"تخطيط موارد الصيانة",sub:"تعيينات مرتبطة بخطط الصيانة ومراقبة في قاعدة البيانات.",new:"تعيين جديد",pm:"الصيانة الوقائية",employee:"الموظف",role:"الدور",start:"بداية مخططة",end:"نهاية مخططة",notes:"تعليمات / ملاحظات",save:"حفظ",update:"تحديث",cancel:"إلغاء",refresh:"تحديث",day:"اليوم المعروض",assignments:"التعيينات",active:"مخططة / قيد التنفيذ",running:"قيد التنفيذ",completed:"مكتملة",empty:"لا توجد تعيينات مسجلة لهذا اليوم.",choosePm:"اختر خطة صيانة",chooseEmployee:"اختر موظفاً",technician:"تقني",supervisor:"مشرف",planner:"مخطط",planned:"مخططة",done:"مكتملة",cancelled:"ملغاة",startWork:"بدء",finish:"إنهاء",cancelAssignment:"إلغاء التعيين",edit:"تعديل",loading:"جار التحميل…",noPeople:"لا يوجد موظف نشط متاح.",noPm:"لا توجد خطة صيانة متاحة.",error:"خطأ",hint:"يتم منع تداخل مواعيد نفس الموظف على مستوى قاعدة البيانات.",limits:"ساعات العمل والإجازات والتأهيلات غير مسجلة بعد، لذلك لا تعتبر متاحة أو معتمدة.",invalid:"يجب أن تكون النهاية بعد البداية."}
 } as const;
 const localValue=(d:Date)=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
-const defaults=(date?:string)=>{const d=date&&/^\\d{4}-\\d{2}-\\d{2}/.test(date)?date.slice(0,10):new Date().toISOString().slice(0,10);return {start:d+"T08:00",end:d+"T10:00"};};
+const defaults=(date?:string)=>{const d=date&&/^\d{4}-\d{2}-\d{2}/.test(date)?date.slice(0,10):new Date().toISOString().slice(0,10);return {start:d+"T08:00",end:d+"T10:00"};};
 const personName=(p:Row)=>[p.prenom,p.nom].filter(Boolean).join(" ")||p.matricule||"—";
 export default function EngineeringPmResourcePlanner({companyId,rows,personnel,lang,canCreate,canEdit}:Props){
  const t=W[lang]||W.fr;
