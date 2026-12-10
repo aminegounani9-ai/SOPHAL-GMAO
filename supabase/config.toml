@@ -19,3 +19,7 @@ verify_jwt = true
 # Employee activation requires a saved permission matrix and a completed password change.
 [functions.approve-employee-user]
 verify_jwt = true
+
+# Global account administration is restricted to the active SOPHAL Owner.
+[functions.owner-user-admin]
+verify_jwt = true
