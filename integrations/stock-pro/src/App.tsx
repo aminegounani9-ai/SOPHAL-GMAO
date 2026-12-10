@@ -145,7 +145,7 @@ export default function App() {
   const [expandedNavGroups, setExpandedNavGroups] = useState<Set<string>>(() => new Set(["overview","maintenance"]));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [brandLogo,setBrandLogo]=useState<string>("");
-  useEffect(()=>{for(const [rel,type] of [["icon","image/svg+xml"],["apple-touch-icon","image/svg+xml"]] as const){let link=document.querySelector("link[rel="+JSON.stringify(rel)+"]") as HTMLLinkElement|null;if(!link){link=document.createElement("link");link.rel=rel;document.head.appendChild(link);}if(rel==="icon")link.type=type;link.href="/stock-pro/pwa-icon.svg?v=4";}},[]);
+  useEffect(()=>{for(const [rel,type] of [["icon","image/svg+xml"],["apple-touch-icon","image/svg+xml"]] as const){let link=document.querySelector("link[rel="+JSON.stringify(rel)+"]") as HTMLLinkElement|null;if(!link){link=document.createElement("link");link.rel=rel;document.head.appendChild(link);}if(rel==="icon")link.type=type;link.href="/stock-pro/pwa-icon.svg?v=5";}},[]);
   useEffect(()=>{
     if(!mobileNavOpen)return;
     const previous=document.body.style.overflow;
@@ -372,7 +372,7 @@ export default function App() {
     const permission=await Notification.requestPermission();
     if(permission==="granted"){
       setDesktopNotificationsEnabled(true);
-      if("serviceWorker" in navigator){const registration=await navigator.serviceWorker.ready;await registration.showNotification("SOPHAL GMAO",{body:lang==="ar"?"تم تفعيل الإشعارات بنجاح":"Notifications activées avec succès",icon:"/stock-pro/pwa-icon.svg"});}
+      if("serviceWorker" in navigator){const registration=await navigator.serviceWorker.ready;await registration.showNotification("SOPHAL GMAO",{body:lang==="ar"?"تم تفعيل الإشعارات بنجاح":"Notifications activées avec succès",icon:"/stock-pro/pwa-icon.svg?v=5"});}
     } else {
       setDesktopNotificationsEnabled(false);
       flash("error",lang==="ar"?"يرجى السماح بالإشعارات من إعدادات المتصفح":"Autorisez les notifications dans les paramètres du navigateur");
@@ -558,9 +558,9 @@ export default function App() {
         if(desktopNotificationsEnabled && "Notification" in window && Notification.permission==="granted"){
           const latest=fresh[0];
           if("serviceWorker" in navigator){
-            void navigator.serviceWorker.ready.then(reg=>reg.showNotification(latest.title,{body:latest.message,icon:"/stock-pro/pwa-icon.svg",badge:"/stock-pro/pwa-icon.svg",tag:latest.id,data:{url:"/"} })).catch(()=>{});
+            void navigator.serviceWorker.ready.then(reg=>reg.showNotification(latest.title,{body:latest.message,icon:"/stock-pro/pwa-icon.svg?v=5",badge:"/stock-pro/pwa-icon.svg?v=5",tag:latest.id,data:{url:"/"} })).catch(()=>{});
           } else {
-            new Notification(latest.title,{body:latest.message,icon:"/stock-pro/pwa-icon.svg"});
+            new Notification(latest.title,{body:latest.message,icon:"/stock-pro/pwa-icon.svg?v=5"});
           }
         }
       }
@@ -657,8 +657,8 @@ export default function App() {
       playNotificationSound();
       showNotificationToast(row);
       if(desktopNotificationsEnabled&&"Notification" in window&&Notification.permission==="granted"){
-        if("serviceWorker" in navigator)void navigator.serviceWorker.ready.then(reg=>reg.showNotification(row.title,{body:row.message,icon:"/stock-pro/pwa-icon.svg",badge:"/stock-pro/pwa-icon.svg",tag:row.id,data:{url:"/"}})).catch(()=>{});
-        else new Notification(row.title,{body:row.message,icon:"/stock-pro/pwa-icon.svg"});
+        if("serviceWorker" in navigator)void navigator.serviceWorker.ready.then(reg=>reg.showNotification(row.title,{body:row.message,icon:"/stock-pro/pwa-icon.svg?v=5",badge:"/stock-pro/pwa-icon.svg?v=5",tag:row.id,data:{url:"/"}})).catch(()=>{});
+        else new Notification(row.title,{body:row.message,icon:"/stock-pro/pwa-icon.svg?v=5"});
       }
     };
     const handleUpdate=(payload:any)=>{
@@ -1154,7 +1154,7 @@ export default function App() {
   if (!isSupabaseConfigured) return <div className={"config-screen theme-"+theme}><div className="auth-card"><div className="brand-mark"><Boxes size={26}/></div><h1>SOPHAL GMAO</h1><p>{t.configError}</p><code>VITE_SUPABASE_URL<br/>VITE_SUPABASE_PUBLISHABLE_KEY</code></div></div>;
   if (loading) return <div className={"loading-screen sophal-loading theme-"+theme} dir={rtl?"rtl":"ltr"}>
     <div className="loading-orbit loading-orbit-one"/><div className="loading-orbit loading-orbit-two"/>
-    <div className="loading-brand-mark"><img src="/stock-pro/pwa-icon.svg?v=4" alt="SOPHAL GMAO"/></div>
+    <div className="loading-brand-mark"><img src="/stock-pro/pwa-icon.svg?v=5" alt="SOPHAL GMAO"/></div>
     <span className="loading-kicker">SOPHAL GMAO · PLATEFORME INTÉGRÉE</span>
     <h1>SOPHAL <em>GMAO</em></h1>
     <p>{lang==="ar"?"منصة موحدة لإدارة الصيانة والمخزون":lang==="en"?"Unified maintenance & stock management platform":"Plateforme unifiée de maintenance et de gestion de stock"}</p>
