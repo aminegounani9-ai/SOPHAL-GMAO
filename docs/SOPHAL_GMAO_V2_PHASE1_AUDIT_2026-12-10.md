@@ -412,3 +412,28 @@ Interface :
 - Les deux dossiers inactifs sans date de départ doivent être vérifiés avec les RH avant correction.
 - Prochaine étape : compléter le cycle de vie RH avec modification contrôlée, archivage/réactivation du dossier, historique des changements et règles explicites de synchronisation compte ↔ employé, sans suppression physique.
 - Les permissions `engPeople` restent à attribuer explicitement aux utilisateurs concernés ; l’existence des politiques RLS ne donne pas automatiquement des droits aux membres dont les indicateurs sont à `false`.
+
+## 19. Cycle de vie des dossiers Personnel — modification, archivage et historique
+
+### Implémentation base de données
+- Nouvelle table `public.effectif_history` : snapshots JSONB avant/après, action INSERT/UPDATE/DELETE, date et acteur.
+- RLS activée ; lecture réservée aux Owner/Admin de la même entreprise. Aucun droit direct d’écriture n’est accordé aux utilisateurs authentifiés.
+- Trigger `private.capture_effectif_history` : historise les changements, y compris les suppressions physiques éventuelles, sans supprimer l’historique.
+- Trigger `private.validate_effectif_lifecycle` : lors d’un changement de statut/date de départ, impose une date de départ à un dossier inactif, interdit une date de départ sur un dossier actif et interdit une date antérieure à la date de recrutement.
+- Trigger `private.touch_effectif_updated_at` : maintient automatiquement `updated_at` à chaque modification.
+- Aucun dossier n’a été créé, modifié, archivé ou supprimé lors des tests. Les tests de validation et de journalisation ont été exécutés dans des sous-transactions annulées ; `effectif_history` reste à 0 ligne après les tests.
+
+### Interface Utilisateurs & Personnel
+- Ajout d’un formulaire Owner/Admin pour modifier les données RH existantes : matricule, identité, service, fonction, rôle Personnel, site, e-mail RH, téléphone, type de contrat et dates.
+- Validation du matricule et des champs obligatoires, du couple CDI/CDD et de la cohérence des dates de recrutement/départ.
+- Archivage et réactivation du dossier via le statut RH, avec date et commentaire de départ ; aucun bouton de suppression définitive n’est proposé.
+- Ajout d’une chronologie des 20 derniers événements du dossier, avec date, type d’action et champs modifiés.
+- Clarification affichée dans le formulaire : le statut RH est indépendant du statut du compte de connexion ; l’e-mail RH ne change pas l’identifiant Auth. L’accès au compte se gère séparément dans Utilisateurs.
+- Les liens entre dossiers Personnel et comptes ne sont pas modifiés lors d’une édition RH ; les rôles Auth, permissions et périmètres restent inchangés.
+
+### Vérification et limites
+- GitHub Verify : TypeScript, audit des dépendances et production build réussis pour le commit `6acb4aa069e3a898dc398ee772fec30c035a1a1e`.
+- La migration de cycle de vie et la migration `updated_at` ont été appliquées au projet Supabase ; tests SQL de garde-fou et de rollback réussis.
+- Le déploiement Cloudflare Pages de production pour le commit ci-dessus a été lancé ; son statut final doit être confirmé avant d’annoncer la mise en ligne.
+- Les tests E2E avec une session authentifiée Owner/Admin et la vérification visuelle sur téléphone restent à réaliser.
+- Les deux dossiers inactifs sans date de départ restent inchangés ; leur date réelle doit être validée par les RH avant toute correction.
