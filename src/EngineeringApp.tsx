@@ -817,42 +817,9 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     setPersonFormOpen(true);
   }
   async function savePerson(e: FormEvent) {
-    e.preventDefault(); if (!db) return;
-    if (!personForm.matricule.trim() || !personForm.nom.trim() || !personForm.service.trim() || !personForm.fonction.trim()) {
-      setError("Matricule, nom, département/service et fonction sont obligatoires."); return;
-    }
-    const payload: Row = {
-      company_id: COMPANY_ID, matricule: personForm.matricule.trim(), nom: personForm.nom.trim(),
-      prenom: personForm.prenom.trim(), service: personForm.service.trim(), fonction: personForm.fonction.trim(),
-      role: personForm.role, username: personForm.username || null, email: personForm.email || null,
-      telephone: personForm.telephone || null, site: personForm.site || null, type_contrat: personForm.type_contrat || null,
-      date_recrutement: personForm.date_recrutement || null, date_depart: personForm.date_depart || null,
-      date_debut_contrat: personForm.date_debut_contrat || null, date_fin_contrat: personForm.date_fin_contrat || null,
-      commentaire_depart: personForm.commentaire_depart || null, initiale: personForm.initiale || null,
-      actif: !!personForm.actif, toutes_unites: !!personForm.toutes_unites, updated_at: new Date().toISOString()
-    };
-    setBusy(true); setError(""); setNotice("");
-    let savedId = personForm.id;
-    if (savedId) {
-      const { error } = await db.from("effectif").update(payload).eq("id", savedId).eq("company_id", COMPANY_ID);
-      if (error) { setError(error.message); setBusy(false); return; }
-    } else {
-      const { data, error } = await db.from("effectif").insert({ ...payload, id: uid() }).select("id").single();
-      if (error) { setError(error.message); setBusy(false); return; }
-      savedId = data.id;
-    }
-    if (personForm.units.length) {
-      const { error } = await db.from("effectif_unites").upsert(personForm.units.map(unite => ({ company_id: COMPANY_ID, effectif_id: savedId, unite })), { onConflict: "effectif_id,unite" });
-      if (error) { setError("Fiche personnel enregistrée, mais les affectations d'unités n'ont pas été enregistrées : " + error.message); setBusy(false); return; }
-    }
-    const { data: linkedAccount, error: linkReadError } = await db.from("effectif_user_links").select("user_id").eq("company_id", COMPANY_ID).eq("effectif_id", savedId).maybeSingle();
-    if (linkReadError) { setError("Fiche personnel enregistrée, mais le lien du compte n'a pas pu être vérifié : " + linkReadError.message); setBusy(false); return; }
-    if (linkedAccount?.user_id) {
-      const { error: scopeSyncError } = await db.rpc("sync_effectif_user_scopes", { p_company_id: COMPANY_ID, p_effectif_id: savedId, p_legacy_labels: personForm.units, p_replace: false });
-      if (scopeSyncError) { setError("Fiche personnel enregistrée, mais les affectations centrales n'ont pas été synchronisées : " + scopeSyncError.message); setBusy(false); return; }
-    }
-    setNotice(personForm.id ? "Fiche personnel mise à jour." : "Nouveau membre ajouté à l'effectif.");
-    setPersonFormOpen(false); await load(); setBusy(false);
+    e.preventDefault();
+    setPersonFormOpen(false);
+    setError("La gestion des dossiers Personnel et des affectations est désormais centralisée dans USER & ORGANIZATION MANAGEMENT. Aucune écriture n'est autorisée depuis l'ancien formulaire Engineering.");
   }
 
   function openBreakdown(row?: Row) {
