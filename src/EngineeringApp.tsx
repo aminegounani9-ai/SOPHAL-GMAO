@@ -507,19 +507,11 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       if (!membership?.is_active) throw new Error("Compte authentifié, mais aucun accès actif à SOPHAL SPA n'est attribué.");
       setMembershipRole(String(membership.role || ""));
       const results = await Promise.all([
-        fetchEngineeringRows(() => db.from("org_equipment").select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag")),
-        (["owner","admin"].includes(String(membership.role || ""))
-          ? fetchEngineeringRows(() => db.from("effectif").select("*").eq("company_id", COMPANY_ID).order("nom").order("id"))
-          : db.rpc("list_engineering_assigned_staff", { p_company_id: COMPANY_ID }).then(({ data, error }) => ({ data: data || [], error }))),
-        (["owner","admin"].includes(String(membership.role || ""))
-          ? fetchEngineeringRows(() => db.from("effectif_unites").select("company_id,effectif_id,unite").eq("company_id", COMPANY_ID).order("effectif_id").order("unite"))
-          : Promise.resolve({ data: [], error: null })),
-        (["owner","admin"].includes(String(membership.role || ""))
-          ? fetchEngineeringRows(() => db.from("effectif_user_links").select("effectif_id,user_id").eq("company_id", COMPANY_ID).order("effectif_id"))
-          : Promise.resolve({ data: [], error: null })),
-        (["owner","admin"].includes(String(membership.role || ""))
-          ? fetchEngineeringRows(() => db.from("user_scope_assignments").select("user_id,scope_type,scope_id").eq("company_id", COMPANY_ID).in("scope_type", ["unit","service"]).order("user_id"))
-          : Promise.resolve({ data: [], error: null })),
+        fetchEngineeringRows(() => db.from("org_equipment").select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,org_node_id,site_node_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag")),
+        db.rpc("list_engineering_assigned_staff", { p_company_id: COMPANY_ID }).then(({ data, error }) => ({ data: data || [], error })),
+        fetchEngineeringRows(() => db.from("iam_assignments").select("personnel_id,org_node_id").eq("company_id", COMPANY_ID).eq("is_active", true).not("personnel_id","is",null)),
+        fetchEngineeringRows(() => db.from("iam_user_personnel_links").select("personnel_id,user_id").eq("company_id", COMPANY_ID).order("personnel_id")),
+        fetchEngineeringRows(() => db.from("iam_assignments").select("user_id,org_node_id").eq("company_id", COMPANY_ID).eq("is_active", true).not("user_id","is",null)),
         fetchEngineeringRows(() => db.from("pannes").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
         fetchEngineeringRows(() => db.from("pm_programmees").select("*").eq("company_id", COMPANY_ID).order("date_prevue").order("id")),
         fetchEngineeringRows(() => db.from("pm_realisees").select("*").eq("company_id", COMPANY_ID).order("id", { ascending: false })),
@@ -536,40 +528,41 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         fetchEngineeringRows(() => db.from("engineering_stock_work_order_links").select("id,panne_id,spare_part_request_id,created_at").eq("company_id", COMPANY_ID).order("id")),
         (stockCompatibilityVisible ? fetchEngineeringRows(() => db.from("stock_movements").select("id,product_id,warehouse_id,movement_type,quantity,reference_type,reference_id,occurred_at").eq("company_id", COMPANY_ID).in("reference_type", ["spare_part_request", "test_request_reversal"]).order("occurred_at", { ascending: false })) : Promise.resolve({ data: [], error: null })),
         fetchEngineeringRows(() => db.from("sop").select("*").eq("company_id", COMPANY_ID).order("code").order("id")),
-        fetchEngineeringRows(() => db.from("org_units").select("id,code,name,site_id,service_id,department_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id")),
-        fetchEngineeringRows(() => db.from("org_sites").select("id,code,name").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id")),
-        fetchEngineeringRows(() => db.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id")),
+        fetchEngineeringRows(() => db.from("iam_org_nodes").select("id,node_type,parent_id,location_node_id,code,name,is_active").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id")),
         fetchEngineeringRows(() => db.from("ref_listes").select("*").eq("company_id", COMPANY_ID).order("type_liste").order("ordre").order("id"))
       ]);
       const failedQuery = results.find((q: any) => q.error);
       if (failedQuery?.error) throw new Error("Chargement Engineering — " + failedQuery.error.message);
-      const [equipmentRows, staffRows, staffUnitRows, personnelAccountLinks, personnelScopeRows, panneRows, pmRows, realizedRows, timeRows, productRows, partRows, machinePartRows, stockCompatibilityData, pannePartRows, requestRows, requestItemRows, linkRows, stockMovementRows, sopRows, unitRows, siteRows, serviceRows, refRows] = results.map((q: any) => q.data || []);
+      const [equipmentRows, staffRows, staffUnitRows, personnelAccountLinks, personnelScopeRows, panneRows, pmRows, realizedRows, timeRows, productRows, partRows, machinePartRows, stockCompatibilityData, pannePartRows, requestRows, requestItemRows, linkRows, stockMovementRows, sopRows, orgNodeRows, refRows] = results.map((q: any) => q.data || []);
+      const orgNodeById = new Map((orgNodeRows as any[]).map((x:any)=>[String(x.id),x]));
+      const ancestorOf=(node:any,type:string)=>{let current=node;const seen=new Set<string>();while(current&&!seen.has(String(current.id))){seen.add(String(current.id));if(current.node_type===type)return current;current=current.parent_id?orgNodeById.get(String(current.parent_id)):null;}return null;};
+      const unitRows=(orgNodeRows as any[]).filter((x:any)=>x.node_type==="unit").map((x:any)=>({...x,site_id:x.location_node_id||ancestorOf(x,"site")?.id||null,service_id:x.parent_id||null,department_id:ancestorOf(x,"department")?.id||null}));
+      const siteRows=(orgNodeRows as any[]).filter((x:any)=>x.node_type==="site");
+      const serviceRows=(orgNodeRows as any[]).filter((x:any)=>x.node_type==="service").map((x:any)=>({...x,site_id:x.location_node_id||ancestorOf(x,"site")?.id||null,unit_id:null}));
       const unitNames = new Map(unitRows.map((x: any) => [x.id, normalizeUnitCode(x.code || x.name)]));
       const siteNames = new Map(siteRows.map((x: any) => [x.id, [x.code, x.name].filter(Boolean).join(" · ")]));
       const staffUnits = new Map<string, string[]>();
-      staffUnitRows.forEach((x: any) => staffUnits.set(x.effectif_id, [...(staffUnits.get(x.effectif_id) || []), x.unite]));
-      const effectifByUser = new Map<string,string>((personnelAccountLinks as any[]).map((x:any)=>[String(x.user_id),String(x.effectif_id)]));
-      const linkedEffectifIds = new Set<string>((personnelAccountLinks as any[]).map((x:any)=>String(x.effectif_id)));
+      staffUnitRows.forEach((x: any) => {const node:any=orgNodeById.get(String(x.org_node_id));if(x.personnel_id&&node){const value=String(node.code||node.name||"").replaceAll("/","-");staffUnits.set(String(x.personnel_id),[...(staffUnits.get(String(x.personnel_id))||[]),value]);}});
+      const effectifByUser = new Map<string,string>((personnelAccountLinks as any[]).map((x:any)=>[String(x.user_id),String(x.personnel_id)]));
+      const linkedEffectifIds = new Set<string>((personnelAccountLinks as any[]).map((x:any)=>String(x.personnel_id)));
       const centralStaffUnits = new Map<string,string[]>();
       (personnelScopeRows as any[]).forEach((scope:any)=>{
-        const effectifId=effectifByUser.get(String(scope.user_id));
-        if(!effectifId)return;
-        if(scope.scope_type==="unit"){
-          const unit=unitRows.find((x:any)=>String(x.id)===String(scope.scope_id));
-          if(unit){const value=String(unit.code||unit.name||"").replaceAll("/","-");centralStaffUnits.set(effectifId,[...(centralStaffUnits.get(effectifId)||[]),value]);}
-        }else if(scope.scope_type==="service"){
-          const service=serviceRows.find((x:any)=>String(x.id)===String(scope.scope_id));
-          if(service){const code=String(service.code||service.name||"");const duplicates=serviceRows.filter((x:any)=>String(x.code||x.name||"")===code).length>1;const site=siteRows.find((x:any)=>String(x.id)===String(service.site_id));const value=duplicates?code+"@"+String(site?.code||service.site_id):code;centralStaffUnits.set(effectifId,[...(centralStaffUnits.get(effectifId)||[]),value]);}
-        }
+        const effectifId=effectifByUser.get(String(scope.user_id));if(!effectifId)return;
+        const node:any=orgNodeById.get(String(scope.org_node_id));if(!node||!["unit","service"].includes(node.node_type))return;
+        const code=String(node.code||node.name||"").replaceAll("/","-");
+        const duplicates=node.node_type==="service"?(serviceRows.filter((x:any)=>String(x.code||x.name||"")===String(node.code||node.name||"")).length>1):false;
+        const site=siteRows.find((x:any)=>String(x.id)===String(node.location_node_id));
+        const value=duplicates?code+"@"+String(site?.code||site?.name||node.location_node_id||""):code;
+        centralStaffUnits.set(effectifId,[...(centralStaffUnits.get(effectifId)||[]),value]);
       });
       setMachines(equipmentRows.map((x: any) => ({
         id: x.engineering_legacy_id ?? x.id, org_equipment_id: x.id, source_system: x.source_system, tag: x.equipment_tag, designation: x.name,
-        unite: x.source_unit || unitNames.get(x.unit_id) || "", site: x.source_site || siteNames.get(x.site_id) || "",
+        unite: x.source_unit || unitNames.get(ancestorOf(orgNodeById.get(String(x.org_node_id)),"unit")?.id) || "", site: x.source_site || siteNames.get(x.site_node_id) || "",
         marque: x.manufacturer, modele: x.model, numero_serie: x.serial_number,
         groupe: x.source_group || "", zone: x.source_zone || x.location || "",
         date_mise_service: x.engineering_date_mise_service || x.commissioned_at || "",
-        commentaire: x.engineering_comment || x.notes || "", unit_id: x.unit_id, site_id: x.site_id,
-        service_id: x.service_id, department_id: x.department_id, status: x.status, actif: x.is_active,
+        commentaire: x.engineering_comment || x.notes || "", unit_id: ancestorOf(orgNodeById.get(String(x.org_node_id)),"unit")?.id || null, site_id: x.site_node_id || null,
+        service_id: ancestorOf(orgNodeById.get(String(x.org_node_id)),"service")?.id || null, department_id: ancestorOf(orgNodeById.get(String(x.org_node_id)),"department")?.id || null, status: x.status, actif: x.is_active,
         raw: x
       })));
       setPersonnel(staffRows.map((x: any) => ({ ...x, units: linkedEffectifIds.has(String(x.id)) ? Array.from(new Set(centralStaffUnits.get(String(x.id)) || [])) : (Array.isArray(x.units) ? x.units : (staffUnits.get(x.id) || [])) })));
