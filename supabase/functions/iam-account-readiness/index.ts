@@ -56,12 +56,20 @@ async function inspectAccounts(admin:any,companyId:string,targets:any[]){
  if(rp.error)throw rp.error;
  const parentMap=new Map<string,string|null>((n.data||[]).map((x:any)=>[x.id,x.parent_id]));
  const authMap=new Map<string,any>();
- for(let i=0;i<ids.length;i+=10){
-  await Promise.all(ids.slice(i,i+10).map(async id=>{
-   const {data,error}=await admin.auth.admin.getUserById(id);
-   if(error||!data.user){authMap.set(id,{verified:false,employeeId:null,mustChangePassword:false});return;}
-   authMap.set(id,{verified:true,employeeId:data.user.app_metadata?.employee_id?String(data.user.app_metadata.employee_id):null,mustChangePassword:data.user.app_metadata?.must_change_password===true});
-  }));
+ // Fetch Auth users in pages instead of issuing one admin API request per membership.
+ // This avoids rate limits and request timeouts when the company has a large pending-user list.
+ const authUsers:any[]=[];
+ for(let page=1;page<=20;page++){
+  const {data,error}=await admin.auth.admin.listUsers({page,perPage:1000});
+  if(error)throw error;
+  authUsers.push(...(data?.users||[]));
+  if((data?.users||[]).length<1000)break;
+ }
+ const authById=new Map<string,any>(authUsers.map((user:any)=>[user.id,user]));
+ for(const id of ids){
+  const user=authById.get(id);
+  if(!user){authMap.set(id,{verified:false,employeeId:null,mustChangePassword:false});continue;}
+  authMap.set(id,{verified:true,employeeId:user.app_metadata?.employee_id?String(user.app_metadata.employee_id):null,mustChangePassword:user.app_metadata?.must_change_password===true});
  }
  const employeeIds=Array.from(new Set([
   ...Array.from(authMap.values()).map(x=>x.employeeId).filter(Boolean),
