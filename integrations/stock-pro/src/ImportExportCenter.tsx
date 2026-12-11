@@ -114,13 +114,23 @@ export default function ImportExportCenter({companyId,lang,canImport,onClose,onD
     if(matches.length>1)throw new Error("Référence ambiguë : "+value);return matches[0]?.id||null;
    };
    const value=(r:any,k:string)=>clean(r[k]);
+   const lookupNode=(nodeType:string,code:any,siteId?:string,parentId?:string)=>{
+    if(!code)return null;
+    const matches=(refs.iam_org_nodes||[]).filter((x:any)=>x.node_type===nodeType&&String(x.code||"").trim().toLowerCase()===String(code).trim().toLowerCase()&&(!siteId||x.location_node_id===siteId)&&(!parentId||x.parent_id===parentId));
+    if(matches.length>1)throw new Error("Référence organisationnelle ambiguë : "+code);
+    return matches[0]||null;
+   };
    const resolveScope=(r:any,p:any)=>{
-     const management=value(r,"management_code"),site=value(r,"site_code"),unit=value(r,"unit_code"),service=value(r,"service_code"),tag=value(r,"equipment_tag");
-     if(management){p.management_id=lookup("org_managements","code",management);if(!p.management_id)throw new Error("Management_Code introuvable: "+management);}
-     if(site){p.site_id=lookup("org_sites","code",site,"management_id",p.management_id);if(!p.site_id)throw new Error("Site_Code introuvable: "+site);}
-     if(service){p.service_id=lookup("org_services","code",service,"site_id",p.site_id);if(!p.service_id)throw new Error("Service_Code introuvable: "+service);}
-     if(unit){p.unit_id=lookup("org_units","code",unit,"site_id",p.site_id);if(!p.unit_id)throw new Error("Unit_Code introuvable ou hors site: "+unit);}
-     if(tag){p.equipment_id=lookup("org_equipment","equipment_tag",tag);if(!p.equipment_id)throw new Error("Equipment_Tag introuvable: "+tag);p.equipment_tag=tag;}
+     const management=value(r,"management_code"),site=value(r,"site_code"),department=value(r,"department_code"),unit=value(r,"unit_code"),service=value(r,"service_code"),tag=value(r,"equipment_tag");
+     if(management){const n=lookupNode("direction",management);if(!n)throw new Error("Direction introuvable: "+management);p.management_id=n.id;}
+     if(site){const n=lookupNode("site",site,undefined,p.management_id);if(!n)throw new Error("Site_Code introuvable: "+site);p.site_id=n.id;}
+     if(department){const n=lookupNode("department",department,undefined,p.management_id);if(!n)throw new Error("Department_Code introuvable: "+department);p.department_id=n.id;}
+     if(service){const n=lookupNode("service",service,p.site_id,p.department_id);if(!n)throw new Error("Service_Code introuvable ou hors site/département: "+service);p.service_id=n.id;}
+     if(unit){const n=lookupNode("unit",unit,p.site_id,p.service_id||p.department_id);if(!n)throw new Error("Unit_Code introuvable ou hors site/service: "+unit);p.unit_id=n.id;}
+     if(p.unit_id&&!p.service_id){const unitNode=(refs.iam_org_nodes||[]).find((x:any)=>x.id===p.unit_id);const parent=(refs.iam_org_nodes||[]).find((x:any)=>x.id===unitNode?.parent_id);if(parent?.node_type==="service")p.service_id=parent.id;}
+     p.org_node_id=p.unit_id||p.service_id||p.department_id||p.management_id||p.site_id||null;
+     p.site_node_id=p.site_id||null;
+     if(tag){p.equipment_id=lookup("org_equipment","equipment_tag",tag);if(!p.equipment_id)throw new Error("Equipment_Tag introuvable: "+tag);p.equipment_tag=tag;const e=(refs.org_equipment||[]).find((x:any)=>x.id===p.equipment_id);if(!p.org_node_id)p.org_node_id=e?.org_node_id||null;if(!p.site_node_id)p.site_node_id=e?.site_node_id||e?.site_id||null;}
    };
    const saveByKey=async(table:string,key:string,payload:any,extra?:{field?:string;value?:any})=>{
     let q=supabase!.from(table).select("id").eq("company_id",companyId).eq(key,payload[key]);if(extra?.field&&extra.value)q=q.eq(extra.field,extra.value);
@@ -132,7 +142,7 @@ export default function ImportExportCenter({companyId,lang,canImport,onClose,onD
     const r=rows[i],line=i+2;try{
      for(const f of ds.fields)if(f.required&&!value(r,f.key))throw new Error("Champ obligatoire: "+f.key);
      const p:any={company_id:companyId};
-     for(const f of ds.fields){if(["category_name","parent_category","management_code","service_code","site_code","unit_code","unit_codes","equipment_tag","warehouse_code","location_code","parent_code","initial_quantity"].includes(f.key))continue;if(ds.id==="spare_parts"&&!["sku","name","unit","purchase_price","min_stock"].includes(f.key))continue;const v=value(r,f.key);if(v!==null){if(boolFields.has(f.key))p[f.key]=["true","1","yes","oui","vrai"].includes(String(v).toLowerCase());else if(numericFields.has(f.key)){const n=Number(String(v).replace(",","."));if(!Number.isFinite(n))throw new Error("Valeur numérique invalide: "+f.key);p[f.key]=n;}else p[f.key]=v;}}
+     for(const f of ds.fields){if(["category_name","parent_category","management_code","department_code","service_code","site_code","unit_code","unit_codes","equipment_tag","warehouse_code","location_code","parent_code","initial_quantity"].includes(f.key))continue;if(ds.id==="spare_parts"&&!["sku","name","unit","purchase_price","min_stock"].includes(f.key))continue;const v=value(r,f.key);if(v!==null){if(boolFields.has(f.key))p[f.key]=["true","1","yes","oui","vrai"].includes(String(v).toLowerCase());else if(numericFields.has(f.key)){const n=Number(String(v).replace(",","."));if(!Number.isFinite(n))throw new Error("Valeur numérique invalide: "+f.key);p[f.key]=n;}else p[f.key]=v;}}
      let id:string|null=null;
      if(ds.id==="categories"){
       const parent=value(r,"parent_category");if(parent){p.parent_id=lookup("product_categories","name",parent);if(!p.parent_id)throw new Error("Catégorie parente introuvable: "+parent);}
@@ -148,22 +158,18 @@ export default function ImportExportCenter({companyId,lang,canImport,onClose,onD
        if(!d.criticality)d.criticality="medium";
        resolveScope(r,d);
        const unitCodes=String(value(r,"unit_codes")||"").split(/[;,]/).map((x:string)=>x.trim()).filter(Boolean);
-       const unitIds=[...new Set(unitCodes.map((code:string)=>{const found=lookup("org_units","code",code,"site_id",d.site_id);if(!found)throw new Error("Unité introuvable ou hors site: "+code);return found;}))];
-       if(unitIds.length)d.unit_id=unitIds[0];
+       const unitIds=[...new Set(unitCodes.map((code:string)=>{const found=lookupNode("unit",code,d.site_id,d.service_id||d.department_id);if(!found)throw new Error("Unité introuvable ou hors site/service: "+code);return found.id;}))];
+       if(unitIds.length){d.unit_id=unitIds[0];d.org_node_id=unitIds[0];d.site_node_id=d.site_id||null;}
        const warehouse=value(r,"warehouse_code");if(warehouse){d.warehouse_id=lookup("warehouses","code",warehouse);if(!d.warehouse_id)throw new Error("Warehouse_Code introuvable: "+warehouse);}
        const loc=value(r,"location_code");if(loc){d.storage_location_id=lookup("storage_locations","code",loc,"warehouse_id",d.warehouse_id);if(!d.storage_location_id)throw new Error("Location_Code introuvable: "+loc);}
        const currentDetail=await supabase!.from("spare_part_details").select("id").eq("company_id",companyId).eq("product_id",id).maybeSingle();if(currentDetail.error)throw currentDetail.error;
        const det=currentDetail.data?await supabase!.from("spare_part_details").update(d).eq("company_id",companyId).eq("product_id",id):await supabase!.from("spare_part_details").insert(d);if(det.error)throw det.error;
-       if(unitCodes.length){const desired=[...unitIds];let remove=supabase!.from("spare_part_unit_assignments").delete().eq("company_id",companyId).eq("product_id",id);if(desired.length)remove=remove.not("unit_id","in",`(${desired.join(",")})`);const removed=await remove;if(removed.error)throw removed.error;const assigned=await supabase!.from("spare_part_unit_assignments").upsert(desired.map((unit_id:string)=>({company_id:companyId,product_id:id,unit_id})),{onConflict:"company_id,product_id,unit_id"});if(assigned.error)throw assigned.error;}
+       if(unitCodes.length){const desired=[...unitIds];let remove=supabase!.from("spare_part_unit_assignments").delete().eq("company_id",companyId).eq("product_id",id);if(desired.length)remove=remove.not("unit_id","in",`(${desired.join(",")})`);const removed=await remove;if(removed.error)throw removed.error;const assigned=await supabase!.from("spare_part_unit_assignments").upsert(desired.map((unit_id:string)=>({company_id:companyId,product_id:id,unit_id,org_node_id:unit_id})),{onConflict:"company_id,product_id,unit_id"});if(assigned.error)throw assigned.error;}
        const initialQuantity=Number(value(r,"initial_quantity")||0);if(initialQuantity>0&&!product.data){if(!d.warehouse_id||!d.storage_location_id)throw new Error("Entrepôt et emplacement précis obligatoires pour la quantité initiale.");const opening=await supabase!.rpc("register_opening_stock",{p_company_id:companyId,p_product_id:id,p_warehouse_id:d.warehouse_id,p_location_id:d.storage_location_id,p_quantity:initialQuantity,p_unit_cost:Number(p.purchase_price||0),p_note:"Stock initial importé avec la fiche pièce"});if(opening.error)throw opening.error;}
       }
-      }else if(ds.id==="management"){
-       id=await saveByKey(ds.table,ds.key,p);
-      }else if(["sites","services","units","equipment","warehouses"].includes(ds.id)){
+      }else if(["equipment","warehouses"].includes(ds.id)){
        resolveScope(r,p);
-       if(["sites","services"].includes(ds.id)&&!p.management_id)throw new Error("Management_Code obligatoire.");
-       if(["units","equipment"].includes(ds.id)&&!p.site_id)throw new Error("Site_Code obligatoire.");
-       if(["units","equipment"].includes(ds.id)&&!p.service_id)throw new Error("Service_Code obligatoire.");
+       if(ds.id==="equipment"&&!p.site_id)throw new Error("Site_Code obligatoire.");
        if(ds.id==="equipment"&&!p.unit_id)throw new Error("Unit_Code obligatoire.");
        if(ds.id==="equipment"){p.status=p.status||"active";p.is_active=p.is_active??true;}
        id=await saveByKey(ds.table,ds.key,p);
