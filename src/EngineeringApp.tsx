@@ -504,7 +504,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       const { data: membership, error: membershipError } = await db.from("company_members").select("is_active").eq("company_id", COMPANY_ID).eq("user_id", user.id).maybeSingle();
       if (membershipError) throw membershipError;
       if (!membership?.is_active) throw new Error("Compte authentifié, mais aucun accès actif à SOPHAL SPA n'est attribué.");
-      setMembershipRole(String(membership.role || ""));
+
       const results = await Promise.all([
         fetchEngineeringRows(() => db.from("org_equipment").select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,org_node_id,site_node_id,is_active,status").eq("company_id", COMPANY_ID).order("equipment_tag")),
         db.rpc("list_engineering_assigned_staff", { p_company_id: COMPANY_ID }).then(({ data, error }) => ({ data: data || [], error })),
