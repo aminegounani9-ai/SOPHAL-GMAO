@@ -1093,3 +1093,25 @@
   .users-edit-modal .users-role-multi>div{grid-template-columns:minmax(0,1fr)}
   .users-edit-modal>.modal-actions button{font-size:10px;padding-inline:9px}
 }
+
+
+/* Personnel record editor */
+.users-workspace .users-effectif-edit-toolbar{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:8px 14px;margin:10px 0 14px;padding:10px 12px;
+  border:1px solid var(--um-border,var(--border,#d9dee7));border-radius:10px;
+  background:var(--um-surface-soft,var(--surface-soft,#f7f8fa));
+}
+.users-workspace .users-effectif-edit-toolbar .secondary-btn{display:inline-flex;align-items:center;gap:7px;min-height:36px}
+.users-workspace .users-effectif-edit-toolbar small{font-size:11px;color:var(--muted,#687386);line-height:1.45}
+.users-effectif-edit-modal{width:min(980px,calc(100vw - 36px));max-width:980px}
+.users-effectif-edit-modal>.users-create-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.users-effectif-edit-modal>.users-create-form>label{grid-column:auto}
+.users-effectif-edit-modal .users-effectif-status-field{grid-column:1/-1}
+.users-effectif-edit-modal input,.users-effectif-edit-modal select{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+@media(max-width:680px){
+ .users-workspace .users-effectif-edit-toolbar{align-items:stretch;flex-direction:column}
+ .users-workspace .users-effectif-edit-toolbar .secondary-btn{width:100%;justify-content:center}
+ .users-effectif-edit-modal>.users-create-form{grid-template-columns:minmax(0,1fr)}
+ .users-effectif-edit-modal>.users-create-form>label,.users-effectif-edit-modal .users-effectif-status-field{grid-column:1}
+}
