@@ -9,7 +9,7 @@ type Tab="dashboard"|"users"|"personnel"|"organization"|"assignments"|"roles"|"h
 type Props={companyId:string;currentUserId:string;currentRole:string;modulePermissions:Record<string,any>;members:any[];onRefresh:()=>void;onNotice:(type:"success"|"error",text:string)=>void;lang:Lang};
 type Node={id:string;node_type:string;parent_id:string|null;location_node_id:string|null;code:string|null;name:string;description:string|null;is_active:boolean;archived_at:string|null};
 type Personnel={id:string;employee_number:string|null;last_name:string;first_name:string;job_title:string|null;employment_status:"active"|"inactive";hired_on:string|null;departed_on:string|null;contract_type:string|null;contract_start:string|null;contract_end:string|null;phone:string|null;email:string|null;legacy_service_label:string|null;legacy_site_label:string|null};
-type Member={user_id:string;is_active:boolean;created_at:string;reports_to_user_id:string|null};
+type Member={user_id:string;is_active:boolean;created_at:string};
 type Role={id:string;role_key:string;label_fr:string;label_en:string;label_ar:string;description:string|null;role_kind:"system"|"custom";is_active:boolean;sort_order:number};
 const tr=(l:Lang,fr:string,en:string,ar:string)=>l==="ar"?ar:l==="en"?en:fr;
 const nodeLabels:Record<string,[string,string,string]>={direction:["Direction","Direction","الإدارة"],department:["Département","Department","القسم"],service:["Service","Service","المصلحة"],unit:["Unité","Unit","الوحدة"],team:["Équipe","Team","الفريق"],site:["Site","Site","الموقع"]};
