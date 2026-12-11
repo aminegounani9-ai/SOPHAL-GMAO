@@ -52,19 +52,19 @@ const emptyAssignment={subject_type:"user",subject_id:"",org_node_id:"",assignme
 const PAGE_SIZE=10;
 export default function UserOrganizationManagement({companyId,currentUserId,currentRole,members,onRefresh,onNotice,lang}:Props){
  const [tab,setTab]=useState<Tab>("dashboard"),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState("");
- const [memberRows,setMemberRows]=useState<Member[]>([]),[profiles,setProfiles]=useState<any[]>([]),[personnel,setPersonnel]=useState<Personnel[]>([]),[links,setLinks]=useState<any[]>([]),[nodes,setNodes]=useState<Node[]>([]),[roles,setRoles]=useState<Role[]>([]),[userRoles,setUserRoles]=useState<any[]>([]),[assignments,setAssignments]=useState<any[]>([]),[rolePermissions,setRolePermissions]=useState<any[]>([]),[userPermissions,setUserPermissions]=useState<any[]>([]),[history,setHistory]=useState<any[]>([]),[readinessMap,setReadinessMap]=useState<Record<string,any>>({}),[readinessError,setReadinessError]=useState("");
+ const [memberRows,setMemberRows]=useState<Member[]>([]),[profiles,setProfiles]=useState<any[]>([]),[personnel,setPersonnel]=useState<Personnel[]>([]),[links,setLinks]=useState<any[]>([]),[nodes,setNodes]=useState<Node[]>([]),[roles,setRoles]=useState<Role[]>([]),[userRoles,setUserRoles]=useState<any[]>([]),[assignments,setAssignments]=useState<any[]>([]),[rolePermissions,setRolePermissions]=useState<any[]>([]),[userPermissions,setUserPermissions]=useState<any[]>([]),[reportingLines,setReportingLines]=useState<any[]>([]),[history,setHistory]=useState<any[]>([]),[readinessMap,setReadinessMap]=useState<Record<string,any>>({}),[readinessError,setReadinessError]=useState("");
  const [search,setSearch]=useState(""),[statusFilter,setStatusFilter]=useState("all"),[page,setPage]=useState(1);
  const [showUserForm,setShowUserForm]=useState(false),[userForm,setUserForm]=useState({email:"",password:"",full_name:"",role_key:"technician"}),[profileEdit,setProfileEdit]=useState<{user_id:string;display_name:string}|null>(null);
  const [personnelForm,setPersonnelForm]=useState(emptyPersonnel),[editingPersonnel,setEditingPersonnel]=useState(""),[showPersonnelForm,setShowPersonnelForm]=useState(false);
  const [nodeForm,setNodeForm]=useState(emptyNode),[editingNode,setEditingNode]=useState(""),[showNodeForm,setShowNodeForm]=useState(false);
  const [assignmentForm,setAssignmentForm]=useState(emptyAssignment),[bulkUserIds,setBulkUserIds]=useState<string[]>([]),[bulkNodeId,setBulkNodeId]=useState(""),[bulkRole,setBulkRole]=useState("member");
- const [selectedRole,setSelectedRole]=useState(""),[editingRoleId,setEditingRoleId]=useState(""),[roleForm,setRoleForm]=useState({role_key:"",label_fr:"",label_en:"",label_ar:"",description:""}),[roleSelections,setRoleSelections]=useState<Record<string,string>>({}),[linkUserId,setLinkUserId]=useState(""),[linkPersonnelId,setLinkPersonnelId]=useState(""),[transferTargets,setTransferTargets]=useState<Record<string,string>>({}),[reportSubjectId,setReportSubjectId]=useState(""),[reportManagerId,setReportManagerId]=useState("");
+ const [selectedRole,setSelectedRole]=useState(""),[editingRoleId,setEditingRoleId]=useState(""),[roleForm,setRoleForm]=useState({role_key:"",label_fr:"",label_en:"",label_ar:"",description:""}),[roleSelections,setRoleSelections]=useState<Record<string,string>>({}),[linkUserId,setLinkUserId]=useState(""),[linkPersonnelId,setLinkPersonnelId]=useState(""),[transferTargets,setTransferTargets]=useState<Record<string,string>>({}),[reportSubjectId,setReportSubjectId]=useState(""),[reportManagerId,setReportManagerId]=useState(""),[reportSubjectType,setReportSubjectType]=useState<"user"|"personnel">("personnel"),[reportManagerType,setReportManagerType]=useState<"user"|"personnel">("user");
  const [permissionForm,setPermissionForm]=useState({target:"role",role_id:"",user_id:"",module_key:"",action_key:"view",org_node_id:"",is_allowed:true});
  const load=useCallback(async()=>{
   if(!supabase){setError("Supabase is not configured.");setLoading(false);return;}
   setLoading(true);setError("");
   try{
-   const [m,p,h,l,n,r,ur,a,rp,up,his]=await Promise.all([
+   const [m,p,h,l,n,r,ur,a,rp,up,rl,his]=await Promise.all([
     fetchAllRows(()=>supabase!.from("company_members").select("user_id,is_active,created_at").eq("company_id",companyId).order("created_at",{ascending:false})),
     fetchAllRows(()=>supabase!.from("iam_user_profiles").select("*").eq("company_id",companyId)),
     fetchAllRows(()=>supabase!.from("iam_personnel").select("*").eq("company_id",companyId).order("last_name").order("first_name")),
@@ -75,10 +75,11 @@ export default function UserOrganizationManagement({companyId,currentUserId,curr
     fetchAllRows(()=>supabase!.from("iam_assignments").select("*").eq("company_id",companyId).order("created_at",{ascending:false})),
     fetchAllRows(()=>supabase!.from("iam_role_permissions").select("*").eq("company_id",companyId)),
     fetchAllRows(()=>supabase!.from("iam_user_permissions").select("*").eq("company_id",companyId)),
+    fetchAllRows(()=>supabase!.from("iam_reporting_lines").select("*").eq("company_id",companyId).order("valid_from",{ascending:false})),
     fetchAllRows(()=>supabase!.from("iam_activity_history").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(100))
    ]);
-   for(const x of [m,p,h,l,n,r,ur,a,rp,up,his])if(x.error)throw x.error;
-   setMemberRows((m.data||[]) as Member[]);setProfiles(p.data||[]);setPersonnel((h.data||[]) as Personnel[]);setLinks(l.data||[]);setNodes((n.data||[]) as Node[]);const roleRows=(r.data||[]) as Role[];setRoles(roleRows);setUserRoles(ur.data||[]);const primaryByUser:Record<string,string>={};(ur.data||[]).filter((x:any)=>x.is_primary).forEach((x:any)=>primaryByUser[x.user_id]=x.role_id);setRoleSelections(primaryByUser);setAssignments(a.data||[]);setRolePermissions(rp.data||[]);setUserPermissions(up.data||[]);setHistory(his.data||[]);
+   for(const x of [m,p,h,l,n,r,ur,a,rp,up,rl,his])if(x.error)throw x.error;
+   setMemberRows((m.data||[]) as Member[]);setProfiles(p.data||[]);setPersonnel((h.data||[]) as Personnel[]);setLinks(l.data||[]);setNodes((n.data||[]) as Node[]);const roleRows=(r.data||[]) as Role[];setRoles(roleRows);setUserRoles(ur.data||[]);const primaryByUser:Record<string,string>={};(ur.data||[]).filter((x:any)=>x.is_primary).forEach((x:any)=>primaryByUser[x.user_id]=x.role_id);setRoleSelections(primaryByUser);setAssignments(a.data||[]);setRolePermissions(rp.data||[]);setUserPermissions(up.data||[]);setReportingLines(rl.data||[]);setHistory(his.data||[]);
    const readiness=await supabase!.functions.invoke("iam-account-readiness",{body:{company_id:companyId}});
    if(!readiness.error&&readiness.data?.success===true){const next:Record<string,any>={};(readiness.data.accounts||[]).forEach((x:any)=>next[x.user_id]=x);setReadinessMap(next);setReadinessError("");}
    else{setReadinessMap({});setReadinessError(readiness.data?.error||readiness.error?.message||"Impossible de vérifier les accès.");}
