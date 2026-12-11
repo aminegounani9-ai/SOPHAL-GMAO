@@ -149,7 +149,7 @@ export default function ProjectManagement({companyId,companyName,currentUserId,c
    if(authUserError)throw authUserError;
    if(!authenticatedUser?.id)throw new Error(lang==="en"?"Your session has expired. Please sign in again.":lang==="ar"?"انتهت جلسة الدخول. أعد تسجيل الدخول.":"Votre session a expiré. Veuillez vous reconnecter.");
    // Verify that the active company really belongs to the authenticated session before INSERT.
-   const {data:activeMembership,error:membershipError}=await supabase.from("company_members").select("company_id,role,is_active").eq("company_id",companyId).eq("user_id",authenticatedUser.id).eq("is_active",true).maybeSingle();
+   const {data:activeMembership,error:membershipError}=await supabase.from("company_members").select("company_id,is_active").eq("company_id",companyId).eq("user_id",authenticatedUser.id).eq("is_active",true).maybeSingle();
    if(membershipError)throw new Error((lang==="en"?"Could not verify your company access: ":lang==="ar"?"تعذر التحقق من صلاحية الشركة: ":"Impossible de vérifier votre accès à l'entreprise : ")+membershipError.message);
    if(!activeMembership?.company_id)throw new Error(lang==="en"?"Your account is not an active member of the selected company. Refresh the page or switch to the correct company.":lang==="ar"?"حسابك ليس عضواً نشطاً في الشركة المختارة. حدّث الصفحة أو اختر الشركة الصحيحة.":"Votre compte n'est pas membre actif de l'entreprise sélectionnée. Actualisez la page ou choisissez la bonne entreprise.");
    const verifiedCompanyId=activeMembership.company_id;
