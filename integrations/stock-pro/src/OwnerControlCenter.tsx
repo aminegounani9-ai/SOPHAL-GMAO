@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import {
   Activity, AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Database,
-  Download, FileSpreadsheet, FileText, RefreshCw, ShieldCheck, Trash2, Bug, LockKeyhole, Rocket, HardDrive, Server, Users, PackageOpen, UserCheck, UserX
+  Download, FileSpreadsheet, FileText, RefreshCw, ShieldCheck, Trash2, Bug, LockKeyhole, Rocket, HardDrive, Server, Users, PackageOpen
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { fetchAllRows } from "./lib/fetchAllRows";
@@ -21,7 +21,6 @@ type PlatformMetrics = {
   storage_by_bucket: { bucket_id:string; bucket_name:string; public:boolean; file_count:number; size_bytes:number }[];
   largest_tables: { table_name:string; size_bytes:number; size_pretty:string; estimated_rows:number }[];
 };
-type ManagedAuthUser = {id:string;email:string;full_name:string;created_at:string;last_sign_in_at:string|null;banned_until:string|null;is_disabled:boolean;memberships:{company_id:string;company_name:string;role:string;is_active:boolean}[]};
 type AuditLog = {
   id: string;
   company_id: string | null;
@@ -167,7 +166,7 @@ function saveBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-export default function OwnerControlCenter({ userId, isPlatformOwner, lang = "fr" }: { userId: string; isPlatformOwner: boolean; lang?: Lang }) {
+export default function OwnerControlCenter({ userId, isPlatformOwner, lang = "fr", onNavigate }: { userId: string; isPlatformOwner: boolean; lang?: Lang; onNavigate?: (page:string)=>void }) {
   const t = labels[lang];
   const token=(value:string)=>{const map:Record<string,[string,string,string]>={active:["Actif","Active","نشط"],inactive:["Inactif","Inactive","غير نشط"],disabled:["Désactivé","Disabled","معطل"],success:["Réussi","Success","ناجح"],failed:["Échec","Failed","فشل"],error:["Erreur","Error","خطأ"],warning:["Avertissement","Warning","تحذير"],critical:["Critique","Critical","حرج"],pending:["En attente","Pending","قيد الانتظار"],queued:["En file","Queued","في قائمة الانتظار"],building:["Build en cours","Building","جارٍ البناء"],deploying:["Déploiement en cours","Deploying","جارٍ النشر"],deployed:["Déployé","Deployed","تم النشر"],production:["Production","Production","الإنتاج"],preview:["Prévisualisation","Preview","معاينة"]};const key=String(value||"").toLowerCase();const found=map[key];return found?(lang==="ar"?found[2]:lang==="en"?found[1]:found[0]):value;};
   const isOwner = isPlatformOwner;
@@ -176,10 +175,6 @@ export default function OwnerControlCenter({ userId, isPlatformOwner, lang = "fr
   const [appErrors, setAppErrors] = useState<AppError[]>([]);
   const [deployments, setDeployments] = useState<Deployment[]>([]);
   const [platformMetrics, setPlatformMetrics] = useState<PlatformMetrics | null>(null);
-  const [managedUsers, setManagedUsers] = useState<ManagedAuthUser[]>([]);
-  const [usersLoading, setUsersLoading] = useState(false);
-  const [userSearch, setUserSearch] = useState("");
-  const [userActionBusy, setUserActionBusy] = useState("");
 
   const [metricsError, setMetricsError] = useState("");
   const [total, setTotal] = useState(0);
@@ -192,39 +187,6 @@ export default function OwnerControlCenter({ userId, isPlatformOwner, lang = "fr
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-
-  const loadManagedUsers = useCallback(async () => {
-    if (!isOwner || !supabase) return;
-    setUsersLoading(true);
-    try {
-      const {data,error} = await supabase.functions.invoke("owner-user-admin",{body:{action:"list"}});
-      if(error) throw error;
-      if(data?.error) throw new Error(data.error);
-      setManagedUsers((data?.users||[]) as ManagedAuthUser[]);
-    } catch(e:any) { setError(t.error+(e?.message||"User list unavailable")); }
-    finally { setUsersLoading(false); }
-  },[isOwner,t.error]);
-
-  async function manageUser(user:ManagedAuthUser,action:"disable"|"enable") {
-    if(!supabase||!isOwner||user.id===userId||user.memberships.some(m=>m.role==="owner"))return;
-    if(action==="disable"&&!window.confirm(t.confirmDisable))return;
-    if(action==="enable"&&!window.confirm(t.confirmEnable))return;
-    setUserActionBusy(user.id);
-    setError("");setMessage("");
-    try {
-      const {data,error}=await supabase.functions.invoke("owner-user-admin",{body:{action,user_id:user.id}});
-      if(error) throw error;
-      if(data?.error) throw new Error(data.error);
-      setMessage(action==="disable"?t.userDisabled:t.userEnabled);
-      await loadManagedUsers();
-    } catch(e:any) { setError(t.error+(e?.message||"User action failed")); }
-    finally { setUserActionBusy(""); }
-  }
-
-  const filteredManagedUsers = useMemo(() => {
-    const q=userSearch.trim().toLowerCase();
-    return managedUsers.filter(u=>!q||[u.email,u.full_name,...u.memberships.map(m=>m.company_name),...u.memberships.map(m=>m.role)].join(" ").toLowerCase().includes(q));
-  },[managedUsers,userSearch]);
 
   const makeQuery = useCallback((count = false) => {
     if (!supabase) throw new Error("Supabase is not configured.");
@@ -272,7 +234,6 @@ export default function OwnerControlCenter({ userId, isPlatformOwner, lang = "fr
   }, [isOwner, makeQuery, page, t.error]);
 
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => { void loadManagedUsers(); }, [loadManagedUsers]);
 
   const visibleRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -484,12 +445,9 @@ export default function OwnerControlCenter({ userId, isPlatformOwner, lang = "fr
     </section>
 
     <section className="owner-card owner-users-card">
-      <div className="owner-card-head"><div><h2><Users size={18}/> {t.usersTitle}</h2><p>{t.usersDesc}</p></div><button className="owner-refresh" type="button" onClick={()=>void loadManagedUsers()} disabled={usersLoading||!!userActionBusy}><RefreshCw size={15}/>{t.refresh}</button></div>
-      <div className="owner-user-toolbar"><input value={userSearch} onChange={e=>setUserSearch(e.target.value)} placeholder={t.usersSearch}/><span>{filteredManagedUsers.length} / {managedUsers.length}</span></div>
-      <div className="owner-table-wrap"><table className="owner-table"><thead><tr><th>{t.userEmail}</th><th>{t.userCompanies}</th><th>{t.userLastLogin}</th><th>{t.userStatus}</th><th>{t.userActions}</th></tr></thead><tbody>
-       {usersLoading&&!managedUsers.length?<tr><td colSpan={5} className="owner-empty">{t.loading}</td></tr>:filteredManagedUsers.length?filteredManagedUsers.map(u=>{const protectedUser=u.id===userId||u.memberships.some(m=>m.role==="owner");return <tr key={u.id}><td><b>{u.full_name||u.email||"—"}</b><small className="owner-user-email">{u.email}</small><small className="owner-id">{u.id}</small></td><td>{u.memberships.length?u.memberships.map(m=><div className="owner-user-membership" key={m.company_id}><b>{m.company_name}</b><small>{m.role} · {m.is_active?t.active:t.disabled}</small></div>):"—"}</td><td>{u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString(lang==="ar"?"ar-DZ":lang==="en"?"en-GB":"fr-FR"):"—"}</td><td><span className={"owner-user-state "+(u.is_disabled?"is-disabled":"is-active")}>{u.is_disabled?t.disabled:t.active}</span></td><td><div className="owner-user-actions">{!protectedUser&&(u.is_disabled?<button type="button" onClick={()=>void manageUser(u,"enable")} disabled={!!userActionBusy}><UserCheck size={14}/>{t.enable}</button>:<button type="button" onClick={()=>void manageUser(u,"disable")} disabled={!!userActionBusy}><UserX size={14}/>{t.disable}</button>)}{userActionBusy===u.id&&<small>{t.loading}</small>}</div></td></tr>}):<tr><td colSpan={5} className="owner-empty">{t.noUsers}</td></tr>}
-      </tbody></table></div>
-      <p className="owner-setup-note">{t.protectedOwner}</p>
+      <div className="owner-card-head"><div><h2><Users size={18}/> {lang==="ar"?"إدارة المستخدمين والتنظيم":lang==="en"?"Users & organization management":"Gestion des utilisateurs et de l’organisation"}</h2><p>{lang==="ar"?"إدارة الحسابات والأدوار والصلاحيات والتعيينات تتم حصرياً من IAM V2. لا يتم حذف هويات Auth من هذا المركز.":lang==="en"?"Manage company users, roles, permissions and assignments in IAM V2. Auth identities cannot be deleted from this control center.":"La gestion des comptes, rôles, permissions et affectations de l’entreprise est centralisée dans IAM V2. Les identités Auth ne sont pas supprimées depuis ce centre."}</p></div></div>
+      <div className="owner-setup-note">{lang==="ar"?"استخدم الوحدة المركزية لضمان تطبيق نفس قواعد RLS وسجل العمليات.":lang==="en"?"Use the centralized module so the same RLS rules and activity history apply.":"Utilisez le module central pour appliquer les mêmes règles RLS et le même historique des actions."}</div>
+      <div className="owner-card-actions"><button className="owner-refresh" type="button" onClick={()=>onNavigate?.("users")}>{lang==="ar"?"فتح IAM V2":lang==="en"?"Open IAM V2":"Ouvrir IAM V2"}</button></div>
     </section>
 
     <section className="owner-card">
