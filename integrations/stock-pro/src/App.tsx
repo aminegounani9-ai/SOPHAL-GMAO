@@ -593,7 +593,7 @@ export default function App() {
         if (memberError) throw memberError;
         setMembers((memberRows ?? []).filter((m:any)=>String(m.email||"").toLowerCase()!=="gnnamine@gmail.com"));
         } else { setMembers([]); }
-    }  }, [loadWorkspace]);
+  }, [loadWorkspace]);
 
   useEffect(() => {
     if (!supabase) { setLoading(false); return; }
