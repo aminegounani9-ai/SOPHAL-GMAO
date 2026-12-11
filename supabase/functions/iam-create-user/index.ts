@@ -2,7 +2,6 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 const COMPANY_ID="496c6d2b-df22-4859-af96-48196b0a39c3";
 const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store, max-age=0","Vary":"Origin"};
 const json=(body:Record<string,unknown>,status=200)=>new Response(JSON.stringify(body),{status,headers:{...headers,"Content-Type":"application/json; charset=utf-8"}});
-const legacyRoles=new Set(["owner","admin","director","manager","supervisor","shift_leader","project_responsible","warehouse","sales","viewer","staff","technician","warehouse_manager","storekeeper","helper","civil_work_technician","maintenance_planner","reliability_engineer","stock_controller","procurement_officer","quality_officer","production_supervisor","viewer_auditor","document_controller"]);
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST")return json({error:"Method not allowed."},405);
@@ -23,16 +22,19 @@ Deno.serve(async(req:Request)=>{
   if(companyId!==COMPANY_ID)return json({error:"Entreprise non autorisée."},403);
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>128||fullName.length<2||fullName.length>120)return json({error:"Vérifiez l'e-mail, le nom et le mot de passe (8 caractères minimum)."},400);
   if(!/^[a-z][a-z0-9_]{1,63}$/.test(roleKey)||roleKey==="owner")return json({error:"Rôle initial non autorisé."},400);
-  const {data:callerMember,error:callerMemberError}=await admin.from("company_members").select("role,is_active").eq("company_id",companyId).eq("user_id",caller.id).maybeSingle();
+  const {data:callerMember,error:callerMemberError}=await admin.from("company_members").select("is_active").eq("company_id",companyId).eq("user_id",caller.id).maybeSingle();
   if(callerMemberError)throw callerMemberError;
   if(!callerMember?.is_active)return json({error:"Votre adhésion SOPHAL n'est pas active."},403);
-  if(callerMember.role!=="owner"){
-    const {data:roleRows,error:roleError}=await admin.from("iam_user_roles").select("role_id").eq("company_id",companyId).eq("user_id",caller.id);
-    if(roleError)throw roleError;
-    const roleIds=(roleRows||[]).map((x:any)=>x.role_id);
+  const {data:callerRoleRows,error:callerRoleError}=await admin.from("iam_user_roles").select("role_id").eq("company_id",companyId).eq("user_id",caller.id);
+  if(callerRoleError)throw callerRoleError;
+  const callerRoleIds=(callerRoleRows||[]).map((x:any)=>x.role_id);
+  const callerRoles=callerRoleIds.length?await admin.from("iam_roles").select("role_key").eq("company_id",companyId).in("id",callerRoleIds):{data:[],error:null};
+  if(callerRoles.error)throw callerRoles.error;
+  const callerIsOwner=(callerRoles.data||[]).some((x:any)=>x.role_key==="owner");
+  if(!callerIsOwner){
     const [userPerm,rolePerm]=await Promise.all([
       admin.from("iam_user_permissions").select("is_allowed").eq("company_id",companyId).eq("user_id",caller.id).eq("module_key","iam.users").eq("action_key","create").is("org_node_id",null),
-      roleIds.length?admin.from("iam_role_permissions").select("is_allowed").eq("company_id",companyId).in("role_id",roleIds).eq("module_key","iam.users").eq("action_key","create").is("org_node_id",null):Promise.resolve({data:[],error:null})
+      callerRoleIds.length?admin.from("iam_role_permissions").select("is_allowed").eq("company_id",companyId).in("role_id",callerRoleIds).eq("module_key","iam.users").eq("action_key","create").is("org_node_id",null):Promise.resolve({data:[],error:null})
     ]);
     if(userPerm.error)throw userPerm.error;if(rolePerm.error)throw rolePerm.error;
     if((userPerm.data||[]).some((x:any)=>x.is_allowed===false))return json({error:"Permission de création refusée."},403);
@@ -48,8 +50,7 @@ Deno.serve(async(req:Request)=>{
   });
   if(createError||!created.user)return json({error:createError?.message||"Création Auth impossible."},409);
   createdUserId=created.user.id;
-  const legacyRole=legacyRoles.has(roleKey)?roleKey:(roleKey==="read_only"?"viewer":"staff");
-  const {error:memberInsertError}=await admin.from("company_members").insert({company_id:companyId,user_id:createdUserId,role:legacyRole,is_active:false,created_by:caller.id,reports_to_user_id:null});
+  const {error:memberInsertError}=await admin.from("company_members").insert({company_id:companyId,user_id:createdUserId,is_active:false,created_by:caller.id,reports_to_user_id:null});
   if(memberInsertError)throw memberInsertError;
   const {error:profileError}=await admin.from("iam_user_profiles").insert({company_id:companyId,user_id:createdUserId,display_name:fullName});
   if(profileError)throw profileError;
