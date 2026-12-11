@@ -528,7 +528,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         fetchEngineeringRows(() => db.from("engineering_stock_work_order_links").select("id,panne_id,spare_part_request_id,created_at").eq("company_id", COMPANY_ID).order("id")),
         (stockCompatibilityVisible ? fetchEngineeringRows(() => db.from("stock_movements").select("id,product_id,warehouse_id,movement_type,quantity,reference_type,reference_id,occurred_at").eq("company_id", COMPANY_ID).in("reference_type", ["spare_part_request", "test_request_reversal"]).order("occurred_at", { ascending: false })) : Promise.resolve({ data: [], error: null })),
         fetchEngineeringRows(() => db.from("sop").select("*").eq("company_id", COMPANY_ID).order("code").order("id")),
-        fetchEngineeringRows(() => db.from("iam_org_nodes").select("id,node_type,parent_id,location_node_id,code,name,is_active").eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id")),
+        fetchEngineeringRows(() => db.from("iam_org_nodes").select("id,node_type,parent_id,location_node_id,code,name,is_active").eq("company_id", COMPANY_ID).order("name").order("id")),
         fetchEngineeringRows(() => db.from("ref_listes").select("*").eq("company_id", COMPANY_ID).order("type_liste").order("ordre").order("id"))
       ]);
       const failedQuery = results.find((q: any) => q.error);
@@ -536,9 +536,9 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       const [equipmentRows, staffRows, staffUnitRows, personnelAccountLinks, personnelScopeRows, panneRows, pmRows, realizedRows, timeRows, productRows, partRows, machinePartRows, stockCompatibilityData, pannePartRows, requestRows, requestItemRows, linkRows, stockMovementRows, sopRows, orgNodeRows, refRows] = results.map((q: any) => q.data || []);
       const orgNodeById = new Map((orgNodeRows as any[]).map((x:any)=>[String(x.id),x]));
       const ancestorOf=(node:any,type:string)=>{let current=node;const seen=new Set<string>();while(current&&!seen.has(String(current.id))){seen.add(String(current.id));if(current.node_type===type)return current;current=current.parent_id?orgNodeById.get(String(current.parent_id)):null;}return null;};
-      const unitRows=(orgNodeRows as any[]).filter((x:any)=>x.node_type==="unit").map((x:any)=>({...x,site_id:x.location_node_id||ancestorOf(x,"site")?.id||null,service_id:x.parent_id||null,department_id:ancestorOf(x,"department")?.id||null}));
-      const siteRows=(orgNodeRows as any[]).filter((x:any)=>x.node_type==="site");
-      const serviceRows=(orgNodeRows as any[]).filter((x:any)=>x.node_type==="service").map((x:any)=>({...x,site_id:x.location_node_id||ancestorOf(x,"site")?.id||null,unit_id:null}));
+      const unitRows=(orgNodeRows as any[]).filter((x:any)=>x.node_type==="unit"&&x.is_active).map((x:any)=>({...x,site_id:x.location_node_id||ancestorOf(x,"site")?.id||null,service_id:x.parent_id||null,department_id:ancestorOf(x,"department")?.id||null}));
+      const siteRows=(orgNodeRows as any[]).filter((x:any)=>x.node_type==="site"&&x.is_active);
+      const serviceRows=(orgNodeRows as any[]).filter((x:any)=>x.node_type==="service"&&x.is_active).map((x:any)=>({...x,site_id:x.location_node_id||ancestorOf(x,"site")?.id||null,unit_id:null}));
       const unitNames = new Map(unitRows.map((x: any) => [x.id, normalizeUnitCode(x.code || x.name)]));
       const siteNames = new Map(siteRows.map((x: any) => [x.id, [x.code, x.name].filter(Boolean).join(" · ")]));
       const staffUnits = new Map<string, string[]>();
