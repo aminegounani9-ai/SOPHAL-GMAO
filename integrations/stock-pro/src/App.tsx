@@ -393,9 +393,9 @@ export default function App() {
     const {data:ownerRoleRows,error:ownerRoleError}=scopeUser?await fetchAllRows(()=>supabase!.from("iam_user_roles").select("role_id").eq("company_id",companyId).eq("user_id",scopeUser.id)):{data:[],error:null};
     if(ownerRoleError)throw ownerRoleError;
     const ownerRoleIds=(ownerRoleRows||[]).map((x:any)=>x.role_id);
-    const ownerRoles=ownerRoleIds.length?await fetchAllRows(()=>supabase!.from("iam_roles").select("role_key").eq("company_id",companyId).in("id",ownerRoleIds)):{data:[],error:null};
+    const ownerRoles=ownerRoleIds.length?await fetchAllRows(()=>supabase!.from("iam_roles").select("role_key,is_active").eq("company_id",companyId).in("id",ownerRoleIds)):{data:[],error:null};
     if(ownerRoles.error)throw ownerRoles.error;
-    const isOwner=membership?.is_active===true&&(ownerRoles.data||[]).some((x:any)=>x.role_key==="owner");
+    const isOwner=membership?.is_active===true&&(ownerRoles.data||[]).some((x:any)=>x.role_key==="owner"&&x.is_active===true);
     const forceScoped=mode==="scopes"||!isOwner;
     const empty:any={data:[],error:null,count:0};
     if(!scopeUser){setProducts([]);setWarehouses([]);setMovements([]);setCategories([]);setOrgSites([]);setOrgUnits([]);setOrgServices([]);setOrgEquipment([]);setOrgNodes([]);setMyScopeAssignments([]);return;}
@@ -414,7 +414,10 @@ export default function App() {
       const firstError=[userPerms,userRoles,nodesResult,equipmentResult,warehouseResult,categoryResult,linksResult,directAssignments,warehouseAccess].find(x=>x.error)?.error;
       if(firstError)throw firstError;
       const roleIds=(userRoles.data||[]).map((x:any)=>x.role_id);
-      const rolePermissions=roleIds.length?await fetchAllRows(()=>supabase!.from("iam_role_permissions").select("module_key,action_key,is_allowed,org_node_id").eq("company_id",companyId).in("role_id",roleIds)):{data:[],error:null};
+      const activeRoleRows=roleIds.length?await fetchAllRows(()=>supabase!.from("iam_roles").select("id").eq("company_id",companyId).eq("is_active",true).in("id",roleIds)):{data:[],error:null};
+      if(activeRoleRows.error)throw activeRoleRows.error;
+      const activeRoleIds=(activeRoleRows.data||[]).map((x:any)=>x.id);
+      const rolePermissions=activeRoleIds.length?await fetchAllRows(()=>supabase!.from("iam_role_permissions").select("module_key,action_key,is_allowed,org_node_id").eq("company_id",companyId).in("role_id",activeRoleIds)):{data:[],error:null};
       if(rolePermissions.error)throw rolePermissions.error;
       const permissionRows=[...(rolePermissions.data||[]),...(userPerms.data||[])];
       const moduleKeys=new Set(permissionRows.filter((x:any)=>x.is_allowed&&x.action_key==="view").map((x:any)=>x.module_key));
@@ -556,10 +559,11 @@ export default function App() {
     const {data:assignedRoleRows,error:assignedRoleError}=await supabase!.from("iam_user_roles").select("role_id,is_primary").eq("company_id",SOPHAL_COMPANY_ID).eq("user_id",userId);
     if(assignedRoleError)throw assignedRoleError;
     const roleIds=(assignedRoleRows||[]).map((x:any)=>x.role_id);
-    const roleDefinitions=roleIds.length?await fetchAllRows(()=>supabase!.from("iam_roles").select("id,role_key,sort_order").eq("company_id",SOPHAL_COMPANY_ID).in("id",roleIds)):{data:[],error:null};
+    const roleDefinitions=roleIds.length?await fetchAllRows(()=>supabase!.from("iam_roles").select("id,role_key,sort_order,is_active").eq("company_id",SOPHAL_COMPANY_ID).in("id",roleIds)):{data:[],error:null};
     if(roleDefinitions.error)throw roleDefinitions.error;
-    const primaryRoleRow=(assignedRoleRows||[]).find((x:any)=>x.is_primary)||assignedRoleRows?.[0];
-    const chosenRole=(roleDefinitions.data||[]).find((x:any)=>x.id===primaryRoleRow?.role_id)?.role_key||"read_only";
+    const activeRoleIds=(roleDefinitions.data||[]).filter((x:any)=>x.is_active===true).map((x:any)=>x.id);
+    const primaryRoleRow=(assignedRoleRows||[]).find((x:any)=>x.is_primary&&activeRoleIds.includes(x.role_id))||(assignedRoleRows||[]).find((x:any)=>activeRoleIds.includes(x.role_id));
+    const chosenRole=(roleDefinitions.data||[]).find((x:any)=>x.id===primaryRoleRow?.role_id&&x.is_active===true)?.role_key||"read_only";
     setCurrentRole(chosenRole);
     const chosenIsAdmin=chosenRole==="owner";
     setIsPlatformOwner(chosenIsAdmin);
@@ -568,7 +572,7 @@ export default function App() {
     setModulePermissions({});
       const [userPermissionRows,rolePermissionRows]=await Promise.all([
         fetchAllRows(()=>supabase!.from("iam_user_permissions").select("module_key,action_key,is_allowed,org_node_id").eq("company_id",chosen.id).eq("user_id",userId)),
-        roleIds.length?fetchAllRows(()=>supabase!.from("iam_role_permissions").select("module_key,action_key,is_allowed,org_node_id").eq("company_id",chosen.id).in("role_id",roleIds)):{data:[],error:null}
+        activeRoleIds.length?fetchAllRows(()=>supabase!.from("iam_role_permissions").select("module_key,action_key,is_allowed,org_node_id").eq("company_id",chosen.id).in("role_id",activeRoleIds)):{data:[],error:null}
       ]);
       if(userPermissionRows.error)throw userPermissionRows.error;if(rolePermissionRows.error)throw rolePermissionRows.error;
       const moduleAlias=(key:string)=>({"iam.users":"users","iam.personnel":"personnel","iam.organization":"organization","iam.assignments":"assignments","iam.roles":"roles","iam.history":"history"} as Record<string,string>)[key]||key;
