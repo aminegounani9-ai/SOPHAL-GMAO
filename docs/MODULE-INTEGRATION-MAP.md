@@ -329,3 +329,29 @@ The stock guard is included in commit `091d4878e68797c2c17d67e95bf657c255dcd50`,
 - The duplicate relationship is handled by an explicit PostgREST FK hint; no FK was dropped and no existing records were rewritten.
 - Full browser testing with real Engineering/warehouse roles, including mobile camera permission and end-to-end WO → request → issue, remains required before calling the whole workflow fully verified.
 - The Engineering reliability dashboard also ranks the ten equipment records with the most breakdowns, including open failures and accumulated downtime, to support repeat-failure analysis.
+
+
+## 9. Canonical IAM V2 schema — supersedes legacy identity references above
+
+The IAM reconstruction completed on 11 December 2026. For current implementation, the following names supersede legacy names in earlier sections of this document:
+
+| Domain | Canonical tables | Relationship |
+|---|---|---|
+| Authentication | \`auth.users\` | Supabase-managed immutable login identity; never deleted or recreated as part of organization changes |
+| Company membership | \`company_members\` | Company membership, active/inactive state and user UUID |
+| User profile | \`iam_user_profiles\` | One company-scoped application profile per Auth user |
+| Personnel | \`iam_personnel\` | Workforce dossier; may exist without an Auth account |
+| Optional account link | \`iam_user_personnel_links\` | Verified one-to-one link between a company member and a Personnel dossier |
+| Organization | \`iam_org_nodes\` | Canonical hierarchy node types: direction, site, department, service, unit and team; parent/location references are company-scoped |
+| Roles | \`iam_roles\`, \`iam_user_roles\` | System/custom role catalogue and user role assignments |
+| Permissions | \`iam_role_permissions\`, \`iam_user_permissions\` | Module/action allow/deny rules, optionally scoped to an organization node |
+| Assignments | \`iam_assignments\` | Independent user or Personnel assignments to organization nodes; starts empty after migration |
+| Reporting hierarchy | \`iam_reporting_lines\` | User/Personnel subject and user/Personnel manager, with cycle and temporal-overlap validation |
+| Personnel qualifications | \`iam_competency_catalog\`, \`iam_personnel_competency_assessments\`, \`iam_personnel_development_records\` | Competency assessments, training and qualification records |
+| History | \`iam_activity_history\`, \`iam_personnel_history\` | Auditable user/organization actions and Personnel lifecycle history |
+
+Equipment, projects, warehouses, spare-part details and requests retain their own business tables and data. Their organization references are validated against \`iam_org_nodes\`; \`org_equipment\` remains the canonical equipment register and is not an IAM organization table.
+
+The pre-migration organization, personnel, assignment and permission tables are preserved only in restricted private snapshots for rollback/audit. They are not live application sources. No old assignments were re-imported: \`iam_assignments\` and \`iam_reporting_lines\` remain empty until manually configured by the Owner.
+
+RLS is enforced on the IAM tables using the IAM permission helpers. The Owner has global company scope; other users need explicit module/action permission and explicit organization assignment. A module grant does not create an assignment, and an assignment does not create a module grant.
