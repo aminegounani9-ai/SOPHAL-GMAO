@@ -65,7 +65,7 @@ export default function UserOrganizationManagement({companyId,currentUserId,curr
   setLoading(true);setError("");
   try{
    const [m,p,h,l,n,r,ur,a,rp,up,his]=await Promise.all([
-    fetchAllRows(()=>supabase!.from("company_members").select("user_id,is_active,created_at,reports_to_user_id").eq("company_id",companyId).order("created_at",{ascending:false})),
+    fetchAllRows(()=>supabase!.from("company_members").select("user_id,is_active,created_at").eq("company_id",companyId).order("created_at",{ascending:false})),
     fetchAllRows(()=>supabase!.from("iam_user_profiles").select("*").eq("company_id",companyId)),
     fetchAllRows(()=>supabase!.from("iam_personnel").select("*").eq("company_id",companyId).order("last_name").order("first_name")),
     fetchAllRows(()=>supabase!.from("iam_user_personnel_links").select("*").eq("company_id",companyId)),
