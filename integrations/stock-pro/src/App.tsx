@@ -560,8 +560,7 @@ export default function App() {
     const chosenIsAdmin=baseRole==="owner";
     setIsAdmin(chosenIsAdmin);
     let permissionMap:Record<string,any>={};
-    {
-      setModulePermissions({});
+    setModulePermissions({});
       const [userPermissionRows,rolePermissionRows]=await Promise.all([
         fetchAllRows(()=>supabase!.from("iam_user_permissions").select("module_key,action_key,is_allowed,org_node_id").eq("company_id",chosen.id).eq("user_id",userId)),
         roleIds.length?fetchAllRows(()=>supabase!.from("iam_role_permissions").select("module_key,action_key,is_allowed,org_node_id").eq("company_id",chosen.id).in("role_id",roleIds)):{data:[],error:null}
