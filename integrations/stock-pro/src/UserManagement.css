@@ -1151,3 +1151,11 @@
 .users-readiness-card.is-check{border-inline-start:3px solid #7c70b4}
 .users-readiness-badge.is-additional_checks{color:#66569a;border-color:rgba(124,112,180,.38);background:rgba(124,112,180,.1)}
 @media(max-width:760px){.users-readiness-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.users-readiness-guidance{display:flex;flex-direction:column;gap:5px;margin:0 0 13px;padding:12px 14px;border:1px solid var(--border-color,#d9dee7);border-radius:11px;background:var(--surface-soft,#f7f8fa);font-size:12px}
+.users-readiness-guidance b{font-size:13px}
+.users-readiness-guidance span{color:var(--text-secondary,#64748b);line-height:1.45}
+.users-readiness-guidance.is-ready{border-inline-start:3px solid #26966b}
+.users-readiness-guidance.is-scope_missing,.users-readiness-guidance.is-both_missing{border-inline-start:3px solid #d69a28}
+.users-readiness-guidance.is-permissions_missing{border-inline-start:3px solid #d97736}
+.users-readiness-guidance.is-additional_checks{border-inline-start:3px solid #7c70b4}
