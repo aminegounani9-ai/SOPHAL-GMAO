@@ -50,7 +50,7 @@ const emptyPersonnel={employee_number:"",last_name:"",first_name:"",job_title:""
 const emptyNode={node_type:"direction",parent_id:"",location_node_id:"",code:"",name:"",description:""};
 const emptyAssignment={subject_type:"user",subject_id:"",org_node_id:"",assignment_role:"member",is_primary:false,notes:""};
 const PAGE_SIZE=10;
-export default function UserOrganizationManagement({companyId,currentUserId,currentRole,modulePermissions,members,onRefresh,onNotice,lang}:Props){
+export default function UserOrganizationManagement({companyId,currentUserId,currentRole,members,onRefresh,onNotice,lang}:Props){
  const [tab,setTab]=useState<Tab>("dashboard"),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState("");
  const [memberRows,setMemberRows]=useState<Member[]>([]),[profiles,setProfiles]=useState<any[]>([]),[personnel,setPersonnel]=useState<Personnel[]>([]),[links,setLinks]=useState<any[]>([]),[nodes,setNodes]=useState<Node[]>([]),[roles,setRoles]=useState<Role[]>([]),[userRoles,setUserRoles]=useState<any[]>([]),[assignments,setAssignments]=useState<any[]>([]),[rolePermissions,setRolePermissions]=useState<any[]>([]),[userPermissions,setUserPermissions]=useState<any[]>([]),[history,setHistory]=useState<any[]>([]),[readinessMap,setReadinessMap]=useState<Record<string,any>>({}),[readinessError,setReadinessError]=useState("");
  const [search,setSearch]=useState(""),[statusFilter,setStatusFilter]=useState("all"),[page,setPage]=useState(1);
