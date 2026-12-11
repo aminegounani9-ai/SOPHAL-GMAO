@@ -81,7 +81,7 @@ begin
    select distinct ur.user_id from public.iam_user_roles ur join public.iam_roles r on r.company_id=ur.company_id and r.id=ur.role_id
    join public.company_members cm on cm.company_id=ur.company_id and cm.user_id=ur.user_id and cm.is_active
    where ur.company_id=p_company_id and r.role_key=any(array['owner','admin','manager','warehouse_manager','storekeeper']) and ur.user_id<>auth.uid()
-  loop$old$;
+  loop$new$;
  if position(v_old in v_def)=0 then raise exception 'create_spare_part_request recipient role block missing';end if;
  execute replace(v_def,v_old,v_new);
 end $$;
