@@ -59,6 +59,11 @@ Deno.serve(async (req: Request) => {
         .eq("id", String(employeeId)).eq("company_id", companyId).maybeSingle();
       if (employeeError) throw employeeError;
       if (!employee || employee.actif !== true) return json({ error: "Cet effectif SOPHAL n'est plus actif." }, 403);
+      const { data: employeeLink, error: employeeLinkError } = await admin.from("effectif_user_links")
+        .select("id").eq("company_id", companyId).eq("user_id", userId)
+        .eq("effectif_id", String(employeeId)).maybeSingle();
+      if (employeeLinkError) throw employeeLinkError;
+      if (!employeeLink) return json({ error: "Le lien officiel entre ce compte et son dossier Personnel est absent." }, 409);
     }
     const { error: demoteRolesError } = await admin.from("user_role_assignments")
       .update({ is_primary: false }).eq("company_id", companyId).eq("user_id", userId).neq("role_key", target.role);
