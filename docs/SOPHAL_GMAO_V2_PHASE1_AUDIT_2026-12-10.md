@@ -486,3 +486,34 @@ Interface :
 - Le flux spécialisé `approve-employee-user` applique les mêmes exigences : compte en attente, dossier RH actif dans la société, lien RH officiel, périmètre de consultation, permission de module et remplacement du mot de passe temporaire.
 - Les deux Edge Functions ont été redéployées avec JWT obligatoire. Les comptes non liés à un dossier RH conservent le parcours standard ; les comptes provisionnés depuis le Personnel doivent satisfaire les contrôles RH.
 - Le tableau d'éligibilité observé sur les 105 comptes RH en attente : 2 remplissent actuellement les conditions de périmètre et permission module ; 63 ont un périmètre mais pas encore de permission module ; 40 n'ont pas de périmètre. Aucun compte n'a été activé par ces vérifications.
+
+
+## 24. Tableau de préparation des comptes et activation contrôlée
+
+### Préparation technique
+- Ajout de l'Edge Function account-approval-readiness (JWT obligatoire, Owner/Admin uniquement, réponses sans cache).
+- La fonction consolide, pour chaque adhésion inactive, les permissions de consultation des modules, les périmètres can_view, le lien officiel effectif_user_links, l'état actif du dossier Personnel et le drapeau Auth must_change_password.
+- Les métadonnées Auth ne sont pas exposées au navigateur : l'interface reçoit uniquement des indicateurs de préparation et les motifs de blocage.
+- L'écran Utilisateurs affiche les comptes prêts, les comptes sans périmètre, ceux sans permissions et ceux qui nécessitent encore un contrôle RH/sécurité. Les compteurs « sans périmètre » et « sans permissions » sont indépendants et peuvent se chevaucher ; le compteur « les deux manquants » explicite ce chevauchement.
+- En sélectionnant un compte, le panneau de configuration expose les motifs exacts et guide vers l'affectation du périmètre et la matrice de permissions. L'interface ne crée aucun droit ni périmètre automatiquement.
+
+### Activation sécurisée
+- Le bouton « Approuver et activer » reste désactivé tant que l'état de préparation n'est pas vérifié ou qu'un contrôle échoue.
+- L'administrateur doit d'abord enregistrer les permissions et les affectations, puis confirmer explicitement l'activation.
+- Au clic, l'interface relit les permissions et périmètres depuis Supabase ; l'Edge Function approve-team-user demeure l'autorité finale et vérifie également le lien RH officiel, le dossier actif et le changement du mot de passe temporaire.
+- L'approbation ne sauvegarde plus silencieusement une matrice non enregistrée avant d'activer le compte.
+- Aucun compte n'a été activé et aucune permission ou affectation réelle n'a été modifiée pendant cette implémentation.
+
+### État observé au 11 décembre 2026
+- 105 adhésions inactives analysées.
+- 40 comptes n'ont ni périmètre de consultation ni permission de consultation de module.
+- 63 comptes disposent d'un périmètre, mais aucune permission de consultation de module.
+- 2 comptes disposent d'un périmètre et d'une permission de module, mais restent bloqués par le remplacement du mot de passe temporaire.
+- Les 105 comptes portent encore le drapeau must_change_password=true ; par conséquent, 0 compte n'est actuellement prêt à être activé.
+- Ces catégories sont des contrôles de préparation, pas des changements de statut. Les comptes restent inactifs jusqu'à une action individuelle autorisée.
+
+### Déploiement et vérification
+- Edge Function account-approval-readiness déployée active en version 1 avec JWT obligatoire.
+- Les fichiers d'interface et la fonction sont synchronisés dans GitHub (main).
+- La validation GitHub du dernier commit et le déploiement Cloudflare Pages doivent être confirmés avant d'annoncer la mise en production de l'interface.
+- Les tests E2E authentifiés Owner/Admin et la vérification visuelle responsive restent à exécuter.
