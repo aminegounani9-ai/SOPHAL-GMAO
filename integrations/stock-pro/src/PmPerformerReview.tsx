@@ -5,7 +5,7 @@ import {supabase} from "./lib/supabase";
 type PersonnelOption={id:string;employee_number:string|null;first_name:string;last_name:string;employment_status:"active"|"inactive";hired_on:string|null;departed_on:string|null;contract_start:string|null;contract_end:string|null};
 type PendingPm={id:number;technicien:string;unite:string|null;date_debut:string|null;date_prevue:string|null;date_fin:string|null;statut:string|null};
 type Group={alias:string;unit:string;rows:PendingPm[]};
-type Props={companyId:string;currentUserId:string;personnel:PersonnelOption[];canReview:boolean;onNotice:(type:"success"|"error",text:string)=>void};
+type Props={companyId:string;personnel:PersonnelOption[];canReview:boolean;onNotice:(type:"success"|"error",text:string)=>void};
 
 const dateOnly=(value:string|null|undefined):string|null=>{
  if(!value)return null;
@@ -16,7 +16,7 @@ const dateOnly=(value:string|null|undefined):string|null=>{
  return null;
 };
 const pmDate=(r:PendingPm)=>dateOnly(r.date_debut)||dateOnly(r.date_prevue)||dateOnly(r.date_fin);
-export default function PmPerformerReview({companyId,currentUserId,personnel,canReview,onNotice}:Props){
+export default function PmPerformerReview({companyId,personnel,canReview,onNotice}:Props){
  const [rows,setRows]=useState<PendingPm[]>([]);
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
@@ -55,14 +55,11 @@ export default function PmPerformerReview({companyId,currentUserId,personnel,can
   if(!window.confirm(`Confirmer ${group.rows.length} PM de « ${group.alias} » vers ${person.first_name} ${person.last_name} (matricule ${person.employee_number||"—"}) ?`))return;
   setSaving(true);
   try{
-   const ids=group.rows.map(r=>r.id);
-   const {data,error}=await supabase.from("pm_realisees").update({technician_personnel_id:person.id,technicien:`${person.first_name} ${person.last_name}`.trim(),date_modification:new Date().toISOString()}).eq("company_id",companyId).is("technician_personnel_id",null).in("id",ids).select("id");
+   const {data,error}=await supabase.rpc("iam_confirm_pm_performer_alias",{p_company_id:companyId,p_alias:group.alias,p_unit:group.unit==="—"?"":group.unit,p_personnel_id:person.id,p_reason:why});
    if(error)throw error;
-   const updated=(data||[]).map((x:any)=>x.id);
-   if(!updated.length)throw new Error("Aucune PM n'a été modifiée : les lignes ont peut-être déjà été traitées.");
-   const {error:historyError}=await supabase.from("iam_activity_history").insert({company_id:companyId,actor_user_id:currentUserId,personnel_id:person.id,entity_type:"pm_performer_alias",action_key:"confirm_alias_mapping",before_data:{alias:group.alias,unit:group.unit,pm_ids:updated},after_data:{personnel_id:person.id,employee_number:person.employee_number,canonical_name:`${person.first_name} ${person.last_name}`,pm_ids:updated},reason:why});
-   if(historyError)throw new Error(`Les PM ont été liées, mais l'historique n'a pas pu être écrit : ${historyError.message}`);
-   onNotice("success",`${updated.length} PM liées à ${person.first_name} ${person.last_name} et consignées dans l'historique.`);
+   const updatedCount=Number(data?.updated_count||0);
+   if(!updatedCount)throw new Error("La base de données n'a confirmé aucune PM.");
+   onNotice("success",`${updatedCount} PM liées à ${person.first_name} ${person.last_name} et consignées dans l'historique.`);
    setSelection(x=>({...x,[key]:""}));setReason(x=>({...x,[key]:""}));
    await load();
   }catch(e:any){onNotice("error",e.message||"Échec de la validation.");}finally{setSaving(false);}
