@@ -93,16 +93,12 @@ export default function UserOrganizationManagement({companyId,currentUserId,curr
  const can=(module:Tab,action:string)=>{
   if(currentRole==="owner"||userRoles.some((x:any)=>x.user_id===currentUserId&&x.is_primary&&roleMap.get(x.role_id)?.role_key==="owner"))return true;
   if(module==="dashboard")return true;
-  const moduleKey=(`iam.${module}`);
-  const myRoleIds=userRoles.filter((x:any)=>x.user_id===currentUserId&&roleMap.get(x.role_id)?.is_active===true).map((x:any)=>x.role_id);
-  const grants=[
-   ...userPermissions.filter((x:any)=>x.user_id===currentUserId&&x.module_key===moduleKey),
-   ...rolePermissions.filter((x:any)=>myRoleIds.includes(x.role_id)&&x.module_key===moduleKey)
-  ];
-  const globalGrants=grants.filter((x:any)=>x.org_node_id===null);
-  if(globalGrants.some((x:any)=>x.action_key===action&&x.is_allowed===false))return false;
-  if(globalGrants.some((x:any)=>x.action_key==="manage"&&x.is_allowed===false))return false;
-  return grants.some((x:any)=>x.action_key===action&&x.is_allowed===true)||grants.some((x:any)=>x.action_key==="manage"&&x.is_allowed===true);
+  const actionField:Record<string,string>={view:"can_view",create:"can_create",edit:"can_edit",delete:"can_delete",approve:"can_approve",assign:"can_assign",export:"can_export",manage:"can_manage"};
+  const permission=modulePermissions?.[module]||{};
+  const field=actionField[action];
+  if(!field)return false;
+  if(permission[field]===false)return false;
+  return permission[field]===true||permission.can_manage===true;
  };
  const today=new Date().toISOString().slice(0,10);const activeAssignments=assignments.filter(x=>x.is_active&&x.valid_from<=today&&(x.valid_until===null||x.valid_until>=today));
  const ownerUserIds=new Set(userRoles.filter(x=>x.is_primary&&roleMap.get(x.role_id)?.role_key==="owner").map(x=>x.user_id));
