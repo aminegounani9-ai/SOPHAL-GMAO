@@ -470,3 +470,12 @@ Interface :
 - Migration synchronisée dans GitHub : `supabase/migrations/20261211060000_protect_company_owner_membership.sql`.
 - Les fonctions Edge `update-team-user` et `approve-team-user` possèdent déjà leurs propres contrôles Owner ; ces contrôles sont conservés.
 - Build/CI du commit contenant la migration en attente de vérification avant tout nouveau déploiement.
+
+## 22. Approbation sécurisée des comptes issus du Personnel
+
+- Audit des 105 comptes employés en attente : 65 disposent d'au moins un périmètre `can_view`, 40 n'en disposent pas ; seulement 2 disposent d'au moins une permission de consultation de module.
+- Les 106 lignes de `effectif_user_links` correspondent exactement aux comptes Auth : 106 correspondances `app_metadata.employee_id`, aucun compte Auth manquant et aucune discordance d'identifiant.
+- Correction de `approve-employee-user` : refus si le compte est déjà actif ; vérification du dossier employé actif dans la même société ; vérification du lien officiel `effectif_user_links` ; obligation d'au moins un périmètre `user_scope_assignments.can_view` ; obligation d'au moins une permission `user_module_permissions.can_view` ; contrôle du mot de passe temporaire conservé.
+- La fonction Edge est redéployée et active en version 3, avec JWT obligatoire.
+- Les comptes en attente restent en attente : aucune activation automatique, aucun changement de rôle ou de permission, aucune modification de données RH.
+- Les 40 comptes sans périmètre doivent recevoir une affectation de consultation valide avant approbation ; les comptes sans permission module doivent également être configurés. Cette règle est intentionnelle et évite l'activation d'un compte sans périmètre opérationnel.
