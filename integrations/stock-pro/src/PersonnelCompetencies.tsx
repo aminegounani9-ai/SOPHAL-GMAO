@@ -32,8 +32,8 @@ export default function PersonnelCompetencies({ companyId, lang }: Props) {
     const [employeeResult, catalogResult, assessmentResult, recordResult] = await Promise.all([
       fetchAllRows(() => supabase!.from("iam_personnel").select("id,employee_number,last_name,first_name,legacy_service_label,job_title,employment_status").eq("company_id", companyId).order("last_name").order("first_name")),
       fetchAllRows(() => supabase!.from("employee_competency_catalog").select("*").eq("company_id", companyId).order("category").order("name")),
-      fetchAllRows(() => supabase!.from("effectif_competency_assessments").select("*").eq("company_id", companyId).order("assessed_at", { ascending:false })),
-      fetchAllRows(() => supabase!.from("effectif_development_records").select("*").eq("company_id", companyId).order("issue_date", { ascending:false }))
+      fetchAllRows(() => supabase!.from("iam_personnel_competency_assessments").select("*").eq("company_id", companyId).order("assessed_at", { ascending:false })),
+      fetchAllRows(() => supabase!.from("iam_personnel_development_records").select("*").eq("company_id", companyId).order("issue_date", { ascending:false }))
     ]);
     const failed = [employeeResult,catalogResult,assessmentResult,recordResult].find(x => x.error);
     if (failed?.error) { setError(failed.error.message); setLoading(false); return; }
@@ -50,7 +50,7 @@ export default function PersonnelCompetencies({ companyId, lang }: Props) {
 
   const selectedEmployee = employees.find(x => x.id === selectedEmployeeId);
   const activeCatalog = useMemo(() => catalog.filter(x => x.is_active), [catalog]);
-  const employeeAssessments = useMemo(() => assessments.filter(x => x.effectif_id === selectedEmployeeId), [assessments,selectedEmployeeId]);
+  const employeeAssessments = useMemo(() => assessments.filter(x => x.personnel_id === selectedEmployeeId), [assessments,selectedEmployeeId]);
   const employeeRecords = useMemo(() => records.filter(x => x.effectif_id === selectedEmployeeId), [records,selectedEmployeeId]);
   const expiredRecords = records.filter(x => x.expiry_date && x.expiry_date < today() && x.status !== "revoked").length;
   const validatedAssessments = assessments.filter(x => x.status === "validated").length;
@@ -76,7 +76,7 @@ export default function PersonnelCompetencies({ companyId, lang }: Props) {
     setSaving(true); setError(""); setNotice("");
     const { data:userData } = await supabase.auth.getUser();
     const { error } = await supabase.from("effectif_competency_assessments").upsert({
-      company_id:companyId, effectif_id:selectedEmployeeId, competency_id:assessmentForm.competency_id,
+      company_id:companyId, personnel_id:selectedEmployeeId, competency_id:assessmentForm.competency_id,
       level:assessmentForm.level, status:assessmentForm.status, assessed_at:assessmentForm.assessed_at || today(),
       valid_until:assessmentForm.valid_until || null, assessed_by:userData.user?.id || null,
       notes:assessmentForm.notes.trim() || null, updated_at:new Date().toISOString()
