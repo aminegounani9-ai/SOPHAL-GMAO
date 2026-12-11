@@ -8,11 +8,10 @@ const headers = {
   "Content-Type": "application/json; charset=utf-8",
 };
 
-Deno.serve(async (req: Request) => {
+Deno.serve((req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   return new Response(JSON.stringify({
-    error: "Cette ancienne API est retirée. Utilisez le nouveau système IAM V2.",
-    replacement: "iam-approve-user",
+    error: "Cette ancienne API est retirée. Utilisez le système User & Organization Management (IAM V2).",
     code: "LEGACY_ENDPOINT_RETIRED",
   }), { status: 410, headers });
 });
