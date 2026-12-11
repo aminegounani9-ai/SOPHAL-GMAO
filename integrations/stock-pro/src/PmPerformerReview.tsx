@@ -1,7 +1,6 @@
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {AlertCircle,CheckCircle2,RefreshCw,Search,UserCheck} from "lucide-react";
 import {supabase} from "./lib/supabase";
-import type { } from "react";
 
 type PersonnelOption={id:string;employee_number:string|null;first_name:string;last_name:string;employment_status:"active"|"inactive";hired_on:string|null;departed_on:string|null;contract_start:string|null;contract_end:string|null};
 type PendingPm={id:number;technicien:string;unite:string|null;date_debut:string|null;date_prevue:string|null;date_fin:string|null;statut:string|null};
