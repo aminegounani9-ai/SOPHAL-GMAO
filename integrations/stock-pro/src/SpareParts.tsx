@@ -125,12 +125,10 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
   setDetails(d.data||[]);setReservations(r.data||[]);setBalances(b.data||[]);setRepairs(repairRows);setSerials(sn.data||[]);
   const unitAssignmentQuery=detailProductIds.length?supabase!.from("spare_part_unit_assignments").select("product_id,unit_id").eq("company_id",companyId).in("product_id",detailProductIds):Promise.resolve(empty);
   const {data:unitAssignments,error:unitAssignmentsError}=await unitAssignmentQuery;if(unitAssignmentsError)throw unitAssignmentsError;setSparePartUnitAssignments(unitAssignments||[]);
-  const [rq,user,users,sites,units,services,equipment,locations,warehouseServices,warehouseUnits,warehouseUsers]=await Promise.all([
+  const [rq,user,users,nodesResult,equipment,locations,warehouseServices,warehouseUnits,warehouseUsers]=await Promise.all([
    !requestModalOnly?fetchAllRows(()=>{let q:any=supabase!.from("spare_part_requests").select("*").eq("company_id",companyId).order("created_at",{ascending:false});if(!isAdmin){if(myScopes.length)q=applyAssignedScopeFilter(q,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"equipment_id",warehouse:"warehouse_id"});else q=q.eq("id","00000000-0000-0000-0000-000000000000");}return q;}):Promise.resolve(empty),
    supabase!.auth.getUser(),supabase!.rpc("list_spare_part_requesters",{p_company_id:companyId}),
-   fetchAllRows(()=>supabase!.from("org_sites").select("id,code,name,management_id").eq("company_id",companyId).eq("is_active",true).order("name")),
-   fetchAllRows(()=>supabase!.from("org_units").select("id,code,name,site_id,service_id").eq("company_id",companyId).eq("is_active",true).order("name")),
-   fetchAllRows(()=>supabase!.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id",companyId).eq("is_active",true).order("name")),
+   fetchAllRows(()=>supabase!.from("iam_org_nodes").select("id,node_type,parent_id,location_node_id,code,name,is_active").eq("company_id",companyId).eq("is_active",true).order("name")),
    
    fetchAllRows(equipmentQuery),
    !requestModalOnly&&warehouseIds.length?supabase!.from("storage_locations").select("id,code,name,warehouse_id").eq("company_id",companyId).in("warehouse_id",warehouseIds).eq("is_active",true).order("code"):Promise.resolve(empty),
@@ -150,15 +148,20 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
   const requestProductMap=new Map((requestProductResult.data||[]).map((x:any)=>[x.id,x]));
   setRequests(requestRows.map((request:any)=>({...request,spare_part_request_items:requestItemRows.filter((item:any)=>item.request_id===request.id).map((item:any)=>({...item,products:requestProductMap.get(item.product_id)||null,warehouses:warehouses.find((w:any)=>w.id===item.warehouse_id)||null}))})));
   if(users.error)throw users.error;setRequestUsers(users.data||[]);
-  for(const res of [sites,units,services,equipment,locations,warehouseServices,warehouseUnits,warehouseUsers])if(res.error)throw res.error;
+  for(const res of [nodesResult,equipment,locations,warehouseServices,warehouseUnits,warehouseUsers])if(res.error)throw res.error;
+  const nodeRows=nodesResult.data||[],nodeById=new Map(nodeRows.map((n:any)=>[n.id,n]));
+  const nodeAncestors=(id:string)=>{const out:any[]=[];let n:any=nodeById.get(id);const seen=new Set<string>();while(n&&!seen.has(n.id)){out.push(n);seen.add(n.id);n=n.parent_id?nodeById.get(n.parent_id):null;}return out;};
+  const sites=nodeRows.filter((n:any)=>n.node_type==="site").map((n:any)=>({...n,management_id:n.parent_id}));
+  const services=nodeRows.filter((n:any)=>n.node_type==="service").map((n:any)=>({...n,site_id:n.location_node_id||nodeAncestors(n.id).find(x=>x.node_type==="site")?.id||null}));
+  const units=nodeRows.filter((n:any)=>n.node_type==="unit").map((n:any)=>{const a=nodeAncestors(n.id);return {...n,site_id:n.location_node_id||a.find(x=>x.node_type==="site")?.id||null,service_id:a.find(x=>x.node_type==="service")?.id||null,department_id:a.find(x=>x.node_type==="department")?.id||null};});
   const visibleEquipmentTags=(equipment.data||[]).map((x:any)=>x.equipment_tag).filter(Boolean);
   const co=requestModalOnly?empty:isAdmin?await fetchAllRows(()=>supabase!.from("spare_part_equipment_compatibility").select("*").eq("company_id",companyId).order("created_at",{ascending:false})):visibleEquipmentTags.length?await fetchAllRows(()=>supabase!.from("spare_part_equipment_compatibility").select("*").eq("company_id",companyId).in("equipment_tag",visibleEquipmentTags).order("created_at",{ascending:false})):empty;
   if(co.error)throw co.error;setCompat(co.data||[]);
-  setOrgSites(sites.data||[]);setOrgUnits(units.data||[]);setOrgServices(services.data||[]);setOrgEquipment(equipment.data||[]);setStorageLocations(locations.data||[]);setWarehouseServiceAssignments(warehouseServices.data||[]);setWarehouseUnitAssignments(warehouseUnits.data||[]);setWarehouseUserAccess(warehouseUsers.data||[]);
+  setOrgSites(sites);setOrgUnits(units);setOrgServices(services);setOrgEquipment(equipment.data||[]);setStorageLocations(locations.data||[]);setWarehouseServiceAssignments(warehouseServices.data||[]);setWarehouseUnitAssignments(warehouseUnits.data||[]);setWarehouseUserAccess(warehouseUsers.data||[]);
   if(user.data.user){
    const signedInUserId=user.data.user.id;
    const ownScopes=myScopes;
-   const assigned=resolveAssignedContext(ownScopes,{sites:sites.data||[],services:services.data||[],units:units.data||[],equipment:equipment.data||[],warehouses});
+   const assigned=resolveAssignedContext(ownScopes,{sites,services,units,equipment:equipment.data||[],warehouses,orgNodes:nodeRows});
    setRequestScopes(ownScopes);setCurrentUserId(signedInUserId);
    setRequestForm((v:any)=>({...v,requester_id:signedInUserId,...assigned.values}));
   }
