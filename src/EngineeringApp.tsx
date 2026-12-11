@@ -598,37 +598,40 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     const loadBreakdownLookups = async () => {
       setLookupLoading(true);
       try {
-        const [equipmentResult, unitsResult, sitesResult, servicesResult] = await Promise.all([
+        const [equipmentResult, orgNodesResult] = await Promise.all([
           withEngineeringReadSlot<any>(async () => await db.from("org_equipment")
-            .select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,unit_id,site_id,service_id,department_id,is_active,status")
+            .select("id,company_id,engineering_legacy_id,equipment_tag,name,manufacturer,model,serial_number,source_system,source_unit,source_site,source_group,source_zone,location,commissioned_at,engineering_department,engineering_comment,engineering_date_mise_service,org_node_id,site_node_id,is_active,status")
             .eq("company_id", COMPANY_ID).order("equipment_tag").limit(1000)),
-          withEngineeringReadSlot<any>(async () => await db.from("org_units").select("id,code,name,site_id,service_id,department_id")
-            .eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id").limit(500)),
-          withEngineeringReadSlot<any>(async () => await db.from("org_sites").select("id,code,name")
-            .eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id").limit(200)),
-          withEngineeringReadSlot<any>(async () => await db.from("org_services").select("id,code,name,site_id,unit_id")
-            .eq("company_id", COMPANY_ID).eq("is_active", true).order("name").order("id").limit(500))
+          withEngineeringReadSlot<any>(async () => await db.from("iam_org_nodes").select("id,node_type,parent_id,location_node_id,code,name,is_active")
+            .eq("company_id", COMPANY_ID).order("name").order("id").limit(1000))
         ]);
-        const failed = [equipmentResult, unitsResult, sitesResult, servicesResult].find(result => result.error);
+        const failed = [equipmentResult, orgNodesResult].find(result => result.error);
         if (failed?.error) throw failed.error;
         if (cancelled) return;
         const equipmentRows = equipmentResult.data || [];
-        const unitRows = unitsResult.data || [];
-        const siteRows = sitesResult.data || [];
+        const orgNodeRows = orgNodesResult.data || [];
+        const nodeById = new Map(orgNodeRows.map((x:any)=>[String(x.id),x]));
+        const ancestorOf=(node:any,type:string)=>{let current=node;const seen=new Set<string>();while(current&&!seen.has(String(current.id))){seen.add(String(current.id));if(current.node_type===type)return current;current=current.parent_id?nodeById.get(String(current.parent_id)):null;}return null;};
+        const unitRows = orgNodeRows.filter((x:any)=>x.node_type==="unit"&&x.is_active).map((x:any)=>({...x,site_id:x.location_node_id||ancestorOf(x,"site")?.id||null,service_id:x.parent_id||null}));
+        const siteRows = orgNodeRows.filter((x:any)=>x.node_type==="site"&&x.is_active);
+        const serviceRows = orgNodeRows.filter((x:any)=>x.node_type==="service"&&x.is_active).map((x:any)=>({...x,site_id:x.location_node_id||ancestorOf(x,"site")?.id||null,unit_id:null}));
         const unitNames = new Map(unitRows.map((x: any) => [x.id, normalizeUnitCode(x.code || x.name)]));
         const siteNames = new Map(siteRows.map((x: any) => [x.id, [x.code, x.name].filter(Boolean).join(" · ")]));
-        setMachines(equipmentRows.map((x: any) => ({
-          id: x.engineering_legacy_id ?? x.id, org_equipment_id: x.id, source_system: x.source_system,
-          tag: x.equipment_tag, designation: x.name, unite: x.source_unit || unitNames.get(x.unit_id) || "",
-          site: x.source_site || siteNames.get(x.site_id) || "", marque: x.manufacturer, modele: x.model,
-          numero_serie: x.serial_number, groupe: x.source_group || "", zone: x.source_zone || x.location || "",
-          date_mise_service: x.engineering_date_mise_service || x.commissioned_at || "",
-          commentaire: x.engineering_comment || x.notes || "", unit_id: x.unit_id, site_id: x.site_id,
-          service_id: x.service_id, department_id: x.department_id, status: x.status, actif: x.is_active, raw: x
-        })));
+        setMachines(equipmentRows.map((x: any) => {
+          const node:any=nodeById.get(String(x.org_node_id));
+          return {
+            id: x.engineering_legacy_id ?? x.id, org_equipment_id: x.id, source_system: x.source_system,
+            tag: x.equipment_tag, designation: x.name, unite: x.source_unit || unitNames.get(ancestorOf(node,"unit")?.id) || "",
+            site: x.source_site || siteNames.get(x.site_node_id) || "", marque: x.manufacturer, modele: x.model,
+            numero_serie: x.serial_number, groupe: x.source_group || "", zone: x.source_zone || x.location || "",
+            date_mise_service: x.engineering_date_mise_service || x.commissioned_at || "",
+            commentaire: x.engineering_comment || x.notes || "", unit_id: ancestorOf(node,"unit")?.id || null, site_id: x.site_node_id || null,
+            service_id: ancestorOf(node,"service")?.id || null, department_id: ancestorOf(node,"department")?.id || null, status: x.status, actif: x.is_active, raw: x
+          };
+        }));
         setUnits(unitRows);
         setSites(siteRows);
-        setServices(servicesResult.data || []);
+        setServices(serviceRows);
       } catch (lookupError: any) {
         if (!cancelled) setError(lookupError?.message || "Impossible de charger les unités et équipements.");
       } finally {
