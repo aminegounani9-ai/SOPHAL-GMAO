@@ -1129,3 +1129,20 @@
 .users-effectif-history-item b{font-size:11px}
 .users-effectif-history-item time{font-size:10px;color:var(--muted,#687386)}
 .users-effectif-history-item small{display:block;margin-top:4px;font-size:10px;color:var(--muted,#687386);line-height:1.5;overflow-wrap:anywhere}
+
+
+.users-readiness-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 12px}
+.users-readiness-card{display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 13px;border:1px solid var(--border-color,#d9dee7);border-radius:12px;background:var(--surface-soft,#f7f8fa)}
+.users-readiness-card b{font-size:22px;line-height:1;font-weight:750;font-variant-numeric:tabular-nums}
+.users-readiness-card span{font-size:12px;line-height:1.35;color:var(--text-secondary,#64748b)}
+.users-readiness-card.is-ready{border-inline-start:3px solid #26966b}
+.users-readiness-card.is-scope{border-inline-start:3px solid #d69a28}
+.users-readiness-card.is-permission{border-inline-start:3px solid #d97736}
+.users-readiness-card.is-both{border-inline-start:3px solid #b65b5b}
+.users-readiness-error{margin:8px 0;padding:9px 12px;border-radius:9px;background:rgba(185,65,65,.08);color:#b23d3d;font-size:12px}
+.users-readiness-badge{display:block;width:max-content;max-width:100%;margin-top:5px;padding:4px 8px;border:1px solid var(--border-color,#d9dee7);border-radius:999px;font-size:10px;line-height:1.25;font-weight:700;color:var(--text-secondary,#64748b);background:var(--surface-soft,#f7f8fa)}
+.users-readiness-badge.is-ready{color:#16734f;border-color:rgba(38,150,107,.35);background:rgba(38,150,107,.08)}
+.users-readiness-badge.is-scope_missing,.users-readiness-badge.is-both_missing{color:#986515;border-color:rgba(214,154,40,.35);background:rgba(214,154,40,.09)}
+.users-readiness-badge.is-permissions_missing{color:#a34e20;border-color:rgba(217,119,54,.35);background:rgba(217,119,54,.09)}
+.users-readiness-badge.is-unknown{color:var(--text-secondary,#64748b)}
+@media(max-width:760px){.users-readiness-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.users-readiness-card{min-height:54px;padding:9px}.users-readiness-card b{font-size:19px}.users-readiness-card span{font-size:11px}}
