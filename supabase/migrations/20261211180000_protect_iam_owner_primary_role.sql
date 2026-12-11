@@ -38,11 +38,19 @@ end;
 $$;
 
 -- Transaction-safe regression check: the active Owner must remain primary.
-do $$
+do $
 declare
   c uuid := '496c6d2b-df22-4859-af96-48196b0a39c3';
-  owner_id uuid := 'aea77c36-991d-4930-b9b7-749b9558468a';
+  owner_id uuid;
 begin
+  select ur.user_id into owner_id
+  from public.iam_user_roles ur
+  join public.iam_roles r on r.company_id=ur.company_id and r.id=ur.role_id
+  join public.company_members cm on cm.company_id=ur.company_id and cm.user_id=ur.user_id
+  where ur.company_id=c and r.role_key='owner' and cm.is_active and ur.is_primary
+  limit 1;
+  if owner_id is null then raise exception 'Active Owner not found.'; end if;
+
   begin
     update public.iam_user_roles
        set is_primary=false
@@ -60,4 +68,4 @@ begin
     raise exception 'Owner primary role was not preserved after protection test.';
   end if;
 end;
-$$;
+$;
