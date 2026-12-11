@@ -225,8 +225,8 @@ create table public.iam_activity_history (
   after_data jsonb,
   reason text,
   created_at timestamptz not null default now(),
-  constraint iam_history_personnel_fk foreign key (company_id,personnel_id) references public.iam_personnel(company_id,id) on delete set null,
-  constraint iam_history_node_fk foreign key (company_id,org_node_id) references public.iam_org_nodes(company_id,id) on delete set null
+  constraint iam_history_personnel_fk foreign key (company_id,personnel_id) references public.iam_personnel(company_id,id) on delete restrict,
+  constraint iam_history_node_fk foreign key (company_id,org_node_id) references public.iam_org_nodes(company_id,id) on delete restrict
 );
 
 create index iam_personnel_company_status_idx on public.iam_personnel(company_id,employment_status,last_name,first_name);
@@ -306,7 +306,7 @@ left join public.org_sites st on st.company_id=d.company_id and st.id=d.site_id;
 
 insert into public.iam_org_nodes(id,company_id,node_type,parent_id,location_node_id,code,name,description,is_active,legacy_source_table,legacy_source_id,created_at,updated_at)
 select s.id,s.company_id,'service',
-       coalesce((select min(d.id) from public.org_departments d where d.company_id=s.company_id and d.service_id=s.id),s.management_id),
+       coalesce((select d.id from public.org_departments d where d.company_id=s.company_id and d.service_id=s.id order by d.created_at limit 1),s.management_id),
        s.site_id,s.code,s.name,s.description,s.is_active,'org_services',s.id,s.created_at,s.updated_at
 from public.org_services s;
 
