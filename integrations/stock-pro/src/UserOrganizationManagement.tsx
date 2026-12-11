@@ -97,11 +97,12 @@ export default function UserOrganizationManagement({companyId,currentUserId,curr
   const moduleKey=(`iam.${module}`);
   const myRoleIds=userRoles.filter((x:any)=>x.user_id===currentUserId&&roleMap.get(x.role_id)?.is_active===true).map((x:any)=>x.role_id);
   const grants=[
-   ...userPermissions.filter((x:any)=>x.user_id===currentUserId&&x.module_key===moduleKey&&x.org_node_id===null),
-   ...rolePermissions.filter((x:any)=>myRoleIds.includes(x.role_id)&&x.module_key===moduleKey&&x.org_node_id===null)
+   ...userPermissions.filter((x:any)=>x.user_id===currentUserId&&x.module_key===moduleKey),
+   ...rolePermissions.filter((x:any)=>myRoleIds.includes(x.role_id)&&x.module_key===moduleKey)
   ];
-  if(grants.some((x:any)=>x.action_key===action&&x.is_allowed===false))return false;
-  if(grants.some((x:any)=>x.action_key==="manage"&&x.is_allowed===false))return false;
+  const globalGrants=grants.filter((x:any)=>x.org_node_id===null);
+  if(globalGrants.some((x:any)=>x.action_key===action&&x.is_allowed===false))return false;
+  if(globalGrants.some((x:any)=>x.action_key==="manage"&&x.is_allowed===false))return false;
   return grants.some((x:any)=>x.action_key===action&&x.is_allowed===true)||grants.some((x:any)=>x.action_key==="manage"&&x.is_allowed===true);
  };
  const today=new Date().toISOString().slice(0,10);const activeAssignments=assignments.filter(x=>x.is_active&&x.valid_from<=today&&(x.valid_until===null||x.valid_until>=today));
