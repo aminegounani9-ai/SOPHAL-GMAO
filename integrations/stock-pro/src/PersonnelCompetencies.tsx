@@ -30,14 +30,14 @@ export default function PersonnelCompetencies({ companyId, lang }: Props) {
     if (!supabase) { setError("Supabase is not configured."); setLoading(false); return; }
     setLoading(true); setError("");
     const [employeeResult, catalogResult, assessmentResult, recordResult] = await Promise.all([
-      fetchAllRows(() => supabase!.from("effectif").select("id,matricule,nom,prenom,service,fonction,actif").eq("company_id", companyId).order("nom").order("prenom")),
+      fetchAllRows(() => supabase!.from("iam_personnel").select("id,employee_number,last_name,first_name,legacy_service_label,job_title,employment_status").eq("company_id", companyId).order("last_name").order("first_name")),
       fetchAllRows(() => supabase!.from("employee_competency_catalog").select("*").eq("company_id", companyId).order("category").order("name")),
       fetchAllRows(() => supabase!.from("effectif_competency_assessments").select("*").eq("company_id", companyId).order("assessed_at", { ascending:false })),
       fetchAllRows(() => supabase!.from("effectif_development_records").select("*").eq("company_id", companyId).order("issue_date", { ascending:false }))
     ]);
     const failed = [employeeResult,catalogResult,assessmentResult,recordResult].find(x => x.error);
     if (failed?.error) { setError(failed.error.message); setLoading(false); return; }
-    const nextEmployees = employeeResult.data || [];
+    const nextEmployees = (employeeResult.data || []).map((x:any)=>({...x,matricule:x.employee_number,nom:x.last_name,prenom:x.first_name,service:x.legacy_service_label,fonction:x.job_title,actif:x.employment_status==="active"}));
     setEmployees(nextEmployees);
     setCatalog(catalogResult.data || []);
     setAssessments(assessmentResult.data || []);
