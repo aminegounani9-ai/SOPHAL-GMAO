@@ -27,7 +27,7 @@ export default function PmPerformerReview({companyId,personnel,canReview,onNotic
  const load=useCallback(async()=>{
   if(!supabase)return;
   setLoading(true);setError("");
-  const {data,error}=await supabase.from("pm_realisees").select("id,technicien,unite,date_debut,date_prevue,date_fin,statut").eq("company_id",companyId).is("technician_personnel_id",null).order("id",{ascending:true});
+  const {data,error}=await supabase.from("pm_realisees").select("id,technicien,unite,date_debut,date_prevue,date_fin,statut").eq("company_id",companyId).is("technician_personnel_id",null).eq("statut","Réalisée").order("id",{ascending:true});
   if(error){setError(error.message);setRows([]);}else setRows((data||[]) as PendingPm[]);
   setLoading(false);
  },[companyId]);
