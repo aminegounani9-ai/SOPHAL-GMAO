@@ -367,7 +367,6 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const db = supabase;
   const tabs = engineeringTabs(stockLang);
   const [user, setUser] = useState<any>(null);
-  const [membershipRole, setMembershipRole] = useState("");
   const [authReady, setAuthReady] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -476,19 +475,19 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
 
   const canManage = moduleAccess
     ? moduleAccess.canCreate === true || moduleAccess.canEdit === true
-    : ["owner", "admin", "director", "manager", "supervisor"].includes(membershipRole);
+    : ["owner", "admin", "director", "manager", "supervisor"].includes(currentRole);
   const canCreatePM = moduleAccess
     ? moduleAccess.canCreate === true
     : canManage;
   const canEditPM = moduleAccess
     ? moduleAccess.canEdit === true
-    : canManage || membershipRole === "shift_leader";
+    : canManage || currentRole === "shift_leader";
   const canPlanPM = canCreatePM || canEditPM;
-  const canCreateStaff = ["owner", "admin"].includes(membershipRole);
-  const canEditStaff = ["owner", "admin"].includes(membershipRole);
+  const canCreateStaff = moduleAccess ? moduleAccess.canCreate === true : ["owner", "admin"].includes(currentRole);
+  const canEditStaff = moduleAccess ? moduleAccess.canEdit === true : ["owner", "admin"].includes(currentRole);
   const canManageMachineParts = moduleAccess
     ? moduleAccess.canCreate === true || moduleAccess.canEdit === true
-    : canManage || ["shift_leader", "technician"].includes(membershipRole);
+    : canManage || ["shift_leader", "technician"].includes(currentRole);
 
   useEffect(() => {
     if (!db) { setAuthReady(true); return; }
@@ -502,7 +501,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     if (!db || !user) return;
     setBusy(true); setError("");
     try {
-      const { data: membership, error: membershipError } = await db.from("company_members").select("role,is_active").eq("company_id", COMPANY_ID).eq("user_id", user.id).maybeSingle();
+      const { data: membership, error: membershipError } = await db.from("company_members").select("is_active").eq("company_id", COMPANY_ID).eq("user_id", user.id).maybeSingle();
       if (membershipError) throw membershipError;
       if (!membership?.is_active) throw new Error("Compte authentifié, mais aucun accès actif à SOPHAL SPA n'est attribué.");
       setMembershipRole(String(membership.role || ""));
@@ -1317,7 +1316,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
           <div className="eng-form-actions"><button type="button" className="eng-secondary" onClick={()=>setPersonFormOpen(false)}><Tx value={"Annuler"}/></button><button type="submit" className="eng-primary" disabled={busy}><Save size={15}/> Enregistrer</button></div>
         </form></section>}</>}
 
-        {requestModalOpen && (()=>{const selected=machineByTag.get(woForm.machine);return <div className="eng-original-request-host"><SpareParts companyId={COMPANY_ID} products={parts} categories={stockCategories} warehouses={stockWarehouses} myScopes={myScopes} role={currentRole||membershipRole||"technician"} access={requestAccess||{isAdmin:false,canView:true,canCreate:true,canEdit:false,canDelete:false,canApprove:false,canIssue:false,canReceive:false,canTransfer:false,canInventory:false}} lang={stockLang} view="requests" initialEquipmentId={selected?.org_equipment_id||null} initialWorkOrderReference={woForm.wo} requestModalOnly onSaved={async()=>{await load();}} onRequestCreated={request=>{setPendingStoreRequest(request);setNotice("Demande "+request.requestNumber+" envoyée. Les pièces et le code de traçabilité sont repris dans la saisie de panne.");setRequestModalOpen(false);}} onRequestModalClose={()=>setRequestModalOpen(false)} /></div>;})()}
+        {requestModalOpen && (()=>{const selected=machineByTag.get(woForm.machine);return <div className="eng-original-request-host"><SpareParts companyId={COMPANY_ID} products={parts} categories={stockCategories} warehouses={stockWarehouses} myScopes={myScopes} role={currentRole||"technician"} access={requestAccess||{isAdmin:false,canView:true,canCreate:true,canEdit:false,canDelete:false,canApprove:false,canIssue:false,canReceive:false,canTransfer:false,canInventory:false}} lang={stockLang} view="requests" initialEquipmentId={selected?.org_equipment_id||null} initialWorkOrderReference={woForm.wo} requestModalOnly onSaved={async()=>{await load();}} onRequestCreated={request=>{setPendingStoreRequest(request);setNotice("Demande "+request.requestNumber+" envoyée. Les pièces et le code de traçabilité sont repris dans la saisie de panne.");setRequestModalOpen(false);}} onRequestModalClose={()=>setRequestModalOpen(false)} /></div>;})()}
         {tab==="breakdowns"&&<section className="eng-panel"><PanelTitle title={editingBreakdownId?"Modifier l'ordre de travail":"Déclaration complète d'une panne"} meta="Identification · Description · Intervention · Pièces consommées" action={editingBreakdownId?<button className="eng-secondary" onClick={()=>{setEditingBreakdownId(null);setWoForm(blankWO());setWoPieces([]);setPieceDraft({piece_id:"",quantity:"1"});setNewPieceDraft({reference:"",nom:"",quantity:"1"})}}><Tx value={"Nouvelle panne"}/></button>:null}/>
           {editingBreakdownId && links.some(x=>String(x.panne_id)===String(editingBreakdownId)) && <div className="eng-help" role="status"><Tx value={"Cet OT possède une demande magasin liée : l’équipement et la référence WO sont verrouillés pour conserver la traçabilité Engineering ↔ Magasin."}/></div>}
           <form className="eng-form" onSubmit={saveBreakdown}>
