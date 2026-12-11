@@ -1115,3 +1115,17 @@
  .users-effectif-edit-modal>.users-create-form{grid-template-columns:minmax(0,1fr)}
  .users-effectif-edit-modal>.users-create-form>label,.users-effectif-edit-modal .users-effectif-status-field{grid-column:1}
 }
+
+
+.users-effectif-history{
+  margin-top:14px;padding:12px;border:1px solid var(--um-border,var(--border,#d9dee7));
+  border-radius:11px;background:var(--um-surface-soft,var(--surface-soft,#f7f8fa));
+}
+.users-effectif-history-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.users-effectif-history-head b{font-size:12px}
+.users-effectif-history-head span{font-size:10px;color:var(--muted,#687386)}
+.users-effectif-history-item{padding:9px 0;border-top:1px solid var(--um-border,var(--border,#d9dee7))}
+.users-effectif-history-item>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.users-effectif-history-item b{font-size:11px}
+.users-effectif-history-item time{font-size:10px;color:var(--muted,#687386)}
+.users-effectif-history-item small{display:block;margin-top:4px;font-size:10px;color:var(--muted,#687386);line-height:1.5;overflow-wrap:anywhere}
