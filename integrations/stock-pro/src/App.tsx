@@ -543,6 +543,7 @@ export default function App() {
     if (companyError) throw companyError;
     const list = (data ?? []) as Company[];
     const chosen = list[0] ?? null;
+    if (!chosen) { setMembers([]); setHasProjectAccess(false); setCompany(null); return; }
     setCompany(chosen);
     setBrandLogoFile(null);
     setSettingsForm({name:chosen?.name||"",legal_name:chosen?.legal_name||"",tax_number:chosen?.tax_number||"",phone:chosen?.phone||"",email:chosen?.email||"",address:chosen?.address||"",city:chosen?.city||"",country:chosen?.country||"Algeria",currency_code:chosen?.currency_code||"DZD",brand_display_name:chosen?.brand_display_name||"",brand_logo_url:chosen?.brand_logo_url||"",brand_primary_color:chosen?.brand_primary_color||"#315FAE",brand_secondary_color:chosen?.brand_secondary_color||"#1E3A5F",brand_accent_color:chosen?.brand_accent_color||"#38A6A0",custom_domain:chosen?.custom_domain||"",custom_domain_status:chosen?.custom_domain_status||"not_configured"});
@@ -559,7 +560,7 @@ export default function App() {
     const chosenIsAdmin=baseRole==="owner";
     setIsAdmin(chosenIsAdmin);
     let permissionMap:Record<string,any>={};
-    if(chosen){
+    {
       setModulePermissions({});
       const [userPermissionRows,rolePermissionRows]=await Promise.all([
         fetchAllRows(()=>supabase!.from("iam_user_permissions").select("module_key,action_key,is_allowed,org_node_id").eq("company_id",chosen.id).eq("user_id",userId)),
@@ -572,7 +573,6 @@ export default function App() {
       for(const row of allRows){const key=moduleAlias(row.module_key),field=actionAlias(row.action_key);if(!field)continue;permissionMap[key]=permissionMap[key]||{};if(row.is_allowed===false)permissionMap[key][field]=false;else if(permissionMap[key][field]!==false)permissionMap[key][field]=true;}
       for(const key of Object.keys(permissionMap)){const p=permissionMap[key];p.can_issue=p.can_create===true;p.can_receive=p.can_create===true;p.can_transfer=p.can_assign===true;p.can_inventory=p.can_edit===true;}
       setModulePermissions(permissionMap);
-    }
       const [teamProjectResult,leadProjectResult]=await Promise.all([
         supabase!.from("project_team_members").select("id").eq("company_id",chosen.id).eq("user_id",userId).limit(1),
         supabase!.from("projects").select("id").eq("company_id",chosen.id).or("project_manager_id.eq."+userId+",responsible_user_id.eq."+userId).limit(1)
