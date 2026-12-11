@@ -529,3 +529,41 @@ Interface :
 - Interface mise à jour pour afficher le statut « Non vérifié » et le motif de contrôle manuel.
 - Aucun compte activé et aucune permission/périmètre modifié par ce correctif.
 - À confirmer après publication frontend : actualisation du tableau depuis une session Owner/Admin et comparaison des résultats avec les contrôles d'approbation.
+
+
+## 26. Reconstruction complète Users & Organization Management — IAM V2
+
+### Architecture canonique
+- Nouveau module frontend unique : \`UserOrganizationManagement\`, avec six espaces : Users, Personnel, Organization, Assignments, Roles & Permissions, Activity History.
+- Tables canoniques : \`iam_user_profiles\`, \`iam_personnel\`, \`iam_user_personnel_links\`, \`iam_org_nodes\`, \`iam_assignments\`, \`iam_reporting_lines\`, \`iam_roles\`, \`iam_user_roles\`, \`iam_role_permissions\`, \`iam_user_permissions\`, \`iam_activity_history\`, \`iam_personnel_history\`, \`iam_competency_catalog\`, \`iam_personnel_competency_assessments\`, \`iam_personnel_development_records\`.
+- Auth Supabase reste séparé. Les UUID Auth et les identités existantes n'ont pas été recréés ni supprimés.
+- \`company_members\` est conservée uniquement comme relation d'appartenance à l'entreprise et statut actif/inactif. Sa colonne de rôle redondante a été supprimée ; les rôles canoniques sont dans \`iam_user_roles\`.
+- Rôles système Owner, Admin, Manager, Shift Leader, Supervisor, Technician, Storekeeper et Read Only ; rôles personnalisés configurables dans l'interface.
+- Matrice d'actions View/Create/Edit/Delete/Approve/Assign/Export/Manage, par module et nœud organisationnel.
+- Owner global protégé au niveau base : rôle Owner non supprimable/rétrogradable, adhésion Owner non supprimable/désactivable/modifiable. La protection distingue l'identité Owner historique et l'Owner actif autorisé à accéder au système.
+
+### Migration des données et remise à zéro
+- Comptes et adhésions conservés : 124 ; profils IAM : 124 ; rôles principaux migrés : 124.
+- Dossiers Personnel migrés : 140 ; liens officiels compte–Personnel conservés : 106.
+- Structure SOPHAL migrée : 57 nœuds organisationnels avec conservation des UUID de structure historique.
+- Nouvelles affectations utilisateurs/personnel : 0 ; affectations d'entrepôt : 0 ; permissions individuelles : 0 ; permissions de rôles : 0. Aucun périmètre ou droit n'a été inventé ou attribué automatiquement.
+- Les anciennes affectations \`user_scope_assignments\` (182), \`effectif_unites\` (254) et accès directs entre utilisateurs/entrepôts (12) n'ont pas été migrés : elles restent dans les snapshots privés de sauvegarde et ne donnent plus d'accès.
+- Anciennes permissions \`user_module_permissions\` (289) remises à zéro dans la nouvelle architecture.
+- Les 124 affectations de rôles historiques ont été migrées vers \`iam_user_roles\`; vérification : une affectation principale par compte.
+- Deux identités historiques portent le rôle Owner : une adhésion Owner active et une inactive. Les deux identités et rôles sont conservés et protégés ; seule l'adhésion active bénéficie du bypass global.
+
+### Retrait de l'ancien système
+- Après sauvegarde et vérification des dépendances, suppression des anciennes tables : \`user_scope_assignments\`, \`user_module_permissions\`, \`user_role_assignments\`, \`user_role_catalog\`, \`effectif_user_links\`, \`effectif_unites\`, \`effectif\`, \`warehouse_user_access\`, \`org_units\`, \`org_services\`, \`org_departments\`, \`org_sites\`, \`org_managements\`.
+- Snapshots privés \`sophal_gmao_v2_pre_iam_20261211_*\` conservés.
+- Les tables métier non exclusivement organisationnelles sont conservées. Leurs références de site/département/service/unité ont été reliées à \`iam_org_nodes\` par clés étrangères composites et triggers de synchronisation.
+- Les fonctions métier et modules frontend ont été basculés vers les nœuds IAM. Les composants d'ancienne gestion Utilisateurs/Organisation ont été retirés.
+- Tables de compétences et historique renommées sous \`iam_*\`; historique et validation du cycle de vie déplacés sur \`iam_personnel\`.
+- Connexion Employé et changement initial du mot de passe utilisent maintenant les liens IAM facultatifs et le dossier Personnel canonique.
+
+### Sécurité, validation et limites
+- Les policies RLS des profils, Personnel, rôles, permissions, affectations, structure, compétences et historique utilisent les helpers IAM et les permissions serveur.
+- Les Edge Functions IAM vérifient les rôles et permissions au backend ; la préparation d'un compte n'active pas un compte. L'approbation reste explicite et vérifiée côté serveur.
+- Frontend : GitHub Verify et Preview build réussis sur le commit \`b1956680aa7f43445e23763cd168e259cceb2dc1\`.
+- Les contrôles de schéma, comptages, références FK et absence des anciennes tables ont été vérifiés après migration. Les identités Owner actives/inactives sont confirmées et protégées.
+- Tests UI authentifiés bout-en-bout, scénarios multi-rôles réels, validation visuelle mobile et test utilisateur restent à exécuter. Aucun compte non-Owner ne reçoit de permissions tant que le Owner ne configure pas la matrice.
+- Le déploiement Cloudflare du frontend reconstruit doit être confirmé séparément avant d'annoncer la mise en production.
