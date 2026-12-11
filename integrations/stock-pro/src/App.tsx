@@ -389,8 +389,14 @@ export default function App() {
   const loadWorkspace = useCallback(async (companyId: string, mode:"full"|"scopes"="full") => {
     if (!supabase) return;
     const {data:{user:scopeUser}}=await supabase.auth.getUser();
-    const {data:membership}=scopeUser?await supabase!.from("company_members").select("role").eq("company_id",companyId).eq("user_id",scopeUser.id).maybeSingle():{data:null};
-    const forceScoped=mode==="scopes"||membership?.role!=="owner";
+    const {data:membership}=scopeUser?await supabase!.from("company_members").select("is_active").eq("company_id",companyId).eq("user_id",scopeUser.id).maybeSingle():{data:null};
+    const {data:ownerRoleRows,error:ownerRoleError}=scopeUser?await fetchAllRows(()=>supabase!.from("iam_user_roles").select("role_id").eq("company_id",companyId).eq("user_id",scopeUser.id)):{data:[],error:null};
+    if(ownerRoleError)throw ownerRoleError;
+    const ownerRoleIds=(ownerRoleRows||[]).map((x:any)=>x.role_id);
+    const ownerRoles=ownerRoleIds.length?await fetchAllRows(()=>supabase!.from("iam_roles").select("role_key").eq("company_id",companyId).in("id",ownerRoleIds)):{data:[],error:null};
+    if(ownerRoles.error)throw ownerRoles.error;
+    const isOwner=membership?.is_active===true&&(ownerRoles.data||[]).some((x:any)=>x.role_key==="owner");
+    const forceScoped=mode==="scopes"||!isOwner;
     const empty:any={data:[],error:null,count:0};
     if(!scopeUser){setProducts([]);setWarehouses([]);setMovements([]);setCategories([]);setOrgSites([]);setOrgUnits([]);setOrgServices([]);setOrgEquipment([]);setOrgNodes([]);setMyScopeAssignments([]);return;}
     if(forceScoped){
@@ -531,7 +537,7 @@ export default function App() {
 
   const loadSophalAccess = useCallback(async (userId: string) => {
     if (!supabase) return;
-    const {data: memberships,error} = await fetchAllRows(() => supabase!.from("company_members").select("company_id,role").eq("user_id",userId).eq("company_id",SOPHAL_COMPANY_ID).eq("is_active",true).order("company_id"));
+    const {data: memberships,error} = await fetchAllRows(() => supabase!.from("company_members").select("company_id").eq("user_id",userId).eq("company_id",SOPHAL_COMPANY_ID).eq("is_active",true).order("company_id"));
     if (error) throw error;
     if (!(memberships ?? []).length) {
       const {data: pendingMemberships,error: pendingError}=await supabase!.from("company_members").select("company_id").eq("user_id",userId).eq("company_id",SOPHAL_COMPANY_ID).eq("is_active",false).limit(1);
@@ -547,17 +553,16 @@ export default function App() {
     setCompany(chosen);
     setBrandLogoFile(null);
     setSettingsForm({name:chosen?.name||"",legal_name:chosen?.legal_name||"",tax_number:chosen?.tax_number||"",phone:chosen?.phone||"",email:chosen?.email||"",address:chosen?.address||"",city:chosen?.city||"",country:chosen?.country||"Algeria",currency_code:chosen?.currency_code||"DZD",brand_display_name:chosen?.brand_display_name||"",brand_logo_url:chosen?.brand_logo_url||"",brand_primary_color:chosen?.brand_primary_color||"#315FAE",brand_secondary_color:chosen?.brand_secondary_color||"#1E3A5F",brand_accent_color:chosen?.brand_accent_color||"#38A6A0",custom_domain:chosen?.custom_domain||"",custom_domain_status:chosen?.custom_domain_status||"not_configured"});
-    const baseRole = chosen ? ((memberships ?? [])[0]?.role || "viewer") : "viewer";
-    setIsPlatformOwner(baseRole === "owner");
     const {data:assignedRoleRows,error:assignedRoleError}=await supabase!.from("iam_user_roles").select("role_id,is_primary").eq("company_id",SOPHAL_COMPANY_ID).eq("user_id",userId);
     if(assignedRoleError)throw assignedRoleError;
     const roleIds=(assignedRoleRows||[]).map((x:any)=>x.role_id);
     const roleDefinitions=roleIds.length?await fetchAllRows(()=>supabase!.from("iam_roles").select("id,role_key,sort_order").eq("company_id",SOPHAL_COMPANY_ID).in("id",roleIds)):{data:[],error:null};
     if(roleDefinitions.error)throw roleDefinitions.error;
     const primaryRoleRow=(assignedRoleRows||[]).find((x:any)=>x.is_primary)||assignedRoleRows?.[0];
-    const chosenRole=(roleDefinitions.data||[]).find((x:any)=>x.id===primaryRoleRow?.role_id)?.role_key||baseRole;
+    const chosenRole=(roleDefinitions.data||[]).find((x:any)=>x.id===primaryRoleRow?.role_id)?.role_key||"read_only";
     setCurrentRole(chosenRole);
-    const chosenIsAdmin=baseRole==="owner";
+    const chosenIsAdmin=chosenRole==="owner";
+    setIsPlatformOwner(chosenIsAdmin);
     setIsAdmin(chosenIsAdmin);
     let permissionMap:Record<string,any>={};
     setModulePermissions({});
