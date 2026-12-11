@@ -136,7 +136,7 @@ export default function SpareParts({companyId,warehouses,categories,myScopes=[],
    !requestModalOnly&&warehouseIds.length?supabase!.from("storage_locations").select("id,code,name,warehouse_id").eq("company_id",companyId).in("warehouse_id",warehouseIds).eq("is_active",true).order("code"):Promise.resolve(empty),
    !requestModalOnly?supabase!.from("warehouse_service_assignments").select("warehouse_id,service_id").eq("company_id",companyId):Promise.resolve(empty),
    !requestModalOnly?supabase!.from("warehouse_unit_assignments").select("warehouse_id,unit_id").eq("company_id",companyId):Promise.resolve(empty),
-   !requestModalOnly?supabase!.from("warehouse_user_access").select("warehouse_id,user_id,can_view").eq("company_id",companyId).eq("can_view",true):Promise.resolve(empty)
+   !requestModalOnly?supabase!.from("iam_warehouse_access").select("warehouse_id,user_id,can_view").eq("company_id",companyId).eq("can_view",true):Promise.resolve(empty)
   ]);
   if(rq.error)throw rq.error;
   const requestRows=rq.data||[];
