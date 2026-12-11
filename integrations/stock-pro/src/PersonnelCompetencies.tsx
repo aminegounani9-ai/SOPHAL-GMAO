@@ -60,7 +60,7 @@ export default function PersonnelCompetencies({ companyId, lang }: Props) {
     if (!supabase || !catalogForm.code.trim() || !catalogForm.name.trim()) return;
     setSaving(true); setError(""); setNotice("");
     const { data:userData } = await supabase.auth.getUser();
-    const { error } = await supabase.from("employee_competency_catalog").insert({
+    const { error } = await supabase.from("iam_competency_catalog").insert({
       company_id:companyId, code:catalogForm.code.trim().toUpperCase(), name:catalogForm.name.trim(),
       category:catalogForm.category.trim() || "General", description:catalogForm.description.trim() || null,
       target_level:catalogForm.target_level, created_by:userData.user?.id || null
@@ -105,7 +105,7 @@ export default function PersonnelCompetencies({ companyId, lang }: Props) {
 
   async function setCatalogActive(item:any) {
     if (!supabase) return;
-    const { error } = await supabase.from("employee_competency_catalog").update({is_active:!item.is_active,updated_at:new Date().toISOString()}).eq("company_id",companyId).eq("id",item.id);
+    const { error } = await supabase.from("iam_competency_catalog").update({is_active:!item.is_active,updated_at:new Date().toISOString()}).eq("company_id",companyId).eq("id",item.id);
     if (error) setError(error.message); else await load();
   }
 
