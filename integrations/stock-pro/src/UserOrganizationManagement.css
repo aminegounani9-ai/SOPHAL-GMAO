@@ -72,3 +72,11 @@
 .iam-inline-role button:disabled{opacity:.4;cursor:not-allowed}
 .iam-transfer-select{max-width:135px}
 .iam-link-form{margin-top:4px}
+
+.iam-role-row{display:flex;align-items:center;gap:6px;margin:5px 0}
+.iam-role-row .iam-role-choice{flex:1;min-width:0;margin:0}
+.iam-role-action{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid var(--iam-border,#d8e0e9);border-radius:9px;background:var(--iam-surface,#fff);color:var(--iam-muted,#64748b);cursor:pointer}
+.iam-role-action:disabled{opacity:.42;cursor:not-allowed}
+.iam-role-action:hover:not(:disabled){color:var(--iam-primary,#315fae);border-color:var(--iam-primary,#315fae)}
+.iam-warning{display:flex;align-items:flex-start;gap:9px;padding:11px 13px;margin:10px 0;border:1px solid #e7c77b;border-radius:10px;background:rgba(224,166,55,.09);color:var(--iam-text,#475569);font-size:12px;line-height:1.5}
+.iam-warning svg{flex:0 0 auto;color:#b7791f;margin-top:1px}
