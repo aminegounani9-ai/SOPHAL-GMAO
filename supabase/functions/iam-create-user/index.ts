@@ -55,12 +55,6 @@ Deno.serve(async(req:Request)=>{
   if(profileError)throw profileError;
   const {error:iamRoleError}=await admin.from("iam_user_roles").insert({company_id:companyId,user_id:createdUserId,role_id:role.id,is_primary:true,assigned_by:caller.id});
   if(iamRoleError)throw iamRoleError;
-  const {data:legacyRoleExists,error:legacyRoleError}=await admin.from("user_role_catalog").select("role_key").eq("role_key",legacyRole).maybeSingle();
-  if(legacyRoleError)throw legacyRoleError;
-  if(legacyRoleExists){
-    const {error:legacyAssignmentError}=await admin.from("user_role_assignments").insert({company_id:companyId,user_id:createdUserId,role_key:legacyRole,is_primary:true,assigned_by:caller.id});
-    if(legacyAssignmentError)throw legacyAssignmentError;
-  }
   return json({success:true,user_id:createdUserId,is_active:false,role_key:roleKey,assignments_created:0,permissions_created:0});
  }catch(error){
   if(createdUserId){
@@ -69,7 +63,6 @@ Deno.serve(async(req:Request)=>{
       const admin=createClient(adminUrl,service,{auth:{persistSession:false,autoRefreshToken:false}});
       await admin.from("iam_user_roles").delete().eq("company_id",COMPANY_ID).eq("user_id",createdUserId);
       await admin.from("iam_user_profiles").delete().eq("company_id",COMPANY_ID).eq("user_id",createdUserId);
-      await admin.from("user_role_assignments").delete().eq("company_id",COMPANY_ID).eq("user_id",createdUserId);
       await admin.from("company_members").delete().eq("company_id",COMPANY_ID).eq("user_id",createdUserId);
       await admin.auth.admin.deleteUser(createdUserId);
     }
