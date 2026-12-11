@@ -9,9 +9,9 @@ type Props={companyId:string;currentUserId:string;personnel:PersonnelOption[];ca
 
 const dateOnly=(value:string|null|undefined):string|null=>{
  if(!value)return null;
- const iso=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+ const iso=value.match(/^(\d{4})-(\d{2})-(\d{2})/);
  if(iso)return iso[0];
- const fr=value.match(/^(\\d{2})[\\/.](\\d{2})[\\/.](\\d{4})/);
+ const fr=value.match(/^(\d{2})[\\/.](\d{2})[\\/.](\d{4})/);
  if(fr)return `${fr[3]}-${fr[2]}-${fr[1]}`;
  return null;
 };
