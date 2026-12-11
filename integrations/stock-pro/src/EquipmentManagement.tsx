@@ -30,21 +30,24 @@ export default function EquipmentManagement({companyId,brandLogoUrl="",lang,equi
   if(!supabase)return;
   setError("");
   const isAdmin=access?.isAdmin===true;
-  const equipmentQuery=()=>{let q:any=supabase!.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,notes,site_id,unit_id,service_id,status,created_at,is_active").eq("company_id",companyId).order("name");if(!isAdmin)q=applyAssignedScopeFilter(q,myScopes.filter((x:any)=>x.scope_type!=="warehouse"),{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});return q;};
-  const [eq,sites,units,services,partScopeResult]=await Promise.all([
+  const equipmentQuery=()=>{let q:any=supabase!.from("org_equipment").select("id,equipment_tag,name,manufacturer,model,serial_number,location,notes,site_id,unit_id,service_id,org_node_id,status,created_at,is_active").eq("company_id",companyId).order("name");if(!isAdmin)q=applyAssignedScopeFilter(q,myScopes.filter((x:any)=>x.scope_type!=="warehouse"),{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});return q;};
+  const [eq,nodesResult,partScopeResult]=await Promise.all([
    fetchAllRows(equipmentQuery),
-   fetchAllRows(()=>supabase!.from("org_sites").select("id,code,name").eq("company_id",companyId)),
-   fetchAllRows(()=>supabase!.from("org_units").select("id,code,name,site_id,service_id").eq("company_id",companyId)),
-   fetchAllRows(()=>supabase!.from("org_services").select("id,code,name,site_id,unit_id").eq("company_id",companyId)),
+   fetchAllRows(()=>supabase!.from("iam_org_nodes").select("id,node_type,parent_id,location_node_id,code,name,is_active").eq("company_id",companyId).eq("is_active",true)),
    isAdmin||myScopes.length&&myScopes.every((x:any)=>x.scope_type==="warehouse")?Promise.resolve({data:[],error:null} as any):fetchAllRows(()=>{let q:any=supabase!.from("spare_part_details").select("product_id").eq("company_id",companyId);q=applyAssignedScopeFilter(q,myScopes,{site:"site_id",service:"service_id",unit:"unit_id",equipment:"equipment_id"},"product_id");return q;})
   ]);
-  const loadError=[eq,sites,units,services,partScopeResult].find(x=>x.error)?.error;
+  const loadError=[eq,nodesResult,partScopeResult].find(x=>x.error)?.error;
   if(loadError){setError(loadError.message||t.error);return;}
+  const nodeRows=nodesResult.data||[],nodeById=new Map(nodeRows.map((n:any)=>[n.id,n]));
+  const nodeAncestors=(id:string)=>{const out:any[]=[];let n:any=nodeById.get(id);const seen=new Set<string>();while(n&&!seen.has(n.id)){out.push(n);seen.add(n.id);n=n.parent_id?nodeById.get(n.parent_id):null;}return out;};
+  const sites=nodeRows.filter((n:any)=>n.node_type==="site").map((n:any)=>({...n,management_id:n.parent_id}));
+  const services=nodeRows.filter((n:any)=>n.node_type==="service").map((n:any)=>({...n,site_id:n.location_node_id||nodeAncestors(n.id).find(x=>x.node_type==="site")?.id||null}));
+  const units=nodeRows.filter((n:any)=>n.node_type==="unit").map((n:any)=>{const a=nodeAncestors(n.id);return {...n,site_id:n.location_node_id||a.find(x=>x.node_type==="site")?.id||null,service_id:a.find(x=>x.node_type==="service")?.id||null,department_id:a.find(x=>x.node_type==="department")?.id||null};});
   const productIds=[...new Set((partScopeResult.data||[]).map((x:any)=>x.product_id).filter(Boolean))];
   const pr=isAdmin?await fetchAllRows(()=>supabase!.from("products").select("id,sku,name,unit,is_active").eq("company_id",companyId).eq("is_active",true).order("name")):productIds.length?await fetchAllRows(()=>supabase!.from("products").select("id,sku,name,unit,is_active").eq("company_id",companyId).in("id",productIds).eq("is_active",true).order("name")):{data:[],error:null} as any;
   if(pr.error){setError(pr.error.message||t.error);return;}
-  setEquipment((eq.data||[]) as Equipment[]);setProducts(pr.data||[]);setSites(sites.data||[]);setUnits(units.data||[]);setServices(services.data||[]);
-  setOrgNames(Object.fromEntries([...(sites.data||[]),...(units.data||[]),...(services.data||[])].map((x:any)=>[x.id,[x.code,x.name].filter(Boolean).join(" · ")])));
+  setEquipment((eq.data||[]) as Equipment[]);setProducts(pr.data||[]);setSites(sites);setUnits(units);setServices(services);
+  setOrgNames(Object.fromEntries(nodeRows.map((x:any)=>[x.id,[x.code,x.name].filter(Boolean).join(" · ")])));
   const preferred=(equipmentSeed&&eq.data?.some((x:any)=>x.id===equipmentSeed)?equipmentSeed:"")||(selected&&eq.data?.some((x:any)=>x.id===selected)?selected:"")||eq.data?.[0]?.id||"";
   setSelected(preferred);
  };
