@@ -131,16 +131,21 @@ export default function UserOrganizationManagement({companyId,currentUserId,curr
   e.preventDefault();if(!supabase||!reportSubjectId||!reportManagerId)return;
   const subjectLink=reportSubjectType==="user"?links.find(x=>x.user_id===reportSubjectId):links.find(x=>x.personnel_id===reportSubjectId);
   const subjectUserId=reportSubjectType==="user"?reportSubjectId:null;
-  const subjectPersonnelId=reportSubjectType==="personnel"?reportSubjectId:(subjectLink?.personnel_id||null);
-  const canonicalSubjectUserId=reportSubjectType==="user"?reportSubjectId:(subjectLink?.user_id||null);
+  const subjectPersonnelId=reportSubjectType==="personnel"?reportSubjectId:null;
+  const canonicalSubjectPersonnelId=subjectPersonnelId||subjectLink?.personnel_id||null;
+  const canonicalSubjectUserId=subjectUserId||subjectLink?.user_id||null;
   const managerLink=reportManagerType==="user"?links.find(x=>x.user_id===reportManagerId):links.find(x=>x.personnel_id===reportManagerId);
   const managerUserId=reportManagerType==="user"?reportManagerId:null;
-  const managerPersonnelId=reportManagerType==="personnel"?reportManagerId:(managerLink?.personnel_id||null);
-  const managerCanonicalUserId=reportManagerType==="user"?reportManagerId:(managerLink?.user_id||null);
-  if((subjectPersonnelId&&managerPersonnelId&&subjectPersonnelId===managerPersonnelId)||(!subjectPersonnelId&&!managerPersonnelId&&canonicalSubjectUserId&&managerCanonicalUserId===canonicalSubjectUserId)){
+  const managerPersonnelId=reportManagerType==="personnel"?reportManagerId:null;
+  const canonicalManagerPersonnelId=managerPersonnelId||managerLink?.personnel_id||null;
+  const canonicalManagerUserId=managerUserId||managerLink?.user_id||null;
+  if((canonicalSubjectPersonnelId&&canonicalManagerPersonnelId&&canonicalSubjectPersonnelId===canonicalManagerPersonnelId)||(!canonicalSubjectPersonnelId&&!canonicalManagerPersonnelId&&canonicalSubjectUserId&&canonicalManagerUserId===canonicalSubjectUserId)){
    onNotice("error",tr(lang,"Une personne ne peut pas être son propre responsable.","A person cannot report to themselves.","لا يمكن للشخص أن يكون مسؤولاً عن نفسه."));return;
   }
-  const existing=reportingLines.find(x=>x.valid_until===null&&((subjectUserId&&x.user_id===subjectUserId)||(subjectPersonnelId&&x.personnel_id===subjectPersonnelId)||(canonicalSubjectUserId&&x.user_id===canonicalSubjectUserId)));
+  const existing=reportingLines.find(x=>x.valid_until===null&&(
+   (subjectUserId&&x.user_id===subjectUserId)||(subjectPersonnelId&&x.personnel_id===subjectPersonnelId)||
+   (canonicalSubjectPersonnelId&&x.personnel_id===canonicalSubjectPersonnelId)||(canonicalSubjectUserId&&x.user_id===canonicalSubjectUserId)
+  ));
   const payload:any={user_id:subjectUserId,personnel_id:subjectPersonnelId,manager_user_id:managerUserId,manager_personnel_id:managerPersonnelId,valid_from:new Date().toISOString().slice(0,10)};
   setSaving(true);try{
    const result=existing
