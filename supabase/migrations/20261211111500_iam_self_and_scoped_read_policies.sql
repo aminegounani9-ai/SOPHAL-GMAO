@@ -3,7 +3,7 @@ returns boolean language sql stable security definer set search_path=''
 as $$
  select exists(select 1 from public.company_members m where m.company_id=p_company_id and m.user_id=(select auth.uid()) and m.is_active and m.role='owner')
  or exists(
-  with assigned(node_id) as (
+  with recursive assigned(node_id) as (
    select a.org_node_id from public.iam_assignments a where a.company_id=p_company_id and a.user_id=(select auth.uid()) and a.is_active and (a.valid_until is null or a.valid_until>=current_date)
    union
    select a.org_node_id from public.iam_user_personnel_links l join public.iam_assignments a on a.company_id=l.company_id and a.personnel_id=l.personnel_id
