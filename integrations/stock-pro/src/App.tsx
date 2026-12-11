@@ -548,20 +548,31 @@ export default function App() {
     setSettingsForm({name:chosen?.name||"",legal_name:chosen?.legal_name||"",tax_number:chosen?.tax_number||"",phone:chosen?.phone||"",email:chosen?.email||"",address:chosen?.address||"",city:chosen?.city||"",country:chosen?.country||"Algeria",currency_code:chosen?.currency_code||"DZD",brand_display_name:chosen?.brand_display_name||"",brand_logo_url:chosen?.brand_logo_url||"",brand_primary_color:chosen?.brand_primary_color||"#315FAE",brand_secondary_color:chosen?.brand_secondary_color||"#1E3A5F",brand_accent_color:chosen?.brand_accent_color||"#38A6A0",custom_domain:chosen?.custom_domain||"",custom_domain_status:chosen?.custom_domain_status||"not_configured"});
     const baseRole = chosen ? ((memberships ?? [])[0]?.role || "viewer") : "viewer";
     setIsPlatformOwner(baseRole === "owner");
-    const {data:assignedRoleRows,error:assignedRoleError}=await supabase!.from("user_role_assignments").select("role_key").eq("company_id",SOPHAL_COMPANY_ID).eq("user_id",userId);
+    const {data:assignedRoleRows,error:assignedRoleError}=await supabase!.from("iam_user_roles").select("role_id,is_primary").eq("company_id",SOPHAL_COMPANY_ID).eq("user_id",userId);
     if(assignedRoleError)throw assignedRoleError;
-    const roleRank:Record<string,number>={owner:100,admin:100,director:90,manager:80,supervisor:70,warehouse_manager:65,production_supervisor:65,shift_leader:60,maintenance_planner:45,reliability_engineer:45,technician:40,warehouse:40,storekeeper:35,stock_controller:35,procurement_officer:35,quality_officer:35,project_responsible:35,civil_work_technician:30,helper:20,viewer_auditor:10,viewer:10,staff:10,sales:10,document_controller:10};
-    const assignedRoles=Array.from(new Set([baseRole,...(assignedRoleRows||[]).map((row:any)=>row.role_key)]));
-    const chosenRole=assignedRoles.sort((a,b)=>(roleRank[b]??0)-(roleRank[a]??0))[0]||baseRole;
+    const roleIds=(assignedRoleRows||[]).map((x:any)=>x.role_id);
+    const roleDefinitions=roleIds.length?await fetchAllRows(()=>supabase!.from("iam_roles").select("id,role_key,sort_order").eq("company_id",SOPHAL_COMPANY_ID).in("id",roleIds)):{data:[],error:null};
+    if(roleDefinitions.error)throw roleDefinitions.error;
+    const primaryRoleRow=(assignedRoleRows||[]).find((x:any)=>x.is_primary)||assignedRoleRows?.[0];
+    const chosenRole=(roleDefinitions.data||[]).find((x:any)=>x.id===primaryRoleRow?.role_id)?.role_key||baseRole;
     setCurrentRole(chosenRole);
-    const chosenIsAdmin = ["owner","admin"].includes(baseRole);
+    const chosenIsAdmin=baseRole==="owner";
     setIsAdmin(chosenIsAdmin);
-    if (chosen) {
+    let permissionMap:Record<string,any>={};
+    if(chosen){
       setModulePermissions({});
-      const {data:moduleRows,error:moduleError}=await fetchAllRows(() => supabase!.from("user_module_permissions").select("module_key,can_view,can_create,can_edit,can_delete,can_approve,can_issue,can_receive,can_transfer,can_inventory").eq("company_id",chosen.id).eq("user_id",userId).order("module_key"));
-      if(moduleError)throw moduleError;
-      const permissionMap=Object.fromEntries((moduleRows??[]).map((row:any)=>[row.module_key,row]));
+      const [userPermissionRows,rolePermissionRows]=await Promise.all([
+        fetchAllRows(()=>supabase!.from("iam_user_permissions").select("module_key,action_key,is_allowed,org_node_id").eq("company_id",chosen.id).eq("user_id",userId)),
+        roleIds.length?fetchAllRows(()=>supabase!.from("iam_role_permissions").select("module_key,action_key,is_allowed,org_node_id").eq("company_id",chosen.id).in("role_id",roleIds)):{data:[],error:null}
+      ]);
+      if(userPermissionRows.error)throw userPermissionRows.error;if(rolePermissionRows.error)throw rolePermissionRows.error;
+      const moduleAlias=(key:string)=>({"iam.users":"users","iam.personnel":"personnel","iam.organization":"organization","iam.assignments":"assignments","iam.roles":"roles","iam.history":"history"} as Record<string,string>)[key]||key;
+      const actionAlias=(action:string)=>({view:"can_view",create:"can_create",edit:"can_edit",delete:"can_delete",approve:"can_approve",assign:"can_assign",export:"can_export",manage:"can_manage"} as Record<string,string>)[action]||"";
+      const allRows=[...(rolePermissionRows.data||[]),...(userPermissionRows.data||[])];
+      for(const row of allRows){const key=moduleAlias(row.module_key),field=actionAlias(row.action_key);if(!field)continue;permissionMap[key]=permissionMap[key]||{};if(row.is_allowed===false)permissionMap[key][field]=false;else if(permissionMap[key][field]!==false)permissionMap[key][field]=true;}
+      for(const key of Object.keys(permissionMap)){const p=permissionMap[key];p.can_issue=p.can_create===true;p.can_receive=p.can_create===true;p.can_transfer=p.can_assign===true;p.can_inventory=p.can_edit===true;}
       setModulePermissions(permissionMap);
+    }
       const [teamProjectResult,leadProjectResult]=await Promise.all([
         supabase!.from("project_team_members").select("id").eq("company_id",chosen.id).eq("user_id",userId).limit(1),
         supabase!.from("projects").select("id").eq("company_id",chosen.id).or("project_manager_id.eq."+userId+",responsible_user_id.eq."+userId).limit(1)
@@ -577,7 +588,7 @@ export default function App() {
         // Module visibility must never trigger a company-wide workspace query.
         await loadWorkspace(chosen.id,"scopes");
       }
-      if (["owner","admin","director","manager","supervisor","warehouse_manager","production_supervisor","shift_leader"].includes(chosenRole)||(["project_responsible"].includes(chosenRole)&&canListProjectTeam)) {
+      if (chosenIsAdmin || permissionMap["users"]?.can_view===true || canListProjectTeam) {
         const {data: memberRows,error: memberError} = await supabase.rpc("list_company_users_with_names",{p_company_id:chosen.id});
         if (memberError) throw memberError;
         setMembers((memberRows ?? []).filter((m:any)=>String(m.email||"").toLowerCase()!=="gnnamine@gmail.com"));
