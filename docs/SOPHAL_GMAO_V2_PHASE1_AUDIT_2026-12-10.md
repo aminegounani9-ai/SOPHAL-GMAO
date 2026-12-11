@@ -479,3 +479,10 @@ Interface :
 - La fonction Edge est redéployée et active en version 3, avec JWT obligatoire.
 - Les comptes en attente restent en attente : aucune activation automatique, aucun changement de rôle ou de permission, aucune modification de données RH.
 - Les 40 comptes sans périmètre doivent recevoir une affectation de consultation valide avant approbation ; les comptes sans permission module doivent également être configurés. Cette règle est intentionnelle et évite l'activation d'un compte sans périmètre opérationnel.
+
+## 23. Contrôle commun des deux circuits d'approbation
+
+- Le flux d'approbation réellement utilisé par l'écran Utilisateurs (`approve-team-user`) vérifie désormais aussi le lien officiel `effectif_user_links` lorsque le compte porte `app_metadata.employee_id`.
+- Le flux spécialisé `approve-employee-user` applique les mêmes exigences : compte en attente, dossier RH actif dans la société, lien RH officiel, périmètre de consultation, permission de module et remplacement du mot de passe temporaire.
+- Les deux Edge Functions ont été redéployées avec JWT obligatoire. Les comptes non liés à un dossier RH conservent le parcours standard ; les comptes provisionnés depuis le Personnel doivent satisfaire les contrôles RH.
+- Le tableau d'éligibilité observé sur les 105 comptes RH en attente : 2 remplissent actuellement les conditions de périmètre et permission module ; 63 ont un périmètre mais pas encore de permission module ; 40 n'ont pas de périmètre. Aucun compte n'a été activé par ces vérifications.
