@@ -107,7 +107,7 @@ export default function UserOrganizationManagement({companyId,currentUserId,curr
  const ownerUserIds=new Set(userRoles.filter(x=>x.is_primary&&roleMap.get(x.role_id)?.role_key==="owner").map(x=>x.user_id));
  const authMembers=memberRows.filter(x=>memberInfo.has(x.user_id));
  const assignedUsers=new Set(activeAssignments.filter(x=>x.user_id).map(x=>x.user_id)),assignedPersonnel=new Set(activeAssignments.filter(x=>x.personnel_id).map(x=>x.personnel_id));
- const unassignedUsers=authMembers.filter(x=>!ownerUserIds.has(x.user_id)&&!assignedUsers.has(x.user_id)),unassignedStaff=personnel.filter(x=>!assignedPersonnel.has(x.id));
+ const unassignedUsers=authMembers.filter(x=>!ownerUserIds.has(x.user_id)&&!assignedUsers.has(x.user_id)),unassignedStaff=personnel.filter(x=>x.employment_status==="active"&&!assignedPersonnel.has(x.id));
  const stats=[
   ["Total Users",authMembers.length,Users],["Active Users",authMembers.filter(x=>x.is_active).length,Power],["Inactive Users",authMembers.filter(x=>!x.is_active).length,AlertCircle],["Total Personnel",personnel.length,UserRound],["Unassigned Users",unassignedUsers.length,Link2],["Unassigned Personnel",unassignedStaff.length,Link2],["Total Units",nodes.filter(x=>x.node_type==="unit").length,Building2],["Total Departments",nodes.filter(x=>x.node_type==="department").length,Network],["Total Services",nodes.filter(x=>x.node_type==="service").length,Network],["Custom Roles",roles.filter(x=>x.role_kind==="custom").length,ShieldCheck]
  ];
