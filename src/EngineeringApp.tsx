@@ -338,7 +338,7 @@ const durationMinutes = (start: string, end: string) => {
 };
 const blankMachine = () => ({ id: "", source_system: "", tag: "", designation: "", site_id: "", unit_id: "", service_id: "", department_id: "", groupe: "", zone: "", marque: "", modele: "", numero_serie: "", date_mise_service: "", commentaire: "", actif: true });
 const blankPerson = () => ({ id: "", matricule: "", nom: "", prenom: "", service: "", fonction: "", role: "technicien", username: "", email: "", telephone: "", site: "", type_contrat: "", date_recrutement: "", date_depart: "", date_debut_contrat: "", date_fin_contrat: "", commentaire_depart: "", initiale: "", actif: true, toutes_unites: false, units: [] as string[] });
-const blankWO = () => ({ wo: "", date_panne: localDateTime(), unite: "", machine: "", area: "", probleme: "", commentaire: "", service: "", technicien: "", date_debut: "", date_fin: "", downtime: "0", statut: "Open" });
+const blankWO = () => ({ wo: "", date_panne: localDateTime(), unite: "", machine: "", area: "", probleme: "", commentaire: "", service: "", technicien: "", technician_personnel_id: "", date_debut: "", date_fin: "", downtime: "0", statut: "Open" });
 const blankPM = () => ({ machine_tag: "", unite: "", groupe: "", frequence: "Mensuelle", date_prevue: today(), tolerance_jours: "7", responsable: "", service_intervenant: "", statut: "Planifiée", commentaire: "", motif_report: "", id_sop: "" });
 const defaultPmTolerance = (frequency: string, current: string) => {
   if (frequency === "Semestrielle") return "15";
@@ -450,7 +450,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   const [pmForm, setPmForm] = useState(blankPM());
   const [editingPmId, setEditingPmId] = useState<number | null>(null);
   const [pmScheduleHistory, setPmScheduleHistory] = useState<Row[]>([]);
-  const [completeForm, setCompleteForm] = useState({ pmId: "", technicien: "", date_debut: localDateTime(), date_fin: localDateTime(), downtime: "0", commentaire: "" });
+  const [completeForm, setCompleteForm] = useState({ pmId: "", technicien: "", technician_personnel_id: "", date_debut: localDateTime(), date_fin: localDateTime(), downtime: "0", commentaire: "" });
   const [timeForm, setTimeForm] = useState(blankTime());
   const [partFormOpen, setPartFormOpen] = useState(false);
   const [partForm, setPartForm] = useState({ id: "", reference: "", nom: "", description: "", product_id: "", actif: true });
@@ -830,7 +830,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       wo: row.wo || "", date_panne: localInputDateTime(row.date_panne || "", row.heure_panne || ""),
       unite: row.unite || "", machine: row.machine || "", area: row.area || "",
       probleme: row.probleme || "", commentaire: row.commentaire || "", service: row.service || "",
-      technicien: row.technicien || "", date_debut: row.date_debut ? String(row.date_debut).replace(" ", "T").slice(0, 16) : "",
+      technicien: row.technicien || "", technician_personnel_id: row.technician_personnel_id || "", date_debut: row.date_debut ? String(row.date_debut).replace(" ", "T").slice(0, 16) : "",
       date_fin: row.date_fin ? String(row.date_fin).replace(" ", "T").slice(0, 16) : "",
       downtime: String(row.downtime || 0), statut: row.statut || "Open"
     });
@@ -842,6 +842,9 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
   async function saveBreakdown(e: FormEvent) {
     e.preventDefault(); if (!db) return;
     const machine = machineByTag.get(woForm.machine);
+     const selectedTechnician = staffOptions.find((x:any)=>String(x.id)===String(woForm.technician_personnel_id||""));
+     const technicianPersonnelId = selectedTechnician?.id || woForm.technician_personnel_id || null;
+     const technicianName = selectedTechnician ? (selectedTechnician.nom+" "+selectedTechnician.prenom).trim() : (woForm.technicien||"");
     if (!machine || !woForm.probleme.trim() || !woForm.unite.trim()) { setError("Sélectionnez une unité, une machine et décrivez le problème."); return; }
     const wo = woForm.wo || (pendingStoreRequest ? "" : generateWorkOrderReference());
     const duplicateWoQuery = await db.from("pannes").select("id").eq("wo", wo).limit(2);
@@ -868,7 +871,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
       company_id: COMPANY_ID, wo, date_panne: datePart(woForm.date_panne), heure_panne: timePart(woForm.date_panne),
       unite: woForm.unite, machine: machine.tag, equipment_id: machine.org_equipment_id,
       probleme: woForm.probleme.trim(), area: woForm.area || null, service: woForm.service || null,
-      technicien: woForm.technicien || null, date_debut: dbDateTime(woForm.date_debut) || null,
+      technicien: technicianName || null, technician_personnel_id: technicianPersonnelId, date_debut: dbDateTime(woForm.date_debut) || null,
       date_fin: dbDateTime(woForm.date_fin) || null, downtime, statut: woForm.statut,
       commentaire: woForm.commentaire || null, mois: datePart(woForm.date_panne).slice(0, 7),
       pieces_consommees: woPieces.length ? JSON.stringify(woPieces.map(x=>({piece_id:x.piece_id,quantity:x.quantity,nom:x.nom,reference:x.reference}))) : null,
@@ -893,7 +896,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         company_id: COMPANY_ID, panne_id: panneId, piece_id: ref?.id || null, machine: machine.tag, wo, source_type: x.source_type || "team_available",
         reference: ref?.reference || String(x.reference || "").trim() || null, nom: ref?.nom || String(x.nom || "").trim() || "Pièce",
         quantite: Math.max(1, Number(x.quantity || 1)), date_utilisation: datePart(woForm.date_panne) || today(),
-        technicien: woForm.technicien || null, equipment_id: machine.org_equipment_id
+        technicien: technicianName || null, technician_personnel_id: technicianPersonnelId, equipment_id: machine.org_equipment_id
       };
     });
     // Persist quantity and WO metadata edits for parts already linked to this breakdown.
@@ -904,7 +907,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         quantite: Math.max(1, Number(x.quantity || 1)), machine: machine.tag, wo, source_type: x.source_type || "team_available",
         reference: ref?.reference || x.reference || null, nom: ref?.nom || x.nom || "Pièce",
         date_utilisation: datePart(woForm.date_panne) || today(),
-        technicien: woForm.technicien || null, equipment_id: machine.org_equipment_id
+        technicien: technicianName || null, technician_personnel_id: technicianPersonnelId, equipment_id: machine.org_equipment_id
       }).eq("id", x.id).eq("company_id", COMPANY_ID).eq("panne_id", panneId);
     }));
     const existingPartError = existingPartResults.find((result: any) => result.error)?.error;
@@ -992,12 +995,12 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
     const downtime = computed !== "" ? Number(computed) : Number(completeForm.downtime || 0);
     setBusy(true); setError(""); setNotice("");
     const { error } = await db.rpc("complete_engineering_pm", {
-      p_pm_id: Number(completeForm.pmId), p_technicien: completeForm.technicien.trim(),
+      p_pm_id: Number(completeForm.pmId), p_technician_personnel_id: completeForm.technician_personnel_id, p_technicien: completeForm.technicien.trim(),
       p_date_debut: dbDateTime(completeForm.date_debut), p_date_fin: dbDateTime(completeForm.date_fin),
       p_downtime: Math.max(0, downtime), p_commentaire: completeForm.commentaire || null
     });
     if (error) setError(error.message);
-    else { setNotice("Exécution PM enregistrée et planning actualisé."); setCompleteForm({ pmId: "", technicien: "", date_debut: localDateTime(), date_fin: localDateTime(), downtime: "0", commentaire: "" }); await load(); }
+    else { setNotice("Exécution PM enregistrée et planning actualisé."); setCompleteForm({ pmId: "", technicien: "", technician_personnel_id: "", date_debut: localDateTime(), date_fin: localDateTime(), downtime: "0", commentaire: "" }); await load(); }
     setBusy(false);
   }
 
@@ -1329,7 +1332,7 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
             <Field label="Problème / Symptôme *" wide><textarea required rows={3} value={woForm.probleme} onChange={e=>setWoForm({...woForm,probleme:e.target.value})} placeholder={translateEngineeringUi("Décrire l'anomalie, le défaut ou le symptôme constaté...",stockLang)}/></Field>
             <Field label="Commentaire" wide><textarea rows={2} value={woForm.commentaire} onChange={e=>setWoForm({...woForm,commentaire:e.target.value})} placeholder={translateEngineeringUi("Informations complémentaires...",stockLang)}/></Field>
             <Field label="Service de maintenance"><select value={woForm.service} onChange={e=>setWoForm({...woForm,service:e.target.value})}><option value=""><Tx value={"Sélectionner..."}/></option>{services.map(x=><option key={x.id} value={x.name}>{x.code} · {x.name}</option>)}</select></Field>
-            <Field label="Technicien"><select value={woForm.technicien} onChange={e=>{const p=staffOptions.find(x=>(x.nom+" "+x.prenom).trim()===e.target.value);setWoForm({...woForm,technicien:e.target.value,service:p?.service||woForm.service});}}><option value=""><Tx value={"Sélectionner..."}/></option>{staffOptions.map(x=><option key={x.id} value={(x.nom+" "+x.prenom).trim()}>{x.nom} {x.prenom} · {x.fonction}</option>)}</select></Field>
+            <Field label="Technicien"><select value={woForm.technician_personnel_id || (woForm.technicien ? "__legacy__" : "")} onChange={e=>{const p=staffOptions.find(x=>String(x.id)===e.target.value);if(p)setWoForm({...woForm,technician_personnel_id:String(p.id),technicien:(p.nom+" "+p.prenom).trim(),service:p.service||woForm.service});else if(!e.target.value)setWoForm({...woForm,technician_personnel_id:"",technicien:""});}}><option value=""><Tx value={"Sélectionner..."}/></option>{woForm.technician_personnel_id&&!staffOptions.some(x=>String(x.id)===String(woForm.technician_personnel_id))&&<option value={woForm.technician_personnel_id}>{woForm.technicien||"Technicien lié"} · non disponible</option>}{woForm.technicien&&!woForm.technician_personnel_id&&<option value="__legacy__">{woForm.technicien} · historique non lié</option>}{staffOptions.map(x=><option key={x.id} value={String(x.id)}>{x.nom} {x.prenom} · {x.fonction}</option>)}</select></Field>
             <Field label="Début intervention"><input type="datetime-local" value={woForm.date_debut} onChange={e=>setWoForm({...woForm,date_debut:e.target.value})}/></Field>
             <Field label="Fin intervention"><input type="datetime-local" value={woForm.date_fin} onChange={e=>setWoForm({...woForm,date_fin:e.target.value})}/></Field>
             <Field label="Downtime calculé (min)"><input type="number" min="0" value={durationMinutes(woForm.date_debut,woForm.date_fin)||woForm.downtime} onChange={e=>setWoForm({...woForm,downtime:e.target.value})}/></Field>
@@ -1409,12 +1412,12 @@ export default function EngineeringApp({ companyId, theme = "light", onBack, emb
         </section><section className="eng-panel"><PanelTitle title={translateEngineeringUi("Enregistrer une exécution PM",stockLang)} meta="Technicien · dates · downtime · commentaire"/>
           <form className="eng-form" onSubmit={completePM}>
             <Field label="PM à exécuter *"><select required value={completeForm.pmId} onChange={e=>setCompleteForm(v=>({...v,pmId:e.target.value,technicien:""}))}><option value=""><Tx value={"Sélectionner une PM planifiée"}/></option>{planned.filter(x=>!["Réalisée","Annulée"].includes(x.statut)).map(x=><option key={x.id} value={x.id}>{x.machine_tag} · {x.frequence} · {x.date_prevue}</option>)}</select></Field>
-            <Field label="Technicien"><select value={completeForm.technicien} onChange={e=>setCompleteForm({...completeForm,technicien:e.target.value})}><option value=""><Tx value={"Sélectionner..."}/></option>{staffOptions.map(x=><option key={x.id} value={(x.nom+" "+x.prenom).trim()}>{x.nom} {x.prenom}</option>)}</select></Field>
+            <Field label="Technicien"><select value={completeForm.technician_personnel_id} onChange={e=>{const p=staffOptions.find(x=>String(x.id)===e.target.value);setCompleteForm({...completeForm,technician_personnel_id:p?String(p.id):"",technicien:p?(p.nom+" "+p.prenom).trim():""});}}><option value=""><Tx value={"Sélectionner..."}/></option>{staffOptions.map(x=><option key={x.id} value={String(x.id)}>{x.nom} {x.prenom}</option>)}</select></Field>
             <Field label="Date début"><input type="datetime-local" value={completeForm.date_debut} onChange={e=>setCompleteForm({...completeForm,date_debut:e.target.value})}/></Field>
             <Field label="Date fin"><input type="datetime-local" value={completeForm.date_fin} onChange={e=>setCompleteForm({...completeForm,date_fin:e.target.value})}/></Field>
             <Field label="Downtime (min)"><input type="number" min="0" value={durationMinutes(completeForm.date_debut,completeForm.date_fin)||completeForm.downtime} onChange={e=>setCompleteForm({...completeForm,downtime:e.target.value})}/></Field>
             <Field label="Commentaire" wide><textarea rows={2} value={completeForm.commentaire} onChange={e=>setCompleteForm({...completeForm,commentaire:e.target.value})}/></Field>
-            <div className="eng-form-actions"><button type="submit" className="eng-primary" disabled={busy||!completeForm.pmId||!completeForm.technicien.trim()}><CheckCircle2 size={15}/> Valider l'exécution</button></div>
+            <div className="eng-form-actions"><button type="submit" className="eng-primary" disabled={busy||!completeForm.pmId||!completeForm.technician_personnel_id}><CheckCircle2 size={15}/> Valider l'exécution</button></div>
           </form>
         </section><details className="eng-history-collapse"><summary><span>{translateEngineeringUi("Planning PM",stockLang)} · {filteredPM.length}</span><span className="eng-collapse-action"><Tx value={"Afficher / Réduire"}/></span></summary><section className="eng-panel"><PanelTitle title={translateEngineeringUi("Planning PM",stockLang)} meta={Math.min(filteredPM.length,pmDisplayLimit)+" affichées / "+filteredPM.length+" programmées · suivi calculé sans modifier les statuts enregistrés"}/>
           <div className="eng-table-wrap"><table className="eng-table"><thead><tr>{["Tag","Désignation","Unité","Fréquence","Date prévue","Début tolérance","Fin tolérance","Rappel J-2","SOP associée","Responsable","Service","Suivi calculé","Statut enregistré","Actions"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{filteredPM.slice(0,pmDisplayLimit).map(x=><tr key={x.id}><td><strong>{x.machine_tag}</strong></td><td>{x.machine_designation||"—"}</td><td>{x.unite}</td><td>{x.frequence}</td><td>{x.date_prevue}</td><td>{x.timing.toleranceStart||"—"}</td><td>{x.timing.toleranceEnd||"—"}</td><td>{x.timing.reminderDate||"—"}</td><td>{sops.find(s=>String(s.id)===String(x.id_sop))?.code||"—"}</td><td>{x.responsable||"—"}</td><td>{x.service_intervenant||"—"}</td><td><StatusPill value={x.timing.status}/></td><td><StatusPill value={x.statut}/></td><td>{canPlanPM&&<button className="eng-icon-btn" onClick={()=>openPM(x)} title={translateEngineeringUi("Modifier",stockLang)}><Pencil size={14}/></button>}</td></tr>)}</tbody></table></div>{filteredPM.length>pmDisplayLimit&&<div className="eng-history-more"><span>{Math.min(pmDisplayLimit,filteredPM.length)} / {filteredPM.length}</span><button type="button" className="eng-secondary" onClick={()=>setPmDisplayLimit(v=>Math.min(v+100,filteredPM.length))}><Tx value={"Afficher les 100 suivantes"}/></button><button type="button" className="eng-secondary" onClick={()=>setPmDisplayLimit(filteredPM.length)}><Tx value={"Tout afficher"}/></button></div>}<p className="eng-help">Le suivi utilise la fenêtre date prévue ± tolérance enregistrée. Le rappel J-2 est calculé deux jours avant la fin de cette fenêtre. Aucun statut historique ni aucune date ne sont automatiquement modifiés. Les règles spécifiques U3/1 restent à traiter selon le planner de campagne.</p>
