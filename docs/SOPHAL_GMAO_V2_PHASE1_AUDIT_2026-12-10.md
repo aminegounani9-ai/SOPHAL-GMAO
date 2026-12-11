@@ -567,3 +567,38 @@ Interface :
 - Les contrôles de schéma, comptages, références FK et absence des anciennes tables ont été vérifiés après migration. Les identités Owner actives/inactives sont confirmées et protégées.
 - Tests UI authentifiés bout-en-bout, scénarios multi-rôles réels, validation visuelle mobile et test utilisateur restent à exécuter. Aucun compte non-Owner ne reçoit de permissions tant que le Owner ne configure pas la matrice.
 - Le déploiement Cloudflare du frontend reconstruit doit être confirmé séparément avant d'annoncer la mise en production.
+
+## 27. Vérification post-migration IAM V2 et publication — 11 décembre 2026
+
+### Intégrité des données et identités
+- Le schéma public ne contient plus les anciennes tables de gestion des utilisateurs, affectations, Personnel et organisation retirées lors de la reconstruction. org_equipment est conservée comme table métier d'équipements, pas comme ancien référentiel organisationnel.
+- Les snapshots privés pré-migration sont présents dans private.sophal_gmao_v2_pre_iam_backup_manifest_20261211. Ils couvrent notamment 124 adhésions, 140 dossiers Personnel, 106 liens compte–Personnel, 124 affectations de rôles, 182 anciennes affectations de périmètre, 289 anciennes permissions module, 254 liens Personnel–unités et les structures organisationnelles.
+- Comptes : 107 identités dans auth.users, et les 107 possèdent une adhésion SOPHAL. company_members contient 124 lignes ; 17 adhésions historiques ne correspondent à aucune identité Auth. Elles sont conservées, signalées comme non vérifiées et non activables ; aucune identité Auth n'a été supprimée ou recréée.
+- 124 profils IAM et 124 affectations de rôles conservés. Les 140 dossiers Personnel et les 106 liens compte–Personnel correspondent exactement aux snapshots pré-migration (0 dossier manquant, 0 dossier supplémentaire, 0 lien manquant, 0 lien supplémentaire).
+- Owner actif confirmé : rôle primaire owner, adhésion active. Une seconde adhésion Owner historique est inactive ; elle est conservée. Les deux identités/rôles restent protégés.
+
+### Affectations, rôles et organisation
+- iam_assignments : 0 ligne ; iam_reporting_lines : 0 ligne. Les anciennes affectations ne sont pas réinjectées.
+- iam_user_permissions : 0 ligne ; iam_role_permissions : 0 ligne. Aucun accès module ou périmètre n'a été attribué automatiquement.
+- Catalogue : 8 rôles système (Owner, Admin, Manager, Shift Leader, Supervisor, Technician, Storekeeper, Read Only) et 17 rôles personnalisés/historiques.
+- Organisation : 57 nœuds (8 directions, 4 départements inactifs/archivés, 17 services, 17 unités, 11 sites). Aucun nœud Équipe n'est créé sans données réelles.
+- Les associations historiques incomplètes (services sans parent et départements archivés) sont conservées sans inventer de rattachement ni réactiver les structures.
+
+### Dépendances métier et sécurité
+- Les clés étrangères composites des équipements, projets, pièces, demandes et entrepôts pointent vers iam_org_nodes. Contrôle des enregistrements existants : aucun équipement, projet, détail de pièce ou demande de pièce sans nœud organisationnel canonique.
+- Recherche PostgreSQL des fonctions publiques/privées : aucune référence restante aux anciennes tables user_scope_assignments, user_module_permissions, user_role_assignments, effectif, effectif_user_links, effectif_unites, org_units, org_services, org_sites, org_departments ou org_managements.
+- Les 16 tables IAM contrôlées ont RLS activé et au moins une policy. Les journaux d'activité sont alimentés par des triggers sur les profils, rôles, permissions, Personnel, structure, affectations et relations hiérarchiques.
+- Tests SQL transactionnels réussis : désactivation/suppression de l'Owner actif refusées ; rétrogradation de son rôle primaire refusée ; affectation avec type de nœud incorrect refusée ; relation hiérarchique auto-référente refusée. Les transactions de test ont été annulées et n'ont laissé aucune donnée de test.
+
+### Correction de l'erreur Edge Function non-2xx
+- L'ancienne Edge Function account-approval-readiness est retirée et renvoie volontairement HTTP 410. L'ancienne interface encore en cache continuait à appeler cet endpoint.
+- Le nouveau composant UserOrganizationManagement appelle iam-account-readiness (JWT requis, version active 3) et consomme le modèle de données IAM. Il ne dépend plus de l'ancienne API.
+- Frontend GitHub Verify et Preview build : succès sur ef05e73471e043e030ae3e32ebf0a7e53d55a85c.
+- Cloudflare Pages production : build et déploiement confirmés réussis, deployment cfe83967-d14e-4e25-bf1e-5cd4b01f3d6f, URL https://cfe83967.sophal-gmao.pages.dev.
+- Après publication, un rechargement forcé du navigateur (Ctrl + F5) est nécessaire pour remplacer un éventuel bundle PWA/JavaScript ancien. L'invocation authentifiée de iam-account-readiness depuis la nouvelle interface et le test utilisateur réel restent à confirmer après cette actualisation.
+
+### Points encore ouverts
+- Les 17 adhésions sans identité Auth doivent être examinées individuellement avant toute action ; elles n'ont pas été supprimées.
+- Tous les comptes non-Owner restent sans affectation et sans permissions explicites tant que le Owner ne configure pas la matrice. Aucun compte n'a été activé.
+- Les tests E2E avec plusieurs comptes réels, la vérification visuelle responsive/mobile et les scénarios de connexion avec mots de passe existants restent à exécuter.
+- L'alerte Supabase Auth concernant la protection contre les mots de passe compromis reste à traiter dans la configuration Auth ; elle n'est pas considérée comme corrigée.
