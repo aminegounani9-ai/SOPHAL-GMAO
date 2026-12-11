@@ -97,28 +97,23 @@ begin
  loop execute format('alter table %s drop constraint %I',c.tbl,c.conname); end loop;
 end $$;
 
-alter table public.org_equipment add constraint org_equipment_iam_site_fk foreign key(company_id,site_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.org_equipment add constraint org_equipment_iam_unit_fk foreign key(company_id,unit_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.org_equipment add constraint org_equipment_iam_service_fk foreign key(company_id,service_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.org_equipment add constraint org_equipment_iam_department_fk foreign key(company_id,department_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 
 alter table public.projects add constraint projects_iam_management_fk foreign key(company_id,management_id) references public.iam_org_nodes(company_id,id) on delete restrict;
-alter table public.projects add constraint projects_iam_site_fk foreign key(company_id,site_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.projects add constraint projects_iam_department_fk foreign key(company_id,department_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.projects add constraint projects_iam_service_fk foreign key(company_id,service_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.projects add constraint projects_iam_unit_fk foreign key(company_id,unit_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 
-alter table public.spare_part_details add constraint spare_details_iam_site_fk foreign key(company_id,site_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.spare_part_details add constraint spare_details_iam_unit_fk foreign key(company_id,unit_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.spare_part_details add constraint spare_details_iam_service_fk foreign key(company_id,service_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.spare_part_details add constraint spare_details_iam_department_fk foreign key(company_id,department_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 
-alter table public.spare_part_requests add constraint spare_requests_iam_site_fk foreign key(company_id,site_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.spare_part_requests add constraint spare_requests_iam_unit_fk foreign key(company_id,unit_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.spare_part_requests add constraint spare_requests_iam_service_fk foreign key(company_id,service_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.spare_part_requests add constraint spare_requests_iam_department_fk foreign key(company_id,department_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 
-alter table public.warehouses add constraint warehouses_iam_site_fk foreign key(company_id,site_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.warehouses add constraint warehouses_iam_unit_fk foreign key(company_id,unit_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.warehouses add constraint warehouses_iam_service_fk foreign key(company_id,service_id) references public.iam_org_nodes(company_id,id) on delete restrict;
 alter table public.warehouses add constraint warehouses_iam_department_fk foreign key(company_id,department_id) references public.iam_org_nodes(company_id,id) on delete restrict;
