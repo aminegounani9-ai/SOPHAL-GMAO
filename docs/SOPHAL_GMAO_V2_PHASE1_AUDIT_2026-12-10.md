@@ -437,3 +437,26 @@ Interface :
 - Le déploiement Cloudflare Pages de production pour le commit ci-dessus a été lancé ; son statut final doit être confirmé avant d’annoncer la mise en ligne.
 - Les tests E2E avec une session authentifiée Owner/Admin et la vérification visuelle sur téléphone restent à réaliser.
 - Les deux dossiers inactifs sans date de départ restent inchangés ; leur date réelle doit être validée par les RH avant toute correction.
+
+## 20. Intégrité des comptes, liaisons RH et protection Owner
+
+### Audit des données (lecture seule)
+- `effectif` : 140 dossiers RH ; 106 actifs et 34 inactifs.
+- `effectif_user_links` : 106 liens ; chaque employé actif possède exactement un compte lié.
+- Aucun doublon sur `(company_id, effectif_id)` ou `(company_id, user_id)`.
+- Aucun lien orphelin vers `company_members` ou `effectif`.
+- Les 34 dossiers RH inactifs ne sont pas liés à un compte.
+- Les 106 comptes liés se répartissent entre 105 accès en attente/inactifs et 1 accès actif. Aucun compte actif n'est associé à un dossier RH inactif.
+- Les statuts ont été conservés ; aucune activation automatique ni modification de rôle/permission n'a été effectuée.
+
+### Contrôles d'interface
+- Le rôle `owner` est maintenant exclu de la liste des comptes modifiables.
+- La sauvegarde du formulaire utilisateur refuse explicitement toute modification d'un compte Owner.
+- La désactivation d'un compte Owner est bloquée, indépendamment de son e-mail.
+- La protection existante contre l'auto-désactivation et la désactivation du dernier administrateur actif est conservée.
+- Les opérations RH (archivage/réactivation) restent indépendantes de l'activation du compte utilisateur.
+
+### Limites et suite
+- La protection Owner ajoutée ici est un garde-fou d'interface. Les procédures Edge Function et les politiques RLS/SQL doivent encore être auditées pour garantir la même règle côté serveur.
+- Les comptes en attente ne doivent être activés qu'après validation individuelle de leurs permissions et périmètres.
+- Aucun compte, lien RH, rôle ou droit n'a été modifié par cet audit.
