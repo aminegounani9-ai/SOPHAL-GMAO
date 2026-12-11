@@ -517,3 +517,15 @@ Interface :
 - Les fichiers d'interface et la fonction sont synchronisés dans GitHub (main).
 - La validation GitHub du dernier commit et le déploiement Cloudflare Pages doivent être confirmés avant d'annoncer la mise en production de l'interface.
 - Les tests E2E authentifiés Owner/Admin et la vérification visuelle responsive restent à exécuter.
+
+
+## 25. Correction du contrôle de préparation des comptes Auth
+
+- Incident remonté : l'interface affichait « État des accès non vérifié : Edge Function returned a non-2xx status code ».
+- Analyse des journaux Supabase : la fonction `account-approval-readiness` répondait HTTP 400 parce qu'une seule recherche `auth.admin.getUserById` en erreur faisait échouer l'ensemble du contrôle des 105 comptes en attente.
+- Correction : chaque identité Auth est maintenant vérifiée indépendamment. Une identité introuvable ou non vérifiable est signalée comme « Non vérifiée » avec le motif `auth_account_unavailable`; les autres comptes restent contrôlables.
+- La fonction ne renvoie toujours aucune métadonnée Auth brute au navigateur. L'échec d'une vérification ne rend jamais un compte activable : le contrôle reste bloquant et l'approbation serveur demeure l'autorité finale.
+- Edge Function redéployée en version 2, JWT requis.
+- Interface mise à jour pour afficher le statut « Non vérifié » et le motif de contrôle manuel.
+- Aucun compte activé et aucune permission/périmètre modifié par ce correctif.
+- À confirmer après publication frontend : actualisation du tableau depuis une session Owner/Admin et comparaison des résultats avec les contrôles d'approbation.
