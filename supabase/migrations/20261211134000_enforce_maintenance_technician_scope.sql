@@ -7,7 +7,7 @@ stable
 security definer
 set search_path=''
 as $function$
-with equipment as (
+with recursive equipment as (
  select e.org_node_id,e.site_node_id
  from public.org_equipment e
  where e.company_id=p_company_id and e.id=p_equipment_id
