@@ -1131,7 +1131,7 @@ export default function App() {
         {page==="dashboard"&&<SophalDashboard companyId={company.id} currency={company.currency_code||"DZD"} lang={lang} onNavigate={setPage} visibleModuleIds={visibleNav.map(item=>item.id)}/> }
         {page==="warehouseMap"&&<WarehouseMap companyId={company.id} warehouses={warehouses} lang={lang} access={accessFor("locations")}/>}
          {page==="controlCenter"&&<ControlCenter companyId={company.id} lang={lang} onNavigate={setPage}/>}
-         {page==="projects"&&<ProjectManagement companyId={company.id} companyName={company.name} currentUserId={session.user.id} currentRole={currentRole} members={members} myScopes={myScopeAssignments} sites={orgSites} services={orgServices} units={orgUnits} equipment={orgEquipment} access={accessFor("projects")} lang={lang} currency={company.currency_code||"DZD"}/> }
+         {page==="projects"&&<ProjectManagement companyId={company.id} companyName={company.name} currentUserId={session.user.id} currentRole={currentRole} modulePermissions={modulePermissions} members={members} myScopes={myScopeAssignments} sites={orgSites} services={orgServices} units={orgUnits} equipment={orgEquipment} access={accessFor("projects")} lang={lang} currency={company.currency_code||"DZD"}/> }
 
          {page==="warehouses"&&<section className="panel warehouse-management-panel">
   <div className="panel-head">
