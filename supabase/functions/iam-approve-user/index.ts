@@ -3,14 +3,17 @@ const COMPANY_ID="496c6d2b-df22-4859-af96-48196b0a39c3";
 const H={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store, max-age=0","Vary":"Origin"};
 const json=(b:Record<string,unknown>,s=200)=>new Response(JSON.stringify(b),{status:s,headers:{...H,"Content-Type":"application/json; charset=utf-8"}});
 function isAncestor(scopeId:string,assignedId:string,parentMap:Map<string,string|null>){let cursor:string|null=assignedId;const seen=new Set<string>();while(cursor&&!seen.has(cursor)){if(cursor===scopeId)return true;seen.add(cursor);cursor=parentMap.get(cursor)||null;}return false;}
-async function canApprove(admin:any,companyId:string,userId:string,role:string){
- if(role==="owner")return true;
+async function canApprove(admin:any,companyId:string,userId:string){
  const [u,ur]=await Promise.all([
   admin.from("iam_user_permissions").select("is_allowed").eq("company_id",companyId).eq("user_id",userId).eq("module_key","iam.users").eq("action_key","approve").is("org_node_id",null),
   admin.from("iam_user_roles").select("role_id").eq("company_id",companyId).eq("user_id",userId)
  ]);
- if(u.error)throw u.error;if(ur.error)throw ur.error;if((u.data||[]).some((x:any)=>x.is_allowed===false))return false;
- const ids=(ur.data||[]).map((x:any)=>x.role_id);const rp=ids.length?await admin.from("iam_role_permissions").select("is_allowed").eq("company_id",companyId).in("role_id",ids).eq("module_key","iam.users").eq("action_key","approve").is("org_node_id",null):{data:[],error:null};
+ if(u.error)throw u.error;if(ur.error)throw ur.error;
+ const ids=(ur.data||[]).map((x:any)=>x.role_id);
+ const roles=ids.length?await admin.from("iam_roles").select("role_key").eq("company_id",companyId).in("id",ids):{data:[],error:null};
+ if(roles.error)throw roles.error;if((roles.data||[]).some((x:any)=>x.role_key==="owner"))return true;
+ if((u.data||[]).some((x:any)=>x.is_allowed===false))return false;
+ const rp=ids.length?await admin.from("iam_role_permissions").select("is_allowed").eq("company_id",companyId).in("role_id",ids).eq("module_key","iam.users").eq("action_key","approve").is("org_node_id",null):{data:[],error:null};
  if(rp.error)throw rp.error;return (u.data||[]).some((x:any)=>x.is_allowed===true)||(rp.data||[]).some((x:any)=>x.is_allowed===true);
 }
 async function validateTarget(admin:any,companyId:string,userId:string){
@@ -54,10 +57,16 @@ Deno.serve(async(req:Request)=>{
   const {data:authData,error:authError}=await callerClient.auth.getUser();if(authError||!authData.user)return json({error:"Session invalide."},401);
   const body=await req.json().catch(()=>null),companyId=String(body?.company_id||""),userId=String(body?.user_id||"");
   if(companyId!==COMPANY_ID||!userId||userId===authData.user.id)return json({error:"Demande invalide."},400);
-  const {data:caller,error:callerError}=await admin.from("company_members").select("role,is_active").eq("company_id",companyId).eq("user_id",authData.user.id).maybeSingle();if(callerError)throw callerError;
-  if(!caller?.is_active||!await canApprove(admin,companyId,authData.user.id,caller.role))return json({error:"Permission iam.users.approve requise."},403);
-  const {data:target,error:targetError}=await admin.from("company_members").select("role,is_active").eq("company_id",companyId).eq("user_id",userId).maybeSingle();if(targetError)throw targetError;
-  if(!target||target.is_active||target.role==="owner")return json({error:"Compte introuvable, déjà actif ou protégé."},409);
+  const {data:caller,error:callerError}=await admin.from("company_members").select("is_active").eq("company_id",companyId).eq("user_id",authData.user.id).maybeSingle();if(callerError)throw callerError;
+  if(!caller?.is_active||!await canApprove(admin,companyId,authData.user.id))return json({error:"Permission iam.users.approve requise."},403);
+  const {data:target,error:targetError}=await admin.from("company_members").select("user_id,is_active").eq("company_id",companyId).eq("user_id",userId).maybeSingle();if(targetError)throw targetError;
+  if(!target||target.is_active)return json({error:"Compte introuvable ou déjà actif."},409);
+  const {data:targetRoleRows,error:targetRoleError}=await admin.from("iam_user_roles").select("role_id").eq("company_id",companyId).eq("user_id",userId);
+  if(targetRoleError)throw targetRoleError;
+  const targetRoleIds=(targetRoleRows||[]).map((x:any)=>x.role_id);
+  const targetRoles=targetRoleIds.length?await admin.from("iam_roles").select("role_key").eq("company_id",companyId).in("id",targetRoleIds):{data:[],error:null};
+  if(targetRoles.error)throw targetRoles.error;
+  if((targetRoles.data||[]).some((x:any)=>x.role_key==="owner"))return json({error:"Le compte Owner est protégé."},409);
   const readiness=await validateTarget(admin,companyId,userId);if(!readiness.ok)return json({error:readiness.reason},409);
   const {error:activateError}=await admin.from("company_members").update({is_active:true}).eq("company_id",companyId).eq("user_id",userId).eq("is_active",false);
   if(activateError)throw activateError;
