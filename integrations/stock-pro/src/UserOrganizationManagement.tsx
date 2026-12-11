@@ -140,11 +140,29 @@ export default function UserOrganizationManagement({companyId,currentUserId,curr
   const managerPersonnelId=reportManagerType==="personnel"?reportManagerId:null;
   const canonicalManagerPersonnelId=managerPersonnelId||managerLink?.personnel_id||null;
   const canonicalManagerUserId=managerUserId||managerLink?.user_id||null;
-  if((canonicalSubjectPersonnelId&&canonicalManagerPersonnelId&&canonicalSubjectPersonnelId===canonicalManagerPersonnelId)||(!canonicalSubjectPersonnelId&&!canonicalManagerPersonnelId&&canonicalSubjectUserId&&canonicalManagerUserId===canonicalSubjectUserId)){
+  const identityKey=(type:"user"|"personnel",id:string|null)=>{if(!id)return null;const linked=type==="user"?links.find(x=>x.user_id===id):links.find(x=>x.personnel_id===id);return linked?.personnel_id?"personnel:"+linked.personnel_id:type+":"+id;};
+  const subjectKey=identityKey(reportSubjectType,reportSubjectId);
+  const managerKey=identityKey(reportManagerType,reportManagerId);
+  if(!subjectKey||!managerKey)return;
+  const effectiveDate=new Date().toISOString().slice(0,10);
+  const activeLines=reportingLines.filter(x=>x.valid_from<=effectiveDate&&(x.valid_until===null||x.valid_until>=effectiveDate));
+  const lineSubjectKey=(x:any)=>x.personnel_id?identityKey("personnel",x.personnel_id):identityKey("user",x.user_id);
+  const lineManagerKey=(x:any)=>x.manager_personnel_id?identityKey("personnel",x.manager_personnel_id):identityKey("user",x.manager_user_id);
+  if(subjectKey===managerKey){
    onNotice("error",tr(lang,"Une personne ne peut pas être son propre responsable.","A person cannot report to themselves.","لا يمكن للشخص أن يكون مسؤولاً عن نفسه."));return;
   }
-  const existing=reportingLines.find(x=>x.valid_until===null&&((subjectUserId&&x.user_id===subjectUserId)||(subjectPersonnelId&&x.personnel_id===subjectPersonnelId))&&((managerUserId&&x.manager_user_id===managerUserId)||(managerPersonnelId&&x.manager_personnel_id===managerPersonnelId)));
-  const payload:any={user_id:subjectUserId,personnel_id:subjectPersonnelId,manager_user_id:managerUserId,manager_personnel_id:managerPersonnelId,valid_from:new Date().toISOString().slice(0,10)};
+  const visited=new Set<string>();let cursor:string|null=managerKey;let createsCycle=false;
+  while(cursor&&!visited.has(cursor)){
+   if(cursor===subjectKey){createsCycle=true;break;}
+   visited.add(cursor);
+   const parent=activeLines.find(x=>lineSubjectKey(x)===cursor);
+   cursor=parent?lineManagerKey(parent):null;
+  }
+  if(createsCycle){
+   onNotice("error",tr(lang,"Cette relation créerait une boucle hiérarchique. Vérifiez les responsables déjà enregistrés.","This relationship would create a hierarchy cycle. Check the existing reporting lines.","هذه العلاقة ستنشئ حلقة في التسلسل الهرمي. تحقق من المسؤولين المسجلين."));return;
+  }
+  const existing=activeLines.find(x=>lineSubjectKey(x)===subjectKey&&lineManagerKey(x)===managerKey);
+  const payload:any={user_id:subjectUserId,personnel_id:subjectPersonnelId,manager_user_id:managerUserId,manager_personnel_id:managerPersonnelId,valid_from:effectiveDate};
   setSaving(true);try{
    const result=existing
     ?{error:{message:tr(lang,"Cette relation hiérarchique active existe déjà.","This active reporting relationship already exists.","هذه العلاقة الهرمية موجودة مسبقاً.")} as any}
