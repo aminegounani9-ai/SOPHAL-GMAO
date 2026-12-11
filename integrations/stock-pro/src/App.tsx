@@ -1037,15 +1037,13 @@ export default function App() {
 
   const accessFor = (key:string) => {
     const p=modulePermissions[key]||{};
-    const scopeRequired=!["users","settings"].includes(key);
-    const scopeAllows=(action:string)=>!scopeRequired||myScopeAssignments.some((x:any)=>x[`can_${action}`]===true);
-    const canView=isAdmin||(p.can_view===true&&scopeAllows("view"));
-    const allowed=(permission:string,scopeAction:string)=>isAdmin||(canView&&p[permission]===true&&scopeAllows(scopeAction));
-    return {canView,canCreate:allowed("can_create","create"),canEdit:allowed("can_edit","edit"),canDelete:allowed("can_delete","delete"),canApprove:allowed("can_approve","approve"),canIssue:allowed("can_issue","issue"),canReceive:allowed("can_receive","receive"),canTransfer:allowed("can_transfer","transfer"),canInventory:allowed("can_inventory","inventory"),isAdmin};
+    const canView=isAdmin||p.can_view===true;
+    const allowed=(permission:string)=>isAdmin||(canView&&p[permission]===true);
+    return {canView,canCreate:allowed("can_create"),canEdit:allowed("can_edit"),canDelete:allowed("can_delete"),canApprove:allowed("can_approve"),canIssue:allowed("can_create"),canReceive:allowed("can_create"),canTransfer:allowed("can_assign"),canInventory:allowed("can_edit"),isAdmin};
   };
-  const assignedContext = useMemo(()=>resolveAssignedContext(myScopeAssignments,{sites:orgSites,services:orgServices,units:orgUnits,equipment:orgEquipment,warehouses}),[myScopeAssignments,orgSites,orgServices,orgUnits,orgEquipment,warehouses]);
+  const assignedContext = useMemo(()=>resolveAssignedContext(myScopeAssignments,{sites:orgSites,services:orgServices,units:orgUnits,equipment:orgEquipment,warehouses,orgNodes}),[myScopeAssignments,orgSites,orgServices,orgUnits,orgEquipment,warehouses,orgNodes]);
   const defaultWarehouseId=assignedContext.values.warehouse_id||(warehouses.length===1?warehouses[0].id:"");
-  const canManageUsers = isAdmin;
+  const canManageUsers = isAdmin || modulePermissions["users"]?.can_view===true;
   const isDemoSession = session?.user?.is_anonymous === true;
   const isFieldMobileUser=isMobileViewport&&["technician","shift_leader","shiftleader","shift leader","warehouse_manager","storekeeper","helper","civil_work_technician"].includes(String(currentRole||"").toLowerCase().replace(/-/g,"_"));
   const canViewEngineeringPage=(key:string)=>accessFor(key).canView;
