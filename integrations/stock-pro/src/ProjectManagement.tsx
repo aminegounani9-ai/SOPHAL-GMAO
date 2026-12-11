@@ -60,7 +60,7 @@ export default function ProjectManagement({companyId,companyName,currentUserId,c
   const [p,n,m]=await Promise.all([
    fetchAllRows(projectQuery),
    fetchAllRows(()=>client.from("notifications").select("id,title,message,notification_type,entity_type,entity_id,is_read,created_at").eq("company_id",companyId).eq("recipient_user_id",currentUserId).in("notification_type",["project_update","project_task"]).order("created_at",{ascending:false})),
-   client.from("org_managements").select("id,code,name,is_active").eq("company_id",companyId).eq("is_active",true).order("code")
+   client.from("iam_org_nodes").select("id,code,name,is_active").eq("company_id",companyId).eq("node_type","direction").eq("is_active",true).order("code")
   ]);
   if(!m.error)setManagements(m.data||[]);
   if(p.error)console.error(p.error);else{
