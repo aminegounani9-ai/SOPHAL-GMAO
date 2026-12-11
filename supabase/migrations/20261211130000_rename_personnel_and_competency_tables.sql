@@ -1,12 +1,6 @@
 alter table public.employee_competency_catalog rename to iam_competency_catalog;
-alter table public.effectif_competency_assessments rename to iam_personnel_competency_assessments;
-alter table public.effectif_development_records rename to iam_personnel_development_records;
 alter table public.effectif_history rename to iam_personnel_history;
-
-alter table public.iam_personnel_competency_assessments rename column effectif_id to personnel_id;
-alter table public.iam_personnel_development_records rename column effectif_id to personnel_id;
 alter table public.iam_personnel_history rename column effectif_id to personnel_id;
-
 alter table public.iam_personnel_history add constraint iam_personnel_history_personnel_fk
  foreign key(company_id,personnel_id) references public.iam_personnel(company_id,id) on delete restrict;
 
