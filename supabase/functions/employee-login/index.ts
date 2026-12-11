@@ -97,11 +97,12 @@ Deno.serve(async (req: Request) => {
       if(link?.user_id){
         const {data:membership,error:membershipError}=await admin.from("company_members").select("is_active").eq("company_id",SOPHAL_COMPANY_ID).eq("user_id",link.user_id).maybeSingle();
         if(membershipError)return json({error:"Vérification du compte impossible."},503);
-        if(membership?.is_active===true||authAccount.user.app_metadata?.must_change_password===true){
-          const {data:authAccount,error:authAccountError}=await admin.auth.admin.getUserById(link.user_id);
-          if(authAccountError||!authAccount.user)return json({error:"Compte utilisateur introuvable."},401);
-          linkedAuthUser=authAccount.user;
-          loginEmail=authAccount.user.email||null;
+        const {data:authAccountData,error:authAccountError}=await admin.auth.admin.getUserById(link.user_id);
+        if(authAccountError||!authAccountData.user)return json({error:"Compte utilisateur introuvable."},401);
+        const pendingPasswordChange=authAccountData.user.app_metadata?.must_change_password===true;
+        if(membership?.is_active===true||pendingPasswordChange){
+          linkedAuthUser=authAccountData.user;
+          loginEmail=authAccountData.user.email||null;
         }
       }
     }
