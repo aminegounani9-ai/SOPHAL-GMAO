@@ -1167,3 +1167,6 @@
 .users-readiness-refresh .users-spin{animation:users-readiness-spin 1s linear infinite}
 @keyframes users-readiness-spin{to{transform:rotate(360deg)}}
 @media(max-width:520px){.users-readiness-toolbar{align-items:stretch;flex-direction:column}.users-readiness-refresh{width:100%}}
+
+.users-readiness-card.is-unknown{border-inline-start:3px solid #718096}
+.users-readiness-note{margin:0 0 12px;color:var(--text-secondary,#64748b);font-size:11px;line-height:1.45}
