@@ -30,7 +30,7 @@ export default function PersonnelCompetencies({ companyId, lang }: Props) {
     if (!supabase) { setError("Supabase is not configured."); setLoading(false); return; }
     setLoading(true); setError("");
     const [employeeResult, catalogResult, assessmentResult, recordResult] = await Promise.all([
-      fetchAllRows(() => supabase!.from("iam_personnel").select("id,employee_number,last_name,first_name,legacy_service_label,job_title,employment_status").eq("company_id", companyId).order("last_name").order("first_name")),
+      fetchAllRows(() => supabase!.from("iam_personnel").select("id,employee_number,last_name,first_name,job_title,employment_status").eq("company_id", companyId).order("last_name").order("first_name")),
       fetchAllRows(() => supabase!.from("iam_competency_catalog").select("*").eq("company_id", companyId).order("category").order("name")),
       fetchAllRows(() => supabase!.from("iam_personnel_competency_assessments").select("*").eq("company_id", companyId).order("assessed_at", { ascending:false })),
       fetchAllRows(() => supabase!.from("iam_personnel_development_records").select("*").eq("company_id", companyId).order("issue_date", { ascending:false }))
