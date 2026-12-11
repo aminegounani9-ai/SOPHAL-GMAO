@@ -1170,3 +1170,8 @@
 
 .users-readiness-card.is-unknown{border-inline-start:3px solid #718096}
 .users-readiness-note{margin:0 0 12px;color:var(--text-secondary,#64748b);font-size:11px;line-height:1.45}
+
+.users-readiness-filterbar{display:flex;align-items:center;gap:7px;overflow-x:auto;padding:2px 0 10px;margin:0 0 8px;scrollbar-width:thin}
+.users-readiness-filterbar button{flex:0 0 auto;min-height:32px;padding:6px 10px;border:1px solid var(--border-color,#d9dee7);border-radius:999px;background:var(--surface,#fff);color:var(--text-secondary,#64748b);font:inherit;font-size:11px;font-weight:600;white-space:nowrap;cursor:pointer}
+.users-readiness-filterbar button:hover{background:var(--surface-soft,#f7f8fa);color:var(--text-primary,#334155)}
+.users-readiness-filterbar button.active{border-color:var(--accent-color,#5277b8);background:var(--accent-soft,rgba(82,119,184,.1));color:var(--text-primary,#334155)}
