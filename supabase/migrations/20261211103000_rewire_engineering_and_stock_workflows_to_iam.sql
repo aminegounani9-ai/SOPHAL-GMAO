@@ -157,7 +157,7 @@ $new$;
 begin
  v_def:=pg_get_functiondef('private.process_spare_part_request(uuid,uuid,text,text,jsonb)'::regprocedure);
  v_start:=strpos(v_def,'  FOR v_recipient IN');
- v_end:=strpos(v_def,'    LOOP',v_start);
+ v_end:=v_start+strpos(substring(v_def from v_start),'    LOOP')-1;
  if v_start=0 or v_end=0 then raise exception 'Could not locate legacy recipient selector in process_spare_part_request'; end if;
  v_def:=substring(v_def from 1 for v_start-1)||v_new||substring(v_def from v_end+length('    LOOP'));
  execute v_def;
