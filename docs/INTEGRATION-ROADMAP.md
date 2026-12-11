@@ -88,3 +88,25 @@ The existing Engineering and Stock Pro Supabase projects must remain unchanged d
 - No direct browser writes to stock balances; every quantity change must be a traceable stock movement.
 - No destructive sync or silent data overwrite; retain source records on conflict or failure.
 - Keep original source repositories and both existing Supabase projects intact until approved migration and reconciliation are complete.
+
+
+## Verified implementation update — 11 December 2026
+
+The status bullets above describe the initial December 4 architecture baseline. The live project has since advanced beyond that snapshot:
+
+- The production SOPHAL GMAO application is served from Cloudflare Pages at \`https://sophal-gmao.pages.dev\`, backed by the Supabase project \`hjuidamnavreywfguhww\`.
+- The host app uses one Supabase session, one company context and the shared navigation. Engineering is mounted as a feature workspace within the host shell.
+- IAM V2 is now the canonical user, Personnel, organization, role, permission, assignment and reporting-line model. See the updated IAM section in \`MODULE-INTEGRATION-MAP.md\` and the detailed migration evidence in \`SOPHAL_GMAO_V2_PHASE1_AUDIT_2026-12-10.md\`.
+- Auth identities were not deleted or recreated. 124 company membership rows and 124 IAM profiles remain; 107 Auth identities exist, of which 105 are pending and 2 memberships are active. Seventeen additional historical membership rows have no corresponding Auth identity and remain preserved for review.
+- IAM assignments and explicit user/role permissions are intentionally empty after the rebuild. The Owner has global company scope; non-Owner access requires explicit permissions and assignments.
+- Engineering and Warehouse use the canonical \`org_equipment\` equipment identity. Work Orders, PM, Personnel references, stock requests and request items have company-scoped foreign keys. The latest audit found no orphan equipment/Personnel/PM/request/WO links; two WO-request links are valid.
+- GitHub Verify and Preview builds pass for the current Owner Control Center → IAM V2 routing change. Cloudflare production deployment is being verified separately.
+
+### Remaining release work
+
+1. Complete authenticated UI E2E with multiple real accounts (Owner, Technician and a configured manager/admin), including create-user and first-password change. No test Auth accounts should be created just to make the checklist appear complete.
+2. Perform final responsive/mobile visual checks, including the shared sticky header and navigation.
+3. Review the 17 historical company memberships without Auth identities before any account cleanup; do not delete them automatically.
+4. Have Stock validate the nine compensating ledger movements labelled \`test_request_reversal\` and the cancelled requests they refer to. Preserve the ledger unless a formally approved accounting correction is required.
+5. Enable Supabase Auth leaked-password protection through the project Auth configuration and rerun the security advisor.
+6. Continue the module-by-module acceptance pass for Engineering, warehouse, documents/SOP, projects, notifications, reports and mobile QR scanning. A passing build is not equivalent to operational sign-off.
