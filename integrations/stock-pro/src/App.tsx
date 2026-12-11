@@ -595,7 +595,7 @@ export default function App() {
       if (chosenIsAdmin || permissionMap["users"]?.can_view===true || canListProjectTeam) {
         const {data: memberRows,error: memberError} = await supabase.rpc("list_company_users_with_names",{p_company_id:chosen.id});
         if (memberError) throw memberError;
-        setMembers((memberRows ?? []).filter((m:any)=>String(m.email||"").toLowerCase()!=="gnnamine@gmail.com"));
+        setMembers((memberRows ?? []));
         } else { setMembers([]); }
   }, [loadWorkspace]);
 
@@ -937,7 +937,7 @@ export default function App() {
     setSession(null); setCompany(null); setProducts([]); setMembers([]); setCurrentRole("viewer"); setIsAdmin(false);
   }
 
-  async function refreshTeam(){if(!supabase||!company)return;const team=await supabase.rpc("list_company_users_with_names",{p_company_id:company.id});if(team.error)flash("error",team.error.message);else setMembers((team.data??[]).filter((m:any)=>String(m.email||"").toLowerCase()!=="gnnamine@gmail.com"));}
+  async function refreshTeam(){if(!supabase||!company)return;const team=await supabase.rpc("list_company_users_with_names",{p_company_id:company.id});if(team.error)flash("error",team.error.message);else setMembers((team.data??[]));}
 
   function playScanFeedback(){
     // Audible ascending three-note chime; resume audio after camera interaction.
