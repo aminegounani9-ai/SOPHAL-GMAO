@@ -52,7 +52,7 @@ Deno.serve(async(req:Request)=>{
   });
   if(createError||!created.user)return json({error:createError?.message||"Création Auth impossible."},409);
   createdUserId=created.user.id;
-  const {error:memberInsertError}=await admin.from("company_members").insert({company_id:companyId,user_id:createdUserId,is_active:false,created_by:caller.id,reports_to_user_id:null});
+  const {error:memberInsertError}=await admin.from("company_members").insert({company_id:companyId,user_id:createdUserId,is_active:false,created_by:caller.id});
   if(memberInsertError)throw memberInsertError;
   const {error:profileError}=await admin.from("iam_user_profiles").insert({company_id:companyId,user_id:createdUserId,display_name:fullName});
   if(profileError)throw profileError;
