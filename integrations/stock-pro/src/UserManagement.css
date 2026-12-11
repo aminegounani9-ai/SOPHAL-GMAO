@@ -1146,3 +1146,8 @@
 .users-readiness-badge.is-permissions_missing{color:#a34e20;border-color:rgba(217,119,54,.35);background:rgba(217,119,54,.09)}
 .users-readiness-badge.is-unknown{color:var(--text-secondary,#64748b)}
 @media(max-width:760px){.users-readiness-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.users-readiness-card{min-height:54px;padding:9px}.users-readiness-card b{font-size:19px}.users-readiness-card span{font-size:11px}}
+
+.users-readiness-summary{grid-template-columns:repeat(5,minmax(0,1fr))}
+.users-readiness-card.is-check{border-inline-start:3px solid #7c70b4}
+.users-readiness-badge.is-additional_checks{color:#66569a;border-color:rgba(124,112,180,.38);background:rgba(124,112,180,.1)}
+@media(max-width:760px){.users-readiness-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
