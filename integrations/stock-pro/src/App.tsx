@@ -856,7 +856,7 @@ export default function App() {
     const [sr,ur,ar,team]=await Promise.all([
       row?supabase!.from("warehouse_service_assignments").select("service_id").eq("company_id",company.id).eq("warehouse_id",row.id):Promise.resolve({data:[],error:null} as any),
       row?supabase!.from("warehouse_unit_assignments").select("unit_id").eq("company_id",company.id).eq("warehouse_id",row.id):Promise.resolve({data:[],error:null} as any),
-      row?supabase!.from("user_scope_assignments").select("user_id").eq("company_id",company.id).eq("scope_type","warehouse").eq("scope_id",row.id).eq("can_view",true):Promise.resolve({data:[],error:null} as any),
+      row?supabase!.from("iam_warehouse_access").select("user_id").eq("company_id",company.id).eq("warehouse_id",row.id).eq("can_view",true):Promise.resolve({data:[],error:null} as any),
       supabase.rpc("list_company_users_with_names",{p_company_id:company.id})
     ]);
     const err=[sr,ur,ar,team].find(x=>x.error)?.error;if(err){flash("error",err.message);return;}
