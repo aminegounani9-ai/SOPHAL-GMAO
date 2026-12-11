@@ -28,18 +28,20 @@ Deno.serve(async(req:Request)=>{
   const {data:callerRoleRows,error:callerRoleError}=await admin.from("iam_user_roles").select("role_id").eq("company_id",companyId).eq("user_id",caller.id);
   if(callerRoleError)throw callerRoleError;
   const callerRoleIds=(callerRoleRows||[]).map((x:any)=>x.role_id);
-  const callerRoles=callerRoleIds.length?await admin.from("iam_roles").select("role_key").eq("company_id",companyId).in("id",callerRoleIds):{data:[],error:null};
+  const callerRoles=callerRoleIds.length?await admin.from("iam_roles").select("id,role_key,is_active").eq("company_id",companyId).in("id",callerRoleIds):{data:[],error:null};
   if(callerRoles.error)throw callerRoles.error;
-  const callerIsOwner=(callerRoles.data||[]).some((x:any)=>x.role_key==="owner");
+  const activeCallerRoles=(callerRoles.data||[]).filter((x:any)=>x.is_active===true);
+  const activeCallerRoleIds=activeCallerRoles.map((x:any)=>x.id);
+  const callerIsOwner=activeCallerRoles.some((x:any)=>x.role_key==="owner");
   if(!callerIsOwner){
     const [userPerm,rolePerm]=await Promise.all([
       admin.from("iam_user_permissions").select("is_allowed").eq("company_id",companyId).eq("user_id",caller.id).eq("module_key","iam.users").eq("action_key","create").is("org_node_id",null),
-      callerRoleIds.length?admin.from("iam_role_permissions").select("is_allowed").eq("company_id",companyId).in("role_id",callerRoleIds).eq("module_key","iam.users").eq("action_key","create").is("org_node_id",null):Promise.resolve({data:[],error:null})
+      activeCallerRoleIds.length?admin.from("iam_role_permissions").select("is_allowed").eq("company_id",companyId).in("role_id",activeCallerRoleIds).eq("module_key","iam.users").eq("action_key","create").is("org_node_id",null):Promise.resolve({data:[],error:null})
     ]);
     if(userPerm.error)throw userPerm.error;if(rolePerm.error)throw rolePerm.error;
-    if((userPerm.data||[]).some((x:any)=>x.is_allowed===false))return json({error:"Permission de création refusée."},403);
+    const denied=(userPerm.data||[]).some((x:any)=>x.is_allowed===false)||(rolePerm.data||[]).some((x:any)=>x.is_allowed===false);
     const allowed=(userPerm.data||[]).some((x:any)=>x.is_allowed===true)||(rolePerm.data||[]).some((x:any)=>x.is_allowed===true);
-    if(!allowed)return json({error:"Permission IAM users.create requise."},403);
+    if(denied||!allowed)return json({error:denied?"Permission de création refusée.":"Permission IAM users.create requise."},403);
   }
   const {data:role,error:roleLookupError}=await admin.from("iam_roles").select("id,role_key,is_active").eq("company_id",companyId).eq("role_key",roleKey).maybeSingle();
   if(roleLookupError)throw roleLookupError;
