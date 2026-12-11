@@ -602,3 +602,10 @@ Interface :
 - Tous les comptes non-Owner restent sans affectation et sans permissions explicites tant que le Owner ne configure pas la matrice. Aucun compte n'a été activé.
 - Les tests E2E avec plusieurs comptes réels, la vérification visuelle responsive/mobile et les scénarios de connexion avec mots de passe existants restent à exécuter.
 - L'alerte Supabase Auth concernant la protection contre les mots de passe compromis reste à traiter dans la configuration Auth ; elle n'est pas considérée comme corrigée.
+## 28. Durcissement du RPC d'affectation de rôle IAM
+- L'advisor Supabase a détecté le RPC public iam_set_primary_role comme SECURITY DEFINER exécutable par authenticated.
+- Le wrapper public est maintenant SECURITY INVOKER. Le contrôle privé iam_is_owner dispose uniquement du droit EXECUTE nécessaire pour être appelé par le wrapper ; le helper reste dans le schéma privé non exposé.
+- Le RPC conserve les contrôles auth.uid(), iam.users.assign / iam.roles.manage, appartenance cible, interdiction d'attribuer Owner et protection du rôle Owner.
+- Le test transactionnel exécuté sous le rôle PostgreSQL authenticated, avec le JWT Owner simulé, a confirmé qu'une affectation de rôle autorisée passe sous RLS ; transaction annulée après test, aucune affectation modifiée.
+- La policy permissive redondante iam_history_select a été retirée ; la policy iam_activity_history_select conserve les mêmes droits effectifs.
+- Après correction, l'advisor sécurité ne signale plus de fonction SECURITY DEFINER publique exécutable par authenticated. Le seul avertissement restant est auth_leaked_password_protection désactivé.
