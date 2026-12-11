@@ -80,3 +80,9 @@
 .iam-role-action:hover:not(:disabled){color:var(--iam-primary,#315fae);border-color:var(--iam-primary,#315fae)}
 .iam-warning{display:flex;align-items:flex-start;gap:9px;padding:11px 13px;margin:10px 0;border:1px solid #e7c77b;border-radius:10px;background:rgba(224,166,55,.09);color:var(--iam-text,#475569);font-size:12px;line-height:1.5}
 .iam-warning svg{flex:0 0 auto;color:#b7791f;margin-top:1px}
+
+.iam-subtabs{position:sticky;top:var(--app-header-height,64px);z-index:20;display:flex;gap:7px;align-items:center;overflow-x:auto;padding:9px 10px;border:1px solid var(--border-color,#dbe1ea);border-radius:11px;background:var(--surface,#fff);box-shadow:0 4px 14px rgba(15,23,42,.06);scrollbar-width:thin}
+.iam-subtabs button{flex:0 0 auto;border:1px solid transparent;border-radius:8px;padding:9px 13px;background:transparent;color:var(--text-secondary,#64748b);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.iam-subtabs button:hover{background:var(--surface-soft,#f5f7fa);color:var(--text-primary,#1f2937)}
+.iam-subtabs button.active{border-color:var(--accent-color,#315fae);background:var(--surface-soft,#f5f7fa);color:var(--accent-color,#315fae)}
+@media(max-width:700px){.iam-subtabs{top:var(--app-header-height,56px);margin-inline:-2px;padding:7px}.iam-subtabs button{padding:9px 11px;font-size:11px}}
