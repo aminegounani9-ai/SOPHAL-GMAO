@@ -3,7 +3,7 @@ import {AlertCircle,CheckCircle2,RefreshCw,Search,UserCheck} from "lucide-react"
 import {supabase} from "./lib/supabase";
 
 type PersonnelOption={id:string;employee_number:string|null;first_name:string;last_name:string;employment_status:"active"|"inactive";hired_on:string|null;departed_on:string|null;contract_start:string|null;contract_end:string|null};
-type PendingPm={id:number;technicien:string;unite:string|null;date_debut:string|null;date_prevue:string|null;date_fin:string|null;statut:string|null};
+type PendingPm={id:number;technicien:string;unite:string|null;date_debut:string|null;date_prevue:string|null;date_fin:string|null;statut:string|null;machine_tag?:string|null;machine_designation?:string|null};
 type Group={alias:string;unit:string;rows:PendingPm[]};
 type Props={companyId:string;personnel:PersonnelOption[];canReview:boolean;onNotice:(type:"success"|"error",text:string)=>void};
 
@@ -22,12 +22,13 @@ export default function PmPerformerReview({companyId,personnel,canReview,onNotic
  const [saving,setSaving]=useState(false);
  const [query,setQuery]=useState("");
  const [selection,setSelection]=useState<Record<string,string>>({});
+ const [candidateSearch,setCandidateSearch]=useState<Record<string,string>>({});
  const [reason,setReason]=useState<Record<string,string>>({});
  const [error,setError]=useState("");
  const load=useCallback(async()=>{
   if(!supabase)return;
   setLoading(true);setError("");
-  const {data,error}=await supabase.from("pm_realisees").select("id,technicien,unite,date_debut,date_prevue,date_fin,statut").eq("company_id",companyId).is("technician_personnel_id",null).eq("statut","Réalisée").order("id",{ascending:true});
+  const {data,error}=await supabase.from("pm_realisees").select("id,technicien,unite,date_debut,date_prevue,date_fin,statut,machine_tag,machine_designation").eq("company_id",companyId).is("technician_personnel_id",null).eq("statut","Réalisée").order("id",{ascending:true});
   if(error){setError(error.message);setRows([]);}else setRows((data||[]) as PendingPm[]);
   setLoading(false);
  },[companyId]);
@@ -71,7 +72,7 @@ export default function PmPerformerReview({companyId,personnel,canReview,onNotic
   {error&&<div className="iam-error"><AlertCircle size={15}/>{error}</div>}
   {!canReview&&<div className="iam-warning">Vous disposez d'un accès en lecture seule. Une permission Personnel / Modifier est nécessaire pour valider les correspondances.</div>}
   {loading?<div className="iam-loading"><RefreshCw className="spin" size={18}/>Chargement des PM en attente...</div>:<div className="iam-table-wrap"><table><thead><tr><th>Alias</th><th>Unité</th><th>PM</th><th>Période observée</th><th>Dossier Personnel candidat</th><th>Motif / source</th><th>Action</th></tr></thead><tbody>
-   {filtered.map(g=>{const key=`${g.alias.toLocaleUpperCase()}||${g.unit.toUpperCase()}`;const dates=g.rows.map(pmDate).filter(Boolean).sort();const options=candidates(g);return <tr key={key}><td><strong>{g.alias}</strong></td><td>{g.unit}</td><td>{g.rows.length}</td><td>{dates.length?dates[0]+" → "+dates[dates.length-1]:"Date non interprétable"}</td><td><select value={selection[key]||""} disabled={!canReview||saving} onChange={e=>setSelection(x=>({...x,[key]:e.target.value}))}><option value="">Choisir matricule / nom...</option>{options.map(p=><option key={p.id} value={p.id}>{p.employee_number||"Sans matricule"} · {p.first_name} {p.last_name} · {p.employment_status}</option>)}</select>{options.length===0&&<small>Aucun dossier ne couvre toute la période.</small>}</td><td><input value={reason[key]||""} disabled={!canReview||saving} onChange={e=>setReason(x=>({...x,[key]:e.target.value}))} placeholder="Source de confirmation..."/></td><td><button className="iam-primary" disabled={!canReview||saving||!selection[key]||!reason[key]?.trim()} onClick={()=>void confirm(g)}>Valider {g.rows.length}</button></td></tr>})}
+   {filtered.map(g=>{const key=`${g.alias.toLocaleUpperCase()}||${g.unit.toUpperCase()}`;const dates=g.rows.map(pmDate).filter(Boolean).sort();const options=candidates(g);const visibleOptions=options.filter(p=>[p.employee_number,p.first_name,p.last_name].join(" ").toLowerCase().includes((candidateSearch[key]||"").toLowerCase()));return <tr key={key}><td><strong>{g.alias}</strong></td><td>{g.unit}</td><td>{g.rows.length}<details><summary>Voir les PM</summary><ul>{g.rows.map(pm=><li key={pm.id}>PM #{pm.id} · {pm.machine_tag||pm.machine_designation||"Machine non renseignée"} · {pmDate(pm)||"Date inconnue"}</li>)}</ul></details></td><td>{dates.length?dates[0]+" → "+dates[dates.length-1]:"Date non interprétable"}</td><td><input value={candidateSearch[key]||""} disabled={!canReview||saving} onChange={e=>setCandidateSearch(x=>({...x,[key]:e.target.value}))} placeholder="Filtrer matricule / nom..."/><select value={selection[key]||""} disabled={!canReview||saving} onChange={e=>setSelection(x=>({...x,[key]:e.target.value}))}><option value="">Choisir matricule / nom...</option>{visibleOptions.map(p=><option key={p.id} value={p.id}>{p.employee_number||"Sans matricule"} · {p.first_name} {p.last_name} · {p.employment_status}</option>)}</select>{options.length===0&&<small>Aucun dossier ne couvre toute la période.</small>}</td><td><input value={reason[key]||""} disabled={!canReview||saving} onChange={e=>setReason(x=>({...x,[key]:e.target.value}))} placeholder="Source de confirmation..."/></td><td><button className="iam-primary" disabled={!canReview||saving||!selection[key]||!reason[key]?.trim()} onClick={()=>void confirm(g)}>Valider {g.rows.length}</button></td></tr>})}
    {!filtered.length&&<tr><td colSpan={7}>Aucun alias en attente correspondant à la recherche.</td></tr>}
   </tbody></table></div>}
   <p className="iam-help-text">Contrôle appliqué : seules les PM au statut « Réalisée » sont proposées. Les dates de toutes les PM doivent être comprises dans les dates d'emploi et, si renseignées, dans les dates du contrat. La validation est atomique et historisée ; aucun compte Auth ni statut d'emploi n'est activé ou modifié.</p>
