@@ -56,6 +56,7 @@ Deno.serve(async (req: Request) => {
       .eq("company_id", companyId).eq("user_id", userId).maybeSingle();
     if (targetMembershipError) return json({ error: "Lecture du compte impossible." }, 503);
     if (!targetMembership) return json({ error: "Compte membre introuvable." }, 404);
+    if (targetMembership.is_active === true) return json({ error: "Ce compte est déjà actif." }, 409);
     if (String(targetMembership.role) !== "technician") {
       return json({ error: "Cette fonction active uniquement les comptes employés au rôle technicien initial." }, 403);
     }
@@ -74,6 +75,19 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (employeeError) return json({ error: "Vérification de l'effectif impossible." }, 503);
     if (!employee || employee.actif !== true) return json({ error: "Cet effectif n'est plus actif dans cette société." }, 403);
+
+    const { data: employeeLink, error: employeeLinkError } = await admin
+      .from("effectif_user_links").select("id")
+      .eq("company_id", companyId).eq("user_id", userId)
+      .eq("effectif_id", String(appMetadata.employee_id)).maybeSingle();
+    if (employeeLinkError) return json({ error: "Vérification du lien Personnel-compte impossible." }, 503);
+    if (!employeeLink) return json({ error: "Le lien officiel entre ce compte et son dossier Personnel est absent." }, 409);
+
+    const { data: scopes, error: scopesError } = await admin
+      .from("user_scope_assignments").select("id")
+      .eq("company_id", companyId).eq("user_id", userId).eq("can_view", true).limit(1);
+    if (scopesError) return json({ error: "Vérification du périmètre impossible." }, 503);
+    if (!scopes?.length) return json({ error: "Aucun périmètre de consultation n'a été attribué à ce compte." }, 409);
 
     const { data: permissions, error: permissionsError } = await admin
       .from("user_module_permissions").select("module_key")
