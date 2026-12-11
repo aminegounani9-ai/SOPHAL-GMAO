@@ -1,0 +1,1 @@
+drop function if exists private.can_delegate_user_scope_assignment(uuid,uuid,text,uuid,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean);
