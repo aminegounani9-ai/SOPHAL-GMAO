@@ -9,12 +9,15 @@ async function canCaller(admin:any,companyId:string,userId:string,action:string)
  ]);
  if(u.error)throw u.error;if(ur.error)throw ur.error;
  const roleIds=(ur.data||[]).map((x:any)=>x.role_id);
- const roleRows=roleIds.length?await admin.from("iam_roles").select("role_key").eq("company_id",companyId).in("id",roleIds):{data:[],error:null};
+ const roleRows=roleIds.length?await admin.from("iam_roles").select("id,role_key,is_active").eq("company_id",companyId).in("id",roleIds):{data:[],error:null};
  if(roleRows.error)throw roleRows.error;
- if((roleRows.data||[]).some((x:any)=>x.role_key==="owner"))return true;
- if((u.data||[]).some((x:any)=>x.is_allowed===false))return false;
- const rp=roleIds.length?await admin.from("iam_role_permissions").select("is_allowed").eq("company_id",companyId).in("role_id",roleIds).eq("module_key","iam.users").eq("action_key",action).is("org_node_id",null):{data:[],error:null};
+ const activeRoles=(roleRows.data||[]).filter((x:any)=>x.is_active===true);
+ if(activeRoles.some((x:any)=>x.role_key==="owner"))return true;
+ const activeRoleIds=activeRoles.map((x:any)=>x.id);
+ const rp=activeRoleIds.length?await admin.from("iam_role_permissions").select("is_allowed").eq("company_id",companyId).in("role_id",activeRoleIds).eq("module_key","iam.users").eq("action_key",action).is("org_node_id",null):{data:[],error:null};
  if(rp.error)throw rp.error;
+ const denied=(u.data||[]).some((x:any)=>x.is_allowed===false)||(rp.data||[]).some((x:any)=>x.is_allowed===false);
+ if(denied)return false;
  return (u.data||[]).some((x:any)=>x.is_allowed===true)||(rp.data||[]).some((x:any)=>x.is_allowed===true);
 }
 function isAncestor(scopeId:string,assignedId:string,parentMap:Map<string,string|null>){
@@ -24,22 +27,33 @@ function isAncestor(scopeId:string,assignedId:string,parentMap:Map<string,string
 }
 async function inspectAccounts(admin:any,companyId:string,targets:any[]){
  const ids=targets.map(x=>String(x.user_id));
- const [a,u,ur,n,links]=await Promise.all([
-  admin.from("iam_assignments").select("user_id,org_node_id,is_active,valid_until").eq("company_id",companyId).in("user_id",ids).eq("is_active",true),
+ const [u,ur,n,links]=await Promise.all([
   admin.from("iam_user_permissions").select("user_id,module_key,action_key,org_node_id,is_allowed").eq("company_id",companyId).in("user_id",ids).eq("action_key","view"),
   admin.from("iam_user_roles").select("user_id,role_id,is_primary").eq("company_id",companyId).in("user_id",ids),
   admin.from("iam_org_nodes").select("id,parent_id").eq("company_id",companyId),
   admin.from("iam_user_personnel_links").select("user_id,personnel_id").eq("company_id",companyId).in("user_id",ids)
  ]);
- for(const x of [a,u,ur,n,links])if(x.error)throw x.error;
+ for(const x of [u,ur,n,links])if(x.error)throw x.error;
+ const linkByUser=new Map<string,string>((links.data||[]).map((x:any)=>[x.user_id,x.personnel_id]));
+ const personnelIds=Array.from(new Set((links.data||[]).map((x:any)=>String(x.personnel_id))));
+ const [directAssignments,personnelAssignments]=await Promise.all([
+  admin.from("iam_assignments").select("user_id,org_node_id,valid_until").eq("company_id",companyId).in("user_id",ids).eq("is_active",true),
+  personnelIds.length?admin.from("iam_assignments").select("personnel_id,org_node_id,valid_until").eq("company_id",companyId).in("personnel_id",personnelIds).eq("is_active",true):Promise.resolve({data:[],error:null})
+ ]);
+ if(directAssignments.error)throw directAssignments.error;if(personnelAssignments.error)throw personnelAssignments.error;
  const roleIds=Array.from(new Set((ur.data||[]).map((x:any)=>x.role_id)));
- const rp=roleIds.length?await admin.from("iam_role_permissions").select("role_id,module_key,action_key,org_node_id,is_allowed").eq("company_id",companyId).in("role_id",roleIds).eq("action_key","view"):{data:[],error:null};
- if(rp.error)throw rp.error;
- const roleRows=roleIds.length?await admin.from("iam_roles").select("id,role_key").eq("company_id",companyId).in("id",roleIds):{data:[],error:null};
+ const roleRows=roleIds.length?await admin.from("iam_roles").select("id,role_key,is_active").eq("company_id",companyId).in("id",roleIds):{data:[],error:null};
  if(roleRows.error)throw roleRows.error;
- const roleKeyById=new Map<string,string>((roleRows.data||[]).map((x:any)=>[x.id,x.role_key]));
+ const activeRoles=(roleRows.data||[]).filter((x:any)=>x.is_active===true);
+ const activeRoleIds=activeRoles.map((x:any)=>x.id);
+ const roleKeyById=new Map<string,string>(activeRoles.map((x:any)=>[x.id,x.role_key]));
+ const activeUserRoles=(ur.data||[]).filter((x:any)=>activeRoleIds.includes(x.role_id));
  const primaryRoleByUser=new Map<string,string>();
- (ur.data||[]).slice().sort((a:any,b:any)=>Number(b.is_primary)-Number(a.is_primary)).forEach((x:any)=>{if(!primaryRoleByUser.has(x.user_id))primaryRoleByUser.set(x.user_id,roleKeyById.get(x.role_id)||"read_only");});
+ activeUserRoles.slice().sort((a:any,b:any)=>Number(b.is_primary)-Number(a.is_primary)).forEach((x:any)=>{
+  if(!primaryRoleByUser.has(x.user_id))primaryRoleByUser.set(x.user_id,roleKeyById.get(x.role_id)||"read_only");
+ });
+ const rp=activeRoleIds.length?await admin.from("iam_role_permissions").select("role_id,module_key,action_key,org_node_id,is_allowed").eq("company_id",companyId).in("role_id",activeRoleIds).eq("action_key","view"):{data:[],error:null};
+ if(rp.error)throw rp.error;
  const parentMap=new Map<string,string|null>((n.data||[]).map((x:any)=>[x.id,x.parent_id]));
  const authMap=new Map<string,any>();
  for(let i=0;i<ids.length;i+=10){
@@ -49,32 +63,53 @@ async function inspectAccounts(admin:any,companyId:string,targets:any[]){
    authMap.set(id,{verified:true,employeeId:data.user.app_metadata?.employee_id?String(data.user.app_metadata.employee_id):null,mustChangePassword:data.user.app_metadata?.must_change_password===true});
   }));
  }
- const employeeIds=Array.from(new Set(Array.from(authMap.values()).map(x=>x.employeeId).filter(Boolean)));
+ const employeeIds=Array.from(new Set([
+  ...Array.from(authMap.values()).map(x=>x.employeeId).filter(Boolean),
+  ...personnelIds
+ ]));
  const emp=employeeIds.length?await admin.from("iam_personnel").select("id,employment_status").eq("company_id",companyId).in("id",employeeIds):{data:[],error:null};
  if(emp.error)throw emp.error;
  const empMap=new Map<string,boolean>((emp.data||[]).map((x:any)=>[x.id,x.employment_status==="active"]));
- const output=targets.map((t:any)=>{
+ const today=new Date().toISOString().slice(0,10);
+ return targets.map((t:any)=>{
   const id=String(t.user_id),auth=authMap.get(id)||{verified:false,employeeId:null,mustChangePassword:false};
-  const userAssignments=(a.data||[]).filter((x:any)=>x.user_id===id&&(x.valid_until===null||x.valid_until>=new Date().toISOString().slice(0,10)));
-  const roles=(ur.data||[]).filter((x:any)=>x.user_id===id).map((x:any)=>x.role_id);
-  const userPerms=(u.data||[]).filter((x:any)=>x.user_id===id&&x.is_allowed);
-  const inherited=(rp.data||[]).filter((x:any)=>roles.includes(x.role_id)&&x.is_allowed);
+  const linkedPersonnelId=linkByUser.get(id)||null;
+  const userAssignments=[
+   ...(directAssignments.data||[]).filter((x:any)=>x.user_id===id),
+   ...(personnelAssignments.data||[]).filter((x:any)=>x.personnel_id===linkedPersonnelId)
+  ].filter((x:any)=>x.valid_until===null||x.valid_until>=today);
+  const userRoleRows=activeUserRoles.filter((x:any)=>x.user_id===id);
+  const userRoleIds=userRoleRows.map((x:any)=>x.role_id);
+  const userPerms=(u.data||[]).filter((x:any)=>x.user_id===id);
+  const inherited=(rp.data||[]).filter((x:any)=>userRoleIds.includes(x.role_id));
   const allPerms=[...userPerms,...inherited];
-  const denied=(u.data||[]).filter((x:any)=>x.user_id===id&&!x.is_allowed);
-  const permittedModules=new Set(allPerms.filter((p:any)=>p.action_key==="view"&&(p.org_node_id===null||userAssignments.some((as:any)=>isAncestor(p.org_node_id,as.org_node_id,parentMap)))&&!denied.some((d:any)=>d.module_key===p.module_key&&(d.org_node_id===null||userAssignments.some((as:any)=>isAncestor(d.org_node_id,as.org_node_id,parentMap))))).map((p:any)=>p.module_key));
-  const linked=(links.data||[]).find((x:any)=>x.user_id===id);
+  const denied=allPerms.filter((x:any)=>x.is_allowed===false);
+  const allowed=allPerms.filter((x:any)=>x.is_allowed===true&&(x.org_node_id===null||userAssignments.some((as:any)=>isAncestor(x.org_node_id,as.org_node_id,parentMap))));
+  const permittedModules=new Set(allowed.filter((p:any)=>!denied.some((d:any)=>d.module_key===p.module_key&&(d.org_node_id===null||userAssignments.some((as:any)=>isAncestor(d.org_node_id,as.org_node_id,parentMap))))).map((p:any)=>p.module_key));
   const reasons:string[]=[];
   if(!auth.verified)reasons.push("auth_account_unavailable");
   else{
+   if(userRoleRows.length===0)reasons.push("inactive_role_assignment");
    if(userAssignments.length===0)reasons.push("missing_assignment");
    if(permittedModules.size===0)reasons.push("missing_permissions");
-   if(auth.employeeId&&(!linked||linked.personnel_id!==auth.employeeId))reasons.push("missing_personnel_link");
-   if(auth.employeeId&&empMap.get(auth.employeeId)!==true)reasons.push("inactive_personnel_record");
+   if(auth.employeeId&&(!linkedPersonnelId||linkedPersonnelId!==auth.employeeId))reasons.push("missing_personnel_link");
+   if((linkedPersonnelId&&empMap.get(linkedPersonnelId)!==true)||(auth.employeeId&&empMap.get(auth.employeeId)!==true))reasons.push("inactive_personnel_record");
    if(auth.mustChangePassword)reasons.push("temporary_password_not_changed");
   }
-  return {user_id:id,role:primaryRoleByUser.get(id)||"read_only",auth_verified:auth.verified,assignment_count:userAssignments.length,permission_count:permittedModules.size,has_personnel_link:!auth.employeeId||(!!linked&&linked.personnel_id===auth.employeeId),personnel_active:!auth.employeeId||empMap.get(auth.employeeId)===true,must_change_password:auth.mustChangePassword,ready:auth.verified&&reasons.length===0,status:!auth.verified?"unknown":reasons.length?"blocked":"ready",reasons};
+  return {
+   user_id:id,
+   role:primaryRoleByUser.get(id)||"read_only",
+   auth_verified:auth.verified,
+   assignment_count:userAssignments.length,
+   permission_count:permittedModules.size,
+   has_personnel_link:!auth.employeeId||(!!linkedPersonnelId&&linkedPersonnelId===auth.employeeId),
+   personnel_active:(!linkedPersonnelId&&!auth.employeeId)||(!!linkedPersonnelId&&empMap.get(linkedPersonnelId)===true),
+   must_change_password:auth.mustChangePassword,
+   ready:auth.verified&&reasons.length===0,
+   status:!auth.verified?"unknown":reasons.length?"blocked":"ready",
+   reasons
+  };
  });
- return output;
 }
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:H});
