@@ -10,38 +10,56 @@ async function canApprove(admin:any,companyId:string,userId:string){
  ]);
  if(u.error)throw u.error;if(ur.error)throw ur.error;
  const ids=(ur.data||[]).map((x:any)=>x.role_id);
- const roles=ids.length?await admin.from("iam_roles").select("role_key").eq("company_id",companyId).in("id",ids):{data:[],error:null};
- if(roles.error)throw roles.error;if((roles.data||[]).some((x:any)=>x.role_key==="owner"))return true;
- if((u.data||[]).some((x:any)=>x.is_allowed===false))return false;
- const rp=ids.length?await admin.from("iam_role_permissions").select("is_allowed").eq("company_id",companyId).in("role_id",ids).eq("module_key","iam.users").eq("action_key","approve").is("org_node_id",null):{data:[],error:null};
- if(rp.error)throw rp.error;return (u.data||[]).some((x:any)=>x.is_allowed===true)||(rp.data||[]).some((x:any)=>x.is_allowed===true);
+ const roles=ids.length?await admin.from("iam_roles").select("id,role_key,is_active").eq("company_id",companyId).in("id",ids):{data:[],error:null};
+ if(roles.error)throw roles.error;
+ const activeRoles=(roles.data||[]).filter((x:any)=>x.is_active===true);
+ if(activeRoles.some((x:any)=>x.role_key==="owner"))return true;
+ const activeIds=activeRoles.map((x:any)=>x.id);
+ const rp=activeIds.length?await admin.from("iam_role_permissions").select("is_allowed").eq("company_id",companyId).in("role_id",activeIds).eq("module_key","iam.users").eq("action_key","approve").is("org_node_id",null):{data:[],error:null};
+ if(rp.error)throw rp.error;
+ if((u.data||[]).some((x:any)=>x.is_allowed===false)||(rp.data||[]).some((x:any)=>x.is_allowed===false))return false;
+ return (u.data||[]).some((x:any)=>x.is_allowed===true)||(rp.data||[]).some((x:any)=>x.is_allowed===true);
 }
 async function validateTarget(admin:any,companyId:string,userId:string){
  const {data:authData,error:authError}=await admin.auth.admin.getUserById(userId);
  if(authError||!authData.user)return {ok:false,reason:"Compte Auth introuvable ou non vérifiable."};
  const auth=authData.user,employeeId=auth.app_metadata?.employee_id?String(auth.app_metadata.employee_id):null;
  if(auth.app_metadata?.must_change_password===true)return {ok:false,reason:"Le mot de passe temporaire doit être remplacé."};
- const [assignments,userPerms,roleRows,nodes,links]=await Promise.all([
-  admin.from("iam_assignments").select("org_node_id,valid_until").eq("company_id",companyId).eq("user_id",userId).eq("is_active",true),
+ const [userPerms,roleRows,nodes,links,directAssignments]=await Promise.all([
   admin.from("iam_user_permissions").select("module_key,org_node_id,is_allowed").eq("company_id",companyId).eq("user_id",userId).eq("action_key","view"),
   admin.from("iam_user_roles").select("role_id").eq("company_id",companyId).eq("user_id",userId),
   admin.from("iam_org_nodes").select("id,parent_id").eq("company_id",companyId),
-  admin.from("iam_user_personnel_links").select("personnel_id").eq("company_id",companyId).eq("user_id",userId).maybeSingle()
+  admin.from("iam_user_personnel_links").select("personnel_id").eq("company_id",companyId).eq("user_id",userId).maybeSingle(),
+  admin.from("iam_assignments").select("org_node_id,valid_until").eq("company_id",companyId).eq("user_id",userId).eq("is_active",true)
  ]);
- for(const x of [assignments,userPerms,roleRows,nodes,links])if(x.error)throw x.error;
+ for(const x of [userPerms,roleRows,nodes,links,directAssignments])if(x.error)throw x.error;
  const roleIds=(roleRows.data||[]).map((x:any)=>x.role_id);
- const rolePerms=roleIds.length?await admin.from("iam_role_permissions").select("module_key,org_node_id,is_allowed").eq("company_id",companyId).in("role_id",roleIds).eq("action_key","view"):{data:[],error:null};
+ const roles=roleIds.length?await admin.from("iam_roles").select("id,role_key,is_active").eq("company_id",companyId).in("id",roleIds):{data:[],error:null};
+ if(roles.error)throw roles.error;
+ const activeRoles=(roles.data||[]).filter((x:any)=>x.is_active===true);
+ const activeRoleIds=activeRoles.map((x:any)=>x.id);
+ if(!activeRoleIds.length)return {ok:false,reason:"Aucun rôle actif n'est attribué."};
+ const rolePerms=activeRoleIds.length?await admin.from("iam_role_permissions").select("module_key,org_node_id,is_allowed").eq("company_id",companyId).in("role_id",activeRoleIds).eq("action_key","view"):{data:[],error:null};
  if(rolePerms.error)throw rolePerms.error;
- const parentMap=new Map<string,string|null>((nodes.data||[]).map((x:any)=>[x.id,x.parent_id]));
- const active=(assignments.data||[]).filter((x:any)=>x.valid_until===null||x.valid_until>=new Date().toISOString().slice(0,10));
+ const linkedPersonnelId=links.data?.personnel_id||null;
+ const personnelAssignments=linkedPersonnelId?await admin.from("iam_assignments").select("org_node_id,valid_until").eq("company_id",companyId).eq("personnel_id",linkedPersonnelId).eq("is_active",true):{data:[],error:null};
+ if(personnelAssignments.error)throw personnelAssignments.error;
+ const today=new Date().toISOString().slice(0,10);
+ const active=[
+  ...(directAssignments.data||[]),
+  ...(personnelAssignments.data||[])
+ ].filter((x:any)=>x.valid_until===null||x.valid_until>=today);
  if(!active.length)return {ok:false,reason:"Aucune affectation organisationnelle active."};
- const allowed=[...(userPerms.data||[]),...(rolePerms.data||[])].filter((x:any)=>x.is_allowed&& (x.org_node_id===null||active.some((a:any)=>isAncestor(x.org_node_id,a.org_node_id,parentMap))));
- const denied=(userPerms.data||[]).filter((x:any)=>!x.is_allowed);
+ const parentMap=new Map<string,string|null>((nodes.data||[]).map((x:any)=>[x.id,x.parent_id]));
+ const allPerms=[...(userPerms.data||[]),...(rolePerms.data||[])];
+ const allowed=allPerms.filter((x:any)=>x.is_allowed===true&&(x.org_node_id===null||active.some((a:any)=>isAncestor(x.org_node_id,a.org_node_id,parentMap))));
+ const denied=allPerms.filter((x:any)=>x.is_allowed===false);
  const validModules=new Set(allowed.filter((x:any)=>!denied.some((d:any)=>d.module_key===x.module_key&&(d.org_node_id===null||active.some((a:any)=>isAncestor(d.org_node_id,a.org_node_id,parentMap))))).map((x:any)=>x.module_key));
  if(!validModules.size)return {ok:false,reason:"Aucune permission View active n'est attribuée."};
- if(employeeId){
-  if(!links.data||links.data.personnel_id!==employeeId)return {ok:false,reason:"Le lien officiel compte ↔ Personnel est absent."};
-  const {data:employee,error:employeeError}=await admin.from("iam_personnel").select("employment_status").eq("company_id",companyId).eq("id",employeeId).maybeSingle();
+ if(employeeId&&(!linkedPersonnelId||linkedPersonnelId!==employeeId))return {ok:false,reason:"Le lien officiel compte ↔ Personnel est absent."};
+ const personnelToCheck=linkedPersonnelId||employeeId;
+ if(personnelToCheck){
+  const {data:employee,error:employeeError}=await admin.from("iam_personnel").select("employment_status").eq("company_id",companyId).eq("id",personnelToCheck).maybeSingle();
   if(employeeError)throw employeeError;
   if(!employee||employee.employment_status!=="active")return {ok:false,reason:"Le dossier Personnel lié n'est pas actif."};
  }
