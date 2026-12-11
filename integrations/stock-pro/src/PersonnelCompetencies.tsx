@@ -51,7 +51,7 @@ export default function PersonnelCompetencies({ companyId, lang }: Props) {
   const selectedEmployee = employees.find(x => x.id === selectedEmployeeId);
   const activeCatalog = useMemo(() => catalog.filter(x => x.is_active), [catalog]);
   const employeeAssessments = useMemo(() => assessments.filter(x => x.personnel_id === selectedEmployeeId), [assessments,selectedEmployeeId]);
-  const employeeRecords = useMemo(() => records.filter(x => x.effectif_id === selectedEmployeeId), [records,selectedEmployeeId]);
+  const employeeRecords = useMemo(() => records.filter(x => x.personnel_id === selectedEmployeeId), [records,selectedEmployeeId]);
   const expiredRecords = records.filter(x => x.expiry_date && x.expiry_date < today() && x.status !== "revoked").length;
   const validatedAssessments = assessments.filter(x => x.status === "validated").length;
 
@@ -75,12 +75,12 @@ export default function PersonnelCompetencies({ companyId, lang }: Props) {
     if (!supabase || !selectedEmployeeId || !assessmentForm.competency_id) return;
     setSaving(true); setError(""); setNotice("");
     const { data:userData } = await supabase.auth.getUser();
-    const { error } = await supabase.from("effectif_competency_assessments").upsert({
+    const { error } = await supabase.from("iam_personnel_competency_assessments").upsert({
       company_id:companyId, personnel_id:selectedEmployeeId, competency_id:assessmentForm.competency_id,
       level:assessmentForm.level, status:assessmentForm.status, assessed_at:assessmentForm.assessed_at || today(),
       valid_until:assessmentForm.valid_until || null, assessed_by:userData.user?.id || null,
       notes:assessmentForm.notes.trim() || null, updated_at:new Date().toISOString()
-    }, { onConflict:"company_id,effectif_id,competency_id" });
+    }, { onConflict:"company_id,personnel_id,competency_id" });
     if (error) setError(error.message);
     else { setAssessmentForm({competency_id:"",level:3,status:"validated",assessed_at:today(),valid_until:"",notes:""}); setNotice(tr(lang,"Évaluation enregistrée.","Assessment saved.","تم حفظ التقييم.")); await load(); }
     setSaving(false);
@@ -91,8 +91,8 @@ export default function PersonnelCompetencies({ companyId, lang }: Props) {
     if (!supabase || !selectedEmployeeId || !recordForm.title.trim()) return;
     setSaving(true); setError(""); setNotice("");
     const { data:userData } = await supabase.auth.getUser();
-    const { error } = await supabase.from("effectif_development_records").insert({
-      company_id:companyId, effectif_id:selectedEmployeeId, record_type:recordForm.record_type,
+    const { error } = await supabase.from("iam_personnel_development_records").insert({
+      company_id:companyId, personnel_id:selectedEmployeeId, record_type:recordForm.record_type,
       title:recordForm.title.trim(), provider:recordForm.provider.trim() || null,
       reference:recordForm.reference.trim() || null, issue_date:recordForm.issue_date || null,
       expiry_date:recordForm.expiry_date || null, result:recordForm.result.trim() || null,
