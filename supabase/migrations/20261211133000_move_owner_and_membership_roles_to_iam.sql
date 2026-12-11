@@ -44,13 +44,13 @@ begin
 
  v_def:=pg_get_functiondef('private.iam_user_can_view_org_node(uuid,uuid)'::regprocedure);
  v_old:=$old$select exists(select 1 from public.company_members m where m.company_id=p_company_id and m.user_id=(select auth.uid()) and m.is_active and m.role='owner')$old$;
- v_new:=$new$private.iam_is_owner(p_company_id,(select auth.uid()))$new$;
+ v_new:=$new$select private.iam_is_owner(p_company_id,(select auth.uid()))$new$;
  if position(v_old in v_def)=0 then raise exception 'iam_user_can_view_org_node owner clause not found';end if;
  execute replace(v_def,v_old,v_new);
 
  v_def:=pg_get_functiondef('private.iam_user_has_org_scope_for_user(uuid,uuid,uuid)'::regprocedure);
  v_old:=$old$select exists(select 1 from public.company_members m where m.company_id=p_company_id and m.user_id=p_user_id and m.is_active and m.role='owner')$old$;
- v_new:=$new$private.iam_is_owner(p_company_id,p_user_id)$new$;
+ v_new:=$new$select private.iam_is_owner(p_company_id,p_user_id)$new$;
  if position(v_old in v_def)=0 then raise exception 'iam_user_has_org_scope_for_user owner clause not found';end if;
  execute replace(v_def,v_old,v_new);
 end $$;
