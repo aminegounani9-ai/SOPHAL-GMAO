@@ -666,3 +666,32 @@ Interface :
 - GitHub Verify et Preview build sont réussis sur le HEAD \`0fbf6bdbbb836e15ad3aa13259702eccd3790a8a\` (documentation et validation).
 - Le dernier bundle applicatif publié reste le commit \`053f314950ec3b60a25c68ee32462e7437733e2b\`, Cloudflare deployment \`2ff6524d-0d0b-42cd-abb5-cec728a4f5ae\`, build et deploy réussis.
 - Restent à faire : parcours E2E complets avec plusieurs comptes Auth réels, vérification visuelle responsive/mobile, et validation manuelle du parcours de création de compte et de changement du mot de passe initial. Aucun compte de test n'a été créé pour ne pas ajouter d'identité fictive.
+
+
+## 31. Alignement du Owner Control Center sur IAM V2
+
+- L'ancien bloc de gestion globale des comptes dans \`OwnerControlCenter\` appelait \`owner-user-admin\`, endpoint volontairement retiré (HTTP 410) pendant la reconstruction IAM.
+- Le bloc a été remplacé par un accès direct au module central \`User & Organization Management\` (route \`users\`). Il n'existe plus d'appel frontend à \`owner-user-admin\` depuis Owner Control Center.
+- Les actions de gestion des adhésions, rôles, permissions, affectations et historique restent centralisées dans IAM V2. Le Owner Control Center ne peut plus désactiver globalement ni supprimer une identité Supabase Auth.
+- La navigation utilise le même état de route de l'application et le Owner conserve l'accès au module IAM via son rôle système.
+- Aucun compte, statut, rôle, permission ou identité Auth n'a été modifié par ce changement.
+
+## 32. Audit complémentaire des dépendances Engineering ↔ Warehouse
+
+### Références canoniques et intégrité
+- Volumes contrôlés : 446 équipements, 1 002 pannes/WO, 1 356 PM planifiées, 1 331 PM réalisées, 2 598 enregistrements Operating Time, 14 demandes de pièces, 14 lignes de demande, 2 liens WO-demande et 24 mouvements de stock.
+- Les clés étrangères composites relient les pannes et PM à \`org_equipment\`, les techniciens et créateurs à \`iam_personnel\`, les PM réalisées à leur PM planifiée, les lignes de demandes aux demandes/produits/entrepôts et les demandes aux équipements et nœuds IAM.
+- Les contrôles d'orphelins ont retourné 0 panne sans équipement, 0 panne sans technicien/créateur Personnel référencé, 0 PM sans équipement, 0 PM réalisée sans PM planifiée/technicien, 0 ligne de demande sans demande/produit, 0 demande sans nœud organisationnel et 0 lien WO-demande sans WO/demande ou avec société incohérente.
+- Quatre lignes de demande ont \`warehouse_id IS NULL\` : ce sont des demandes non encore affectées à un entrepôt (dont les demandes soumises en attente de traitement) ou des demandes annulées ; elles ne constituent pas des références orphelines. Une demande générale n'a pas d'équipement, ce qui reste autorisé par le modèle.
+- Les 2 liens WO-demande existants pointent vers des pannes et demandes de la même entreprise. Aucune écriture ni correction n'a été faite.
+
+### Statuts et historique de stock
+- Les 14 demandes comprennent 12 annulées et 2 soumises. Les deux demandes soumises n'ont pas encore d'entrepôt affecté ; elles restent en attente de traitement.
+- Les 24 mouvements comprennent 5 mouvements de stock initial et des mouvements d'ajustement, de demande et de compensation. Neuf lignes portent \`reference_type='test_request_reversal'\` : elles sont conservées dans le ledger, car un mouvement de stock est un historique comptable et ne doit pas être supprimé ou réécrit automatiquement. Ces lignes et les demandes annulées associées devront être revues par le responsable Stock avant toute décision de nettoyage.
+- Les stocks ne sont pas modifiés par cet audit.
+
+### Sécurité des tables de service
+- \`account_login_aliases\`, \`engineering_equipment_sync_nonces\` et \`platform_user_account_controls\` ont RLS activé, aucune policy client, et uniquement des privilèges de table \`postgres\` / \`service_role\` ; aucun privilège \`anon\` ou \`authenticated\` n'a été détecté.
+- Volumes actuels : 1 alias de connexion, 0 nonce et 0 contrôle de compte. \`account_login_aliases\` reste utilisée par l'Edge Function \`employee-login\` via service_role ; aucune policy client ne doit être ajoutée. Les tables nonce et platform controls restent conservées jusqu'à l'achèvement de l'audit de leurs usages.
+- Les 26 tables privées de snapshots et leur manifeste restent privées, RLS activé, sans policies ni privilèges client. Les findings Supabase Advisor \`rls_enabled_no_policy\` sur ces snapshots et sur les trois tables service-only sont informatifs dans cette configuration ; ils ne justifient pas d'ouvrir l'accès client.
+- L'avertissement \`auth_leaked_password_protection\` reste le seul finding de sécurité actif nécessitant une configuration Auth dédiée. Aucun outil de ce projet ne permet de modifier ce réglage Auth ; il reste à activer dans les paramètres Supabase Auth.
