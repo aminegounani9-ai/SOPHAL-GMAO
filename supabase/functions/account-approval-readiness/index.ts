@@ -62,32 +62,37 @@ Deno.serve(async (req: Request) => {
       (data || []).forEach((x: any) => employeeActive.set(x.id, x.actif === true));
     }
 
-    const authState = new Map<string, { employeeId: string | null; mustChangePassword: boolean }>();
+    const authState = new Map<string, { employeeId: string | null; mustChangePassword: boolean; verified: boolean }>();
     for (let i = 0; i < ids.length; i += 10) {
-      const batch = await Promise.all(ids.slice(i, i + 10).map(async (id) => {
+      await Promise.all(ids.slice(i, i + 10).map(async (id) => {
         const { data, error } = await admin.auth.admin.getUserById(id);
-        if (error || !data.user) throw new Error("Impossible de vérifier un compte Auth.");
+        if (error || !data.user) {
+          // One stale or inaccessible Auth identity must not hide readiness for every other account.
+          console.error("account-approval-readiness: Auth lookup unavailable for one pending membership:", error?.status || "not_found", error?.code || "unknown");
+          authState.set(id, { employeeId: null, mustChangePassword: false, verified: false });
+          return;
+        }
         const employeeId = data.user.app_metadata?.employee_id ? String(data.user.app_metadata.employee_id) : null;
-        authState.set(id, { employeeId, mustChangePassword: data.user.app_metadata?.must_change_password === true });
+        authState.set(id, { employeeId, mustChangePassword: data.user.app_metadata?.must_change_password === true, verified: true });
       }));
-      void batch;
     }
 
     const accounts = (targets || []).map((target: any) => {
       const id = String(target.user_id);
       const scopeCount = scopeCounts.get(id) || 0;
       const moduleCount = moduleCounts.get(id) || 0;
-      const auth = authState.get(id) || { employeeId: null, mustChangePassword: false };
+      const auth = authState.get(id) || { employeeId: null, mustChangePassword: false, verified: false };
       const linkedEffectifId = linkByUser.get(id) || null;
       const employeeLinkOk = !auth.employeeId || linkedEffectifId === auth.employeeId;
       const employeeActiveOk = !auth.employeeId || (linkedEffectifId === auth.employeeId && employeeActive.get(auth.employeeId) === true);
       const reasons: string[] = [];
+      if (!auth.verified) reasons.push("auth_account_unavailable");
       if (target.role !== "admin" && scopeCount === 0) reasons.push("missing_scope");
       if (moduleCount === 0) reasons.push("missing_permissions");
       if (auth.employeeId && !employeeLinkOk) reasons.push("missing_personnel_link");
       if (auth.employeeId && !employeeActiveOk) reasons.push("inactive_personnel_record");
       if (auth.mustChangePassword) reasons.push("temporary_password_not_changed");
-      return { user_id: id, role: target.role, scope_count: scopeCount, module_count: moduleCount,
+      return { user_id: id, role: target.role, scope_count: scopeCount, module_count: moduleCount, auth_verified: auth.verified, status: auth.verified ? (reasons.length ? "blocked" : "ready") : "unknown",
         has_employee_link: employeeLinkOk, employee_active: employeeActiveOk,
         must_change_password: auth.mustChangePassword, ready: reasons.length === 0, reasons };
     });
