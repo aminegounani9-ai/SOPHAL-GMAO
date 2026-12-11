@@ -63,7 +63,7 @@ export default function MobileWarehouseAssistant(props:Props) {
       if(!props.access?.isAdmin)query=applyAssignedScopeFilter(query,props.myScopes||[],{site:"site_id",service:"service_id",unit:"unit_id",equipment:"id"});
       const [equipmentResult,unitsResult]=await Promise.all([
         fetchAllRows(()=>query),
-        fetchAllRows(()=>supabase!.from("org_units").select("id,code,name").eq("company_id",props.companyId))
+        fetchAllRows(()=>supabase!.from("iam_org_nodes").select("id,code,name").eq("company_id",props.companyId).eq("node_type","unit").eq("is_active",true))
       ]);
       if(!active)return;
       if(equipmentResult.error)setEquipmentLoadError(equipmentResult.error.message);else setEquipmentRows(equipmentResult.data||[]);
