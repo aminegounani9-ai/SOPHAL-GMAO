@@ -460,3 +460,13 @@ Interface :
 - La protection Owner ajoutée ici est un garde-fou d'interface. Les procédures Edge Function et les politiques RLS/SQL doivent encore être auditées pour garantir la même règle côté serveur.
 - Les comptes en attente ne doivent être activés qu'après validation individuelle de leurs permissions et périmètres.
 - Aucun compte, lien RH, rôle ou droit n'a été modifié par cet audit.
+
+## 21. Protection Owner au niveau PostgreSQL
+
+- Fonction privée `private.protect_company_owner_membership()` et trigger `protect_company_owner_membership` appliqués sur `company_members`.
+- Toute modification du rôle ou du statut actif d'un membre dont le rôle actuel est `owner` est refusée ; la suppression de son adhésion est également refusée.
+- Le trigger est indépendant de l'interface et protège également les requêtes directes et les opérations privilégiées qui passent par PostgreSQL.
+- Tests SQL transactionnels : tentative de changement de statut Owner bloquée ; tentative de suppression Owner bloquée ; le trigger est activé. Aucun changement de donnée n'a été conservé.
+- Migration synchronisée dans GitHub : `supabase/migrations/20261211060000_protect_company_owner_membership.sql`.
+- Les fonctions Edge `update-team-user` et `approve-team-user` possèdent déjà leurs propres contrôles Owner ; ces contrôles sont conservés.
+- Build/CI du commit contenant la migration en attente de vérification avant tout nouveau déploiement.
