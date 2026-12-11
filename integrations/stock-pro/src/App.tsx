@@ -207,35 +207,9 @@ export default function App() {
   const [hasProjectAccess,setHasProjectAccess]=useState(false);
   const [movements, setMovements] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
-  const [onlineTeamUsers,setOnlineTeamUsers]=useState<Record<string,{name:string;since:string}>>({});
+
   const [myScopeAssignments,setMyScopeAssignments]=useState<any[]>([]);
   const [currentRole, setCurrentRole] = useState("viewer");
-  useEffect(()=>{
-    if(!supabase||!session?.user?.id||!company?.id){setOnlineTeamUsers({});return;}
-    const client=supabase;
-    const channel=client.channel("team-presence:"+company.id);
-    channel.on("presence",{event:"sync"},()=>{
-      const state=channel.presenceState<any>();
-      const next:Record<string,{name:string;since:string}>={};
-      for(const entries of Object.values(state)){
-        for(const entry of (entries as any[])){
-          if(entry?.user_id)next[entry.user_id]={name:entry.full_name||"Utilisateur",since:entry.online_at||new Date().toISOString()};
-        }
-      }
-      setOnlineTeamUsers(next);
-    });
-    channel.subscribe(async status=>{
-      if(status==="SUBSCRIBED"){
-        await channel.track({
-          user_id:session.user.id,
-          full_name:session.user.user_metadata?.full_name||session.user.email||"Utilisateur",
-          online_at:new Date().toISOString()
-        });
-      }
-    });
-    return()=>{setOnlineTeamUsers({});void client.removeChannel(channel);};
-  },[session?.user?.id,session?.user?.email,company?.id]);
-
   const [isAdmin, setIsAdmin] = useState(false);
   const [isPlatformOwner, setIsPlatformOwner] = useState(false);
   const [inviteFlow] = useState(() => new URLSearchParams(window.location.search).get("invite") === "1");
