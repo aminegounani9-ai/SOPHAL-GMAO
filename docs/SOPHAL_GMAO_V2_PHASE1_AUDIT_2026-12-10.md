@@ -580,7 +580,7 @@ Interface :
 ### Affectations, rôles et organisation
 - iam_assignments : 0 ligne ; iam_reporting_lines : 0 ligne. Les anciennes affectations ne sont pas réinjectées.
 - iam_user_permissions : 0 ligne ; iam_role_permissions : 0 ligne. Aucun accès module ou périmètre n'a été attribué automatiquement.
-- Catalogue : 8 rôles système (Owner, Admin, Manager, Shift Leader, Supervisor, Technician, Storekeeper, Read Only) et 17 rôles personnalisés/historiques.
+- Catalogue : 8 rôles système uniquement (Owner, Admin, Manager, Shift Leader, Supervisor, Technician, Storekeeper, Read Only). Les 17 rôles personnalisés importés de l'ancienne architecture, tous sans affectation ni permission, ont été sauvegardés dans private.sophal_gmao_v2_pre_iam_custom_roles_20261211 puis supprimés du catalogue actif. Le catalogue Custom Roles démarre à 0.
 - Organisation : 57 nœuds (8 directions, 4 départements inactifs/archivés, 17 services, 17 unités, 11 sites). Aucun nœud Équipe n'est créé sans données réelles.
 - Les associations historiques incomplètes (services sans parent et départements archivés) sont conservées sans inventer de rattachement ni réactiver les structures.
 
@@ -592,9 +592,9 @@ Interface :
 
 ### Correction de l'erreur Edge Function non-2xx
 - L'ancienne Edge Function account-approval-readiness est retirée et renvoie volontairement HTTP 410. L'ancienne interface encore en cache continuait à appeler cet endpoint.
-- Le nouveau composant UserOrganizationManagement appelle iam-account-readiness (JWT requis, version active 3) et consomme le modèle de données IAM. Il ne dépend plus de l'ancienne API.
+- Le nouveau composant UserOrganizationManagement appelle iam-account-readiness (JWT requis, version active 4) et consomme le modèle de données IAM. L'endpoint a été optimisé : une lecture Auth paginée remplace les appels individuels par compte, pour éviter les délais/rate limits. Il ne dépend plus de l'ancienne API.
 - Frontend GitHub Verify et Preview build : succès sur ef05e73471e043e030ae3e32ebf0a7e53d55a85c.
-- Cloudflare Pages production : build et déploiement confirmés réussis, deployment cfe83967-d14e-4e25-bf1e-5cd4b01f3d6f, URL https://cfe83967.sophal-gmao.pages.dev.
+- Cloudflare Pages production : dernier build et déploiement confirmés réussis, deployment 2ff6524d-0d0b-42cd-abb5-cec728a4f5ae, commit 053f314950ec3b60a25c68ee32462e7437733e2b, URL versionnée https://2ff6524d.sophal-gmao.pages.dev et alias de production https://sophal-gmao.pages.dev.
 - Après publication, un rechargement forcé du navigateur (Ctrl + F5) est nécessaire pour remplacer un éventuel bundle PWA/JavaScript ancien. L'invocation authentifiée de iam-account-readiness depuis la nouvelle interface et le test utilisateur réel restent à confirmer après cette actualisation.
 
 ### Points encore ouverts
@@ -609,3 +609,33 @@ Interface :
 - Le test transactionnel exécuté sous le rôle PostgreSQL authenticated, avec le JWT Owner simulé, a confirmé qu'une affectation de rôle autorisée passe sous RLS ; transaction annulée après test, aucune affectation modifiée.
 - La policy permissive redondante iam_history_select a été retirée ; la policy iam_activity_history_select conserve les mêmes droits effectifs.
 - Après correction, l'advisor sécurité ne signale plus de fonction SECURITY DEFINER publique exécutable par authenticated. Le seul avertissement restant est auth_leaked_password_protection désactivé.
+
+## 29. Finalisation des parcours Personnel, affectations et connexion — 11 décembre 2026
+
+### Interface IAM
+- La matrice d'accès des onglets et actions IAM est maintenant calculée à partir des lignes iam_user_permissions et iam_role_permissions (module iam.users/personnel/organization/assignments/roles/history), avec priorité aux refus explicites. Le contrôle backend reste assuré par RLS et les Edge Functions.
+- Le module Personnel affiche les affectations canoniques et le responsable hiérarchique, au lieu de présenter les anciennes étiquettes de service/site comme des affectations courantes.
+- Les affectations groupées acceptent maintenant les utilisateurs ou les dossiers Personnel. Les affectations restent vides tant que le Owner ne les crée pas.
+- La relation hiérarchique permet désormais un sujet et un responsable de type Utilisateur ou Personnel. Une relation existante est mise à jour, les anciennes relations restent consultables, et l'arrêt est historisé.
+- La policy SELECT de iam_reporting_lines permet la lecture aux responsables disposant de iam.assignments.assign.
+- Le déclencheur de hiérarchie vérifie l'activité du sujet et du responsable, l'auto-référence, les cycles et les chevauchements temporels. Un test transactionnel a révélé puis corrigé deux défauts SQL (ambiguïté de variable et CTE récursive sans WITH RECURSIVE). Le test de cycle Personnel A → Personnel B → Personnel A est maintenant rejeté ; rollback confirmé, 0 relation hiérarchique de test conservée.
+- Le compteur Personnel sans affectation exclut les dossiers inactifs.
+
+### Nettoyage et contrôles
+- 17 rôles personnalisés/historiques non utilisés ont été sauvegardés en privé puis retirés du catalogue actif. Le catalogue comporte exactement 8 rôles système et 0 rôle personnalisé initial.
+- Le composant Personnel/compétences pointe vers iam_competency_catalog, iam_personnel_competency_assessments et iam_personnel_development_records ; la table historique est iam_personnel_history.
+- La requête obsolète reports_to_user_id a été retirée du chargement IAM, car la relation hiérarchique est maintenant gérée par iam_reporting_lines.
+- Aucun ancien nom de table effectif, org_units, org_services, org_sites, user_scope_assignments, user_module_permissions ou user_role_assignments n'est encore référencé par les fonctions SQL publiques/privées ou les vues publiques/privées contrôlées.
+- Tests transactionnels : la désactivation et la suppression de l'Owner actif restent refusées par le trigger company_members ; la suppression/rétrogradation du rôle Owner reste refusée par iam_user_roles_owner_guard ; la relation hiérarchique cyclique est refusée. Aucun compte, rôle Owner, affectation métier ou permission utilisateur n'a été modifié par les tests.
+
+### Connexion et publication
+- L'Edge Function employee-login avait une référence à authAccount avant sa déclaration dans le chemin de connexion d'un compte en attente. L'ordre de lecture Auth a été corrigé ; un compte en attente peut toujours effectuer son changement initial de mot de passe, mais un compte inactif ayant déjà changé son mot de passe ne peut pas se connecter avant activation.
+- employee-login est redéployée en version active 11 (JWT non requis pour ce flux de connexion, validation des identifiants et limitation de tentatives conservées).
+- GitHub Verify et Preview build réussis sur le commit 053f314950ec3b60a25c68ee32462e7437733e2b. Cloudflare Pages build/deploy réussis sur le même commit : deployment 2ff6524d-0d0b-42cd-abb5-cec728a4f5ae.
+- Le test authentifié de iam-account-readiness depuis une session navigateur réelle reste à faire après actualisation forcée. Aucun journal Edge récent ne permet encore de confirmer une nouvelle invocation après la publication.
+
+### Limites restantes
+- 17 adhésions historiques ne correspondent à aucune identité Auth ; conservées et non activables. Elles nécessitent une revue individuelle.
+- Les 105 utilisateurs Auth en attente restent sans affectation et sans permissions globales explicites ; l'Owner doit configurer la matrice et les affectations avant activation.
+- Aucun E2E multi-comptes, test visuel mobile complet ou test réel de connexion avec un compte utilisateur standard n'est déclaré terminé.
+- Le warning Supabase Auth auth_leaked_password_protection reste ouvert.
