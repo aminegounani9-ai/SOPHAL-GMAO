@@ -1,5 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 
+const SOPHAL_COMPANY_ID = "496c6d2b-df22-4859-af96-48196b0a39c3";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -80,14 +82,29 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: employee, error: employeeError } = await admin
-      .from("effectif").select("id,email,actif,username,matricule").eq("actif", true).ilike("username", username).maybeSingle();
+      .from("iam_personnel").select("id,actif,username,matricule").eq("company_id",SOPHAL_COMPANY_ID).eq("actif", true).ilike("username", username).maybeSingle();
 
     if (employeeError) {
-      console.error("employee-login directory lookup failed", employeeError.code || "database_error");
+      console.error("employee-login Personnel lookup failed", employeeError.code || "database_error");
       return json({ error: "Service de connexion momentanément indisponible." }, 503);
     }
 
-    let loginEmail: string | null = employee?.actif === true && employee.email ? employee.email : null;
+    let linkedAuthUser:any=null;
+    let loginEmail: string | null = null;
+    if(employee?.id){
+      const {data:link,error:linkError}=await admin.from("iam_user_personnel_links").select("user_id").eq("company_id",SOPHAL_COMPANY_ID).eq("personnel_id",employee.id).maybeSingle();
+      if(linkError)return json({error:"Vérification du lien Personnel impossible."},503);
+      if(link?.user_id){
+        const {data:membership,error:membershipError}=await admin.from("company_members").select("is_active").eq("company_id",SOPHAL_COMPANY_ID).eq("user_id",link.user_id).maybeSingle();
+        if(membershipError)return json({error:"Vérification du compte impossible."},503);
+        if(membership?.is_active===true){
+          const {data:authAccount,error:authAccountError}=await admin.auth.admin.getUserById(link.user_id);
+          if(authAccountError||!authAccount.user)return json({error:"Compte utilisateur introuvable."},401);
+          linkedAuthUser=authAccount.user;
+          loginEmail=authAccount.user.email||null;
+        }
+      }
+    }
     if (!loginEmail) {
       const { data: alias, error: aliasError } = await admin
         .from("account_login_aliases")
@@ -103,12 +120,14 @@ Deno.serve(async (req: Request) => {
     }
     if (!loginEmail) return json({ error: "Identifiants incorrects ou compte non activé." }, 401);
 
-    const isTemporaryMatricule = Boolean(employee?.actif === true && employee.matricule) && password === String(employee.matricule).trim();
+    const isTemporaryMatricule = Boolean(employee?.actif === true && employee.matricule && linkedAuthUser?.app_metadata?.employee_id===employee.id && linkedAuthUser?.app_metadata?.must_change_password===true) && password === String(employee.matricule).trim();
     const authPassword = isTemporaryMatricule
       ? await deriveBootstrapPassword(serviceRoleKey, String(employee!.id), String(employee!.matricule).trim())
       : password;
     const { data, error } = await publicAuth.auth.signInWithPassword({ email: loginEmail, password: authPassword });
     if (error || !data.session) return json({ error: "Identifiants incorrects ou compte non provisionné." }, 401);
+    const {data:activeMembership,error:activeMembershipError}=await admin.from("company_members").select("is_active").eq("company_id",SOPHAL_COMPANY_ID).eq("user_id",data.user.id).maybeSingle();
+    if(activeMembershipError||activeMembership?.is_active!==true)return json({error:"Compte SOPHAL inactif ou non autorisé."},401);
 
     return json({
       access_token: data.session.access_token,
