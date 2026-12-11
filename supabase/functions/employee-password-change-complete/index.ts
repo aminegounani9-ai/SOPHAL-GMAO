@@ -50,20 +50,19 @@ Deno.serve(async (req: Request) => {
     const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(caller.id);
     if (authUserError || !authUser.user) return json({ error: "Compte introuvable." }, 404);
     const appMetadata = authUser.user.app_metadata || {};
-    const employeeId = String(appMetadata.employee_id || "");
-    if (appMetadata.must_change_password !== true || !employeeId) {
+    if (appMetadata.must_change_password !== true) {
       return json({ error: "Aucun changement initial de mot de passe n'est en attente." }, 409);
     }
-
-    const { data: employee, error: employeeError } = await admin
-      .from("effectif")
-      .select("matricule,actif")
-      .eq("id", employeeId)
-      .maybeSingle();
-    if (employeeError) return json({ error: "Vérification de l'effectif impossible." }, 503);
-    if (!employee || employee.actif !== true) return json({ error: "Cet effectif n'est plus actif." }, 403);
-    if (newPassword === String(employee.matricule || "").trim()) {
-      return json({ error: "Choisissez un mot de passe personnel différent du matricule temporaire." }, 400);
+    const companyId="496c6d2b-df22-4859-af96-48196b0a39c3";
+    const {data:link,error:linkError}=await admin.from("iam_user_personnel_links").select("personnel_id").eq("company_id",companyId).eq("user_id",caller.id).maybeSingle();
+    if(linkError)return json({error:"Vérification du lien Personnel impossible."},503);
+    const employeeId=String(appMetadata.employee_id||link?.personnel_id||"");
+    if(employeeId){
+      if(appMetadata.employee_id&&link?.personnel_id!==appMetadata.employee_id)return json({error:"Le lien entre le compte et le dossier Personnel est incohérent."},403);
+      const {data:employee,error:employeeError}=await admin.from("iam_personnel").select("matricule,actif").eq("company_id",companyId).eq("id",employeeId).maybeSingle();
+      if(employeeError)return json({error:"Vérification du dossier Personnel impossible."},503);
+      if(!employee||employee.actif!==true)return json({error:"Ce dossier Personnel n'est plus actif."},403);
+      if(newPassword===String(employee.matricule||"").trim())return json({error:"Choisissez un mot de passe personnel différent du matricule temporaire."},400);
     }
 
     const { error: updateError } = await admin.auth.admin.updateUserById(caller.id, {
