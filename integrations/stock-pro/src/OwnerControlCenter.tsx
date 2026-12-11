@@ -166,7 +166,7 @@ function saveBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-export default function OwnerControlCenter({ isPlatformOwner, lang = "fr", onNavigate }: { isPlatformOwner: boolean; lang?: Lang; onNavigate?: (page:string)=>void }) {
+export default function OwnerControlCenter({ isPlatformOwner, lang = "fr", onNavigate }: { isPlatformOwner: boolean; lang?: Lang; onNavigate?: (page:"users")=>void }) {
   const t = labels[lang];
   const token=(value:string)=>{const map:Record<string,[string,string,string]>={active:["Actif","Active","نشط"],inactive:["Inactif","Inactive","غير نشط"],disabled:["Désactivé","Disabled","معطل"],success:["Réussi","Success","ناجح"],failed:["Échec","Failed","فشل"],error:["Erreur","Error","خطأ"],warning:["Avertissement","Warning","تحذير"],critical:["Critique","Critical","حرج"],pending:["En attente","Pending","قيد الانتظار"],queued:["En file","Queued","في قائمة الانتظار"],building:["Build en cours","Building","جارٍ البناء"],deploying:["Déploiement en cours","Deploying","جارٍ النشر"],deployed:["Déployé","Deployed","تم النشر"],production:["Production","Production","الإنتاج"],preview:["Prévisualisation","Preview","معاينة"]};const key=String(value||"").toLowerCase();const found=map[key];return found?(lang==="ar"?found[2]:lang==="en"?found[1]:found[0]):value;};
   const isOwner = isPlatformOwner;
