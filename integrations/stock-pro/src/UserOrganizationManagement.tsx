@@ -48,12 +48,12 @@ export default function UserOrganizationManagement({companyId,currentUserId,curr
     fetchAllRows(()=>supabase!.from("iam_activity_history").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(100))
    ]);
    for(const x of [m,p,h,l,n,r,ur,a,rp,up,his])if(x.error)throw x.error;
-   setMemberRows((m.data||[]) as Member[]);setProfiles(p.data||[]);setPersonnel((h.data||[]) as Personnel[]);setLinks(l.data||[]);setNodes((n.data||[]) as Node[]);setRoles((r.data||[]) as Role[]);setUserRoles(ur.data||[]);setAssignments(a.data||[]);setRolePermissions(rp.data||[]);setUserPermissions(up.data||[]);setHistory(his.data||[]);
+   setMemberRows((m.data||[]) as Member[]);setProfiles(p.data||[]);setPersonnel((h.data||[]) as Personnel[]);setLinks(l.data||[]);setNodes((n.data||[]) as Node[]);const roleRows=(r.data||[]) as Role[];setRoles(roleRows);setUserRoles(ur.data||[]);setAssignments(a.data||[]);setRolePermissions(rp.data||[]);setUserPermissions(up.data||[]);setHistory(his.data||[]);
    const readiness=await supabase!.functions.invoke("iam-account-readiness",{body:{company_id:companyId}});
    if(!readiness.error&&readiness.data?.success===true){const next:Record<string,any>={};(readiness.data.accounts||[]).forEach((x:any)=>next[x.user_id]=x);setReadinessMap(next);setReadinessError("");}
    else{setReadinessMap({});setReadinessError(readiness.data?.error||readiness.error?.message||"Impossible de vérifier les accès.");}
-   if(!selectedRole&&r.data?.length)setSelectedRole(r.data?.[0]?.id||"");
-   if(!permissionForm.role_id&&r.data?.length)setPermissionForm(x=>({...x,role_id:r.data?.[0]?.id||""}));
+   if(!selectedRole&&roleRows.length)setSelectedRole(roleRows[0].id);
+   if(!permissionForm.role_id&&roleRows.length){const firstRoleId=roleRows[0].id;setPermissionForm(x=>({...x,role_id:firstRoleId}));}
   }catch(e:any){setError(e.message||"Impossible de charger le système IAM.");}
   finally{setLoading(false);}
  },[companyId,selectedRole,permissionForm.role_id]);
