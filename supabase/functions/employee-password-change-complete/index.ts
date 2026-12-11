@@ -59,10 +59,10 @@ Deno.serve(async (req: Request) => {
     const employeeId=String(appMetadata.employee_id||link?.personnel_id||"");
     if(employeeId){
       if(appMetadata.employee_id&&link?.personnel_id!==appMetadata.employee_id)return json({error:"Le lien entre le compte et le dossier Personnel est incohérent."},403);
-      const {data:employee,error:employeeError}=await admin.from("iam_personnel").select("matricule,actif").eq("company_id",companyId).eq("id",employeeId).maybeSingle();
+      const {data:employee,error:employeeError}=await admin.from("iam_personnel").select("employee_number,employment_status").eq("company_id",companyId).eq("id",employeeId).maybeSingle();
       if(employeeError)return json({error:"Vérification du dossier Personnel impossible."},503);
-      if(!employee||employee.actif!==true)return json({error:"Ce dossier Personnel n'est plus actif."},403);
-      if(newPassword===String(employee.matricule||"").trim())return json({error:"Choisissez un mot de passe personnel différent du matricule temporaire."},400);
+      if(!employee||employee.employment_status!=="active")return json({error:"Ce dossier Personnel n'est plus actif."},403);
+      if(newPassword===String(employee.employee_number||"").trim())return json({error:"Choisissez un mot de passe personnel différent du matricule temporaire."},400);
     }
 
     const { error: updateError } = await admin.auth.admin.updateUserById(caller.id, {
