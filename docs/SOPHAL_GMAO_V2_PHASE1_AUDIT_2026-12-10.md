@@ -639,3 +639,30 @@ Interface :
 - Les 105 utilisateurs Auth en attente restent sans affectation et sans permissions globales explicites ; l'Owner doit configurer la matrice et les affectations avant activation.
 - Aucun E2E multi-comptes, test visuel mobile complet ou test réel de connexion avec un compte utilisateur standard n'est déclaré terminé.
 - Le warning Supabase Auth auth_leaked_password_protection reste ouvert.
+
+
+## 30. Tests complémentaires IAM V2 — 11 décembre 2026
+
+### RLS réel sous deux identités
+- Simulation SQL transactionnelle avec le rôle PostgreSQL \`authenticated\` et le JWT de l'Owner actif : visibilité des 124 adhésions, 124 profils IAM, 140 dossiers Personnel et 57 nœuds organisationnels ; 0 affectation visible car aucune n'est configurée.
+- Même contrôle avec un compte Technician actif : visibilité limitée à sa propre adhésion, son profil et son dossier Personnel lié ; 0 autre dossier Personnel, 0 nœud organisationnel et 0 affectation visibles.
+- Tentatives d'écriture sous cette identité Technician sans permission : INSERT d'une affectation et INSERT d'un nœud organisationnel refusés par RLS. Les transactions de test ont été annulées.
+
+### Parcours métier testés en transaction et annulés
+- Création d'un rôle personnalisé temporaire et d'une permission limitée à un nœud : succès.
+- Création d'une équipe sous une unité, modification, puis archivage : succès.
+- Création, modification et passage à l'état inactif d'un dossier Personnel avec date de départ valide : succès.
+- Affectation individuelle, transfert entre nœuds, puis désaffectation : succès.
+- Affectation groupée de deux dossiers Personnel, transfert des deux affectations, puis désaffectation : succès.
+- Rétrogradation du rôle primaire Owner : refusée par le trigger de protection.
+- Création d'une relation hiérarchique Technician → Owner, puis tentative inverse Owner → Technician : la seconde relation a été rejetée comme cycle.
+- Après rollback : 140 Personnel, 57 nœuds, 106 liens compte–Personnel, 124 rôles attribués, 0 affectation, 0 rôle personnalisé, 0 permission utilisateur et 0 permission de rôle. Aucun compte Auth ni compte Owner n'a été modifié.
+
+### Correction vérifiée de l'erreur « Edge Function returned a non-2xx status code »
+- Le journal Edge Supabase montre une invocation POST authentifiée de \`iam-account-readiness\` répondant HTTP 200 le 11 décembre à 12:37:11 UTC, version active 4, durée 2,6 s. Le chemin actuel ne renvoie donc plus le non-2xx observé dans l'ancienne interface.
+- Cette preuve confirme l'appel serveur depuis la session Owner après publication. Le contrôle visuel final dans le navigateur après \`Ctrl + F5\` reste utile pour éliminer un ancien bundle mis en cache.
+
+### Publication et limites
+- GitHub Verify et Preview build sont réussis sur le HEAD \`0fbf6bdbbb836e15ad3aa13259702eccd3790a8a\` (documentation et validation).
+- Le dernier bundle applicatif publié reste le commit \`053f314950ec3b60a25c68ee32462e7437733e2b\`, Cloudflare deployment \`2ff6524d-0d0b-42cd-abb5-cec728a4f5ae\`, build et deploy réussis.
+- Restent à faire : parcours E2E complets avec plusieurs comptes Auth réels, vérification visuelle responsive/mobile, et validation manuelle du parcours de création de compte et de changement du mot de passe initial. Aucun compte de test n'a été créé pour ne pas ajouter d'identité fictive.
